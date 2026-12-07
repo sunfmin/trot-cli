@@ -38,7 +38,7 @@ async fn exploring(spec : String, exe : String) -> String {
     done(
       dir,
       [
-        "explore", "begin", "--flow", "cart", "--title", "Fill the cart", "--description",
+        "explore", "begin", "--flow", "cart", "--title", "Count the mugs", "--description",
         "A shopper fills the cart", "--script", "e2e/cart.spec.ts", "--steps", "home: the shop open | Open the shop | A mug and an empty cart\nhome: two mugs in the cart | Fill the cart | Two mugs and their total",
       ],
       exe,
