@@ -413,6 +413,46 @@ fn lexical(a : String, b : String) -> Int32 {
 }
 
 ///|
+/// The value `read` makes of `file`, or `None` with its problems pushed:
+/// not JSON, not its kind's shape, or (by `name`) not named as it holds.
+/// `extra` adds the faults of a rule of its own, `History` for a finding.
+fn[T] read_file(
+  tree : Tree,
+  file : String,
+  problems : Array[Problem],
+  read : (Json, Array[String]) -> T,
+  name : (T) -> String?,
+  extra~ : (T) -> Array[String] = _ => [],
+) -> T? {
+  let json = match parse_file(tree, file) {
+    Err(why) => {
+      problems.push(why)
+      return None
+    }
+    Ok(json) => json
+  }
+  let faults = []
+  let value = read(json, faults)
+  for fault in faults {
+    problems.push(problem(Schema, file, "`\{file}`: \{fault}"))
+  }
+  let wrong = if faults.length() > 0 { [] } else { extra(value) }
+  for fault in wrong {
+    problems.push(problem(History, file, "`\{file}`: \{fault}"))
+  }
+  if faults.length() > 0 || wrong.length() > 0 {
+    return None
+  }
+  match name(value) {
+    Some(why) => {
+      problems.push(problem(NameMismatch, file, "`\{file}` \{why}"))
+      None
+    }
+    None => Some(value)
+  }
+}
+
+///|
 /// Reads the ledger: each flow, its findings and decisions, checked against
 /// their schema and the rules a single file keeps. What does not read is a
 /// problem, and is left out of `entries`.
@@ -437,99 +477,48 @@ pub fn read(tree : Tree) -> Ledger {
       )
       continue
     }
-    let flow = match parse_file(tree, file) {
-      Err(why) => {
-        problems.push(why)
-        continue
+    let named = (flow : Flow) => {
+      if flow.name == dir {
+        None
+      } else {
+        Some("names the flow `\{flow.name}`, its directory is `\{dir}`")
       }
-      Ok(json) => {
-        let faults = []
-        let flow = flow_from(json, faults)
-        if faults.length() > 0 {
-          for fault in faults {
-            problems.push(problem(Schema, file, "`\{file}`: \{fault}"))
-          }
-          continue
-        }
-        if flow.name != dir {
-          problems.push(
-            problem(
-              NameMismatch,
-              file,
-              "`\{file}` names the flow `\{flow.name}`, its directory is `\{dir}`",
-            ),
-          )
-          continue
-        }
-        flow
-      }
+    }
+    guard read_file(tree, file, problems, flow_from, named) is Some(flow) else {
+      continue
     }
     let findings = []
     for found in sub_files(tree, dir, "findings") {
       let (file, stem) = found
-      let json = match parse_file(tree, file) {
-        Err(why) => {
-          problems.push(why)
-          continue
+      let named = (finding : Finding) => {
+        if finding.id == stem {
+          None
+        } else {
+          Some("holds the finding `\{finding.id}`, its file is named `\{stem}`")
         }
-        Ok(json) => json
       }
-      let faults = []
-      let finding = finding_from(json, faults)
-      if faults.length() > 0 {
-        for fault in faults {
-          problems.push(problem(Schema, file, "`\{file}`: \{fault}"))
-        }
-        continue
+      if read_file(tree, file, problems, finding_from, named, extra=f => {
+          history_faults(f.history)
+        })
+        is Some(finding) {
+        findings.push(finding)
       }
-      let wrong = history_faults(finding.history)
-      if wrong.length() > 0 {
-        for fault in wrong {
-          problems.push(problem(History, file, "`\{file}`: \{fault}"))
-        }
-        continue
-      }
-      if finding.id != stem {
-        problems.push(
-          problem(
-            NameMismatch,
-            file,
-            "`\{file}` holds the finding `\{finding.id}`, its file is named `\{stem}`",
-          ),
-        )
-        continue
-      }
-      findings.push(finding)
     }
     let decisions = []
     for found in sub_files(tree, dir, "decisions") {
       let (file, stem) = found
-      let json = match parse_file(tree, file) {
-        Err(why) => {
-          problems.push(why)
-          continue
+      let named = (decision : Decision) => {
+        if decision.id == stem {
+          None
+        } else {
+          Some(
+            "holds the decision `\{decision.id}`, its file is named `\{stem}`",
+          )
         }
-        Ok(json) => json
       }
-      let faults = []
-      let decision = decision_from(json, faults)
-      if faults.length() > 0 {
-        for fault in faults {
-          problems.push(problem(Schema, file, "`\{file}`: \{fault}"))
-        }
-        continue
+      if read_file(tree, file, problems, decision_from, named) is Some(decision) {
+        decisions.push(decision)
       }
-      if decision.id != stem {
-        problems.push(
-          problem(
-            NameMismatch,
-            file,
-            "`\{file}` holds the decision `\{decision.id}`, its file is named `\{stem}`",
-          ),
-        )
-        continue
-      }
-      decisions.push(decision)
     }
     entries.push({
       flow,

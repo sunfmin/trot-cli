@@ -233,17 +233,6 @@ pub fn Rule::all() -> Array[Rule] {
 }
 
 ///|
-/// Whether a file breaking this rule keeps the ledger from being read: the
-/// rules a single file keeps, which every read checks. The others hold
-/// between files, and only `check` reads them.
-pub fn Rule::on_read(self : Rule) -> Bool {
-  match self {
-    NoLedger | BadJson | Schema | History | NameMismatch | NoDefinition => true
-    ScriptMissing | FindingUnnamed | FindingUnregistered | StrayFile => false
-  }
-}
-
-///|
 pub impl @help.Table for Rule with fn code(self) {
   match self {
     NoLedger => "no_ledger"

@@ -132,7 +132,6 @@ pub(all) enum Rule {
   StrayFile
 }
 pub fn Rule::all() -> Array[Self]
-pub fn Rule::on_read(Self) -> Bool
 pub impl @json.ToJson for Rule
 pub impl @help.Table for Rule
 

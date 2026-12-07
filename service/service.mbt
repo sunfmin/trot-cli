@@ -11,13 +11,11 @@ pub async fn handle(request : @core.Request) -> @core.Answer {
   match request {
     Doctor(_) => {
       let installed = []
-      for engine in @core.engines(ledger) {
-        for name in @core.packages(engine) {
-          installed.push(@ledger.File::{
-            path: name,
-            text: text("\{dir}/node_modules/\{name}/package.json"),
-          })
-        }
+      for name in @core.needed(ledger) {
+        installed.push(@ledger.File::{
+          path: name,
+          text: text("\{dir}/node_modules/\{name}/package.json"),
+        })
       }
       @core.doctor(
         dir,
@@ -83,27 +81,15 @@ async fn tree(dir : String) -> @ledger.Tree {
   if !exists {
     return { exists: false, files: [], }
   }
-  let paths = []
-  walk(dir, @ledger.qa_dir, paths)
   let files = []
-  for path in paths {
-    let read = path.has_prefix(@ledger.flows_dir + "/") &&
-      path.has_suffix(".json")
-    files.push(@ledger.File::{
-      path,
-      text: if read {
-        text("\{dir}/\{path}")
-      } else {
-        None
-      },
-    })
-  }
+  walk(dir, @ledger.qa_dir, files)
   { exists: true, files: FixedArray::from_array(files), }
 }
 
 ///|
-/// Adds every file under `dir/sub` to `paths`, each from `dir`.
-async fn walk(dir : String, sub : String, paths : Array[String]) -> Unit {
+/// Adds every file under `dir/sub` to `files`, its path from `dir`, the
+/// text of each JSON file under `qa/flows/` read.
+async fn walk(dir : String, sub : String, files : Array[@ledger.File]) -> Unit {
   let names = @fs.readdir("\{dir}/\{sub}", include_hidden=true) catch {
     _ => return
   }
@@ -111,8 +97,19 @@ async fn walk(dir : String, sub : String, paths : Array[String]) -> Unit {
     let path = "\{sub}/\{name}"
     let kind = @fs.kind("\{dir}/\{path}") catch { _ => continue }
     match kind {
-      Directory => walk(dir, path, paths)
-      _ => paths.push(path)
+      Directory => walk(dir, path, files)
+      _ => {
+        let read = path.has_prefix(@ledger.flows_dir + "/") &&
+          path.has_suffix(".json")
+        files.push({
+          path,
+          text: if read {
+            text("\{dir}/\{path}")
+          } else {
+            None
+          },
+        })
+      }
     }
   }
 }

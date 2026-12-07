@@ -231,6 +231,16 @@ pub fn Answer::exit_code(
 }
 
 ///|
+/// The refusal of a flow the ledger at `dir` has not.
+fn no_flow(dir : String, flow : String) -> Answer {
+  Answer::refuse(
+    NoFlow,
+    "the ledger in `\{dir}` has no flow `\{flow}`",
+    "run `\{binary} flow list` for the flows it has",
+  )
+}
+
+///|
 /// The answer to a request that reads the ledger, read whole: refused while
 /// it does not read; for `check`, refused for every rule it breaks.
 /// `scripts` holds each flow's script, its text when it is a file.
@@ -267,20 +277,11 @@ pub fn answer(
     Flow(verb=Show(flow~), ..) =>
       match ledger.entry(flow) {
         Some(entry) => Flow(entry~)
-        None =>
-          Answer::refuse(
-            NoFlow,
-            "the ledger in `\{dir}` has no flow `\{flow}`",
-            "run `\{binary} flow list` for the flows it has",
-          )
+        None => no_flow(dir, flow)
       }
     Finding(verb=List(flow~), ..) => {
       if flow is Some(name) && ledger.entry(name) is None {
-        return Answer::refuse(
-          NoFlow,
-          "the ledger in `\{dir}` has no flow `\{name}`",
-          "run `\{binary} flow list` for the flows it has",
-        )
+        return no_flow(dir, name)
       }
       let found = []
       for entry in ledger.entries {

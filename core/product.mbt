@@ -18,7 +18,7 @@ pub(all) enum Up {
 ///|
 /// The npm packages a flow of `engine` needs, pinned in the product's
 /// package.json and installed in its node_modules.
-pub fn packages(engine : @ledger.Engine) -> Array[String] {
+fn packages(engine : @ledger.Engine) -> Array[String] {
   match engine {
     Playwright => ["@playwright/test"]
     Appium => ["appium", "appium-xcuitest-driver"]
@@ -26,11 +26,16 @@ pub fn packages(engine : @ledger.Engine) -> Array[String] {
 }
 
 ///|
-/// The engines the ledger's flows use, each once, in the manual's order.
-pub fn engines(ledger : @ledger.Ledger) -> Array[@ledger.Engine] {
-  @ledger.Engine::all().filter(engine => {
-    ledger.entries.iter().any(entry => entry.flow.engine == engine)
-  })
+/// The npm packages the ledger's flows need, by their engines, each once,
+/// in the manual's order.
+pub fn needed(ledger : @ledger.Ledger) -> Array[String] {
+  let needed = []
+  for engine in @ledger.Engine::all() {
+    if ledger.entries.iter().any(entry => entry.flow.engine == engine) {
+      needed.push_iter(packages(engine).iter())
+    }
+  }
+  needed
 }
 
 ///|
@@ -114,12 +119,7 @@ pub fn doctor(
         fix: "`chmod +x \{dir}/\{up_script}`, and commit it so",
       })
   }
-  let needed = []
-  for engine in engines(ledger) {
-    for name in packages(engine) {
-      needed.push(name)
-    }
-  }
+  let needed = needed(ledger)
   if needed.is_empty() {
     return Doctor(findings=FixedArray::from_array(findings))
   }
