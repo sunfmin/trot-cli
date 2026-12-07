@@ -1,0 +1,14 @@
+{
+ "config": {
+  "version": "1.65.2"
+ },
+ "suites": [],
+ "errors": [
+  {
+   "message": "SyntaxError: e2e/checkout.spec.ts: Unexpected token (1:6)"
+  },
+  {
+   "message": "Error: No tests found"
+  }
+ ]
+}

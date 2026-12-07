@@ -29,7 +29,7 @@ fn seen_red(
 /// saw `result` for it.
 fn fix_done(
   entry : @ledger.Entry,
-  result : String,
+  result : Json,
 ) -> (@core.Answer, Array[@core.Write]) {
   @core.fix_done(
     entry,
@@ -128,7 +128,7 @@ test "fix done is accepted on red then green: fixed and its replay recorded" {
 
 ///|
 test "a filed defect turns fixed when a replay sees it green" {
-  let replayed = (result : String) => {
+  let replayed = (result : Json) => {
     @core.replayed(
       "c2",
       @core.reports(

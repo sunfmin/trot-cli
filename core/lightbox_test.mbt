@@ -1,11 +1,19 @@
 ///|
-/// A report's test result that pictured `steps`, each picture's bytes the
-/// step's name.
-fn pictured(steps : Array[String]) -> String {
-  let shots = steps.map(step => {
-    "{\"name\": \"[step:\{step}]\", \"contentType\": \"image/png\", \"body\": \"\{step}\"}"
-  })
-  "{\"status\": \"passed\", \"attachments\": [\{shots.join(", ")}]}"
+/// The recorded test that attached a picture, with one of each of `steps`.
+fn pictured(steps : Array[String]) -> Json {
+  let spec = recorded("pictured")
+  guard spec is { "tests": [{ "results": [Object(result)], .. }], .. } &&
+    result["attachments"] is [Object(shot)] else {
+    abort("not one picture")
+  }
+  result["attachments"] = Json::array(
+    steps.map(step => {
+      let shot = shot.copy()
+      shot["name"] = Json::string("[step:\{step}]")
+      Json::object(shot)
+    }),
+  )
+  spec
 }
 
 ///|
