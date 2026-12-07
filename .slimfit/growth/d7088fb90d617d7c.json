@@ -1,0 +1,10 @@
+{
+  "tree": "9ba58915a372cb5cb0cbd125f0a3f4c7f789d949+d1fba762150c532c",
+  "lines": 852,
+  "serves": "trot-cli#5",
+  "considered": "the ledger's strict Fields reader, reused to read lightbox's flow file; replay's plan, run and report reader, reused for explore review and the pictures; Playwright's own attach instead of a wrapper of test.step; lightbox's own answers and fixes passed through",
+  "reviewer": "codex:01a24f43-56bc-70d2-a3b9-bc6d10dcab62:default",
+  "author": "claude-code:d350d740-ee8c-537f-8d5b-759ca8c056d2:opus",
+  "cut": "In core/lightbox.mbt, collect missing steps during the existing picture-selection loop and pass them to handed, deleting its second scan of every flow and step. In service/replay.mbt, compute replay writes once from the optional Lightbox receipt and return the Lightbox refusal after writing when submission fails. In ledger/ledger.mbt and ledger/replay.mbt, derive ToJson for Step and Pictured and delete their handwritten encoders in ledger/json.mbt and ledger/replay.mbt, keeping the existing validation readers.",
+  "answer": "made all three cuts"
+}
