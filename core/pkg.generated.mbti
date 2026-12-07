@@ -92,7 +92,7 @@ pub(all) enum Answer {
   Recorded(finding~ : FlowFinding)
   Fixed(finding~ : FlowFinding, replay~ : FlowReplay)
   Tried(trial~ : FlowReplay)
-  Reviewed(review~ : @json.Json)
+  Reviewed(review~ : String)
   Replayed(commit~ : String, replays~ : FixedArray[FlowReplay], lightbox~ : Handed?)
   Refused(error~ : String, faults~ : FixedArray[Fault])
 }

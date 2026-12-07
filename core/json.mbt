@@ -390,7 +390,8 @@ pub impl ToJson for Answer with fn to_json(self) {
         "replay": ToJson::to_json(replay),
       }
     Tried(trial~) => { "trial": ToJson::to_json(trial) }
-    Reviewed(review~) => { "review": review }
+    Reviewed(review~) =>
+      { "review": @json.parse(review) catch { _ => Json::string(review) } }
     Replayed(commit~, replays~, lightbox~) =>
       {
         "commit": ToJson::to_json(commit),
@@ -456,7 +457,7 @@ pub impl @json.FromJson for Answer with fn from_json(json, path) {
       lightbox=optional_from(object.get("lightbox"), path),
     )
   } else if object.get("review") is Some(review) {
-    Reviewed(review~)
+    Reviewed(review=review.stringify())
   } else if object.get("flows") is Some(flows) {
     Flows(flows=@json.from_json(flows, path~))
   } else if object.get("findings") is Some(findings) {

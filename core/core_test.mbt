@@ -182,7 +182,7 @@ test "an answer is its fields alone, and reads back" {
         }),
         trial: Some({ script: "fnv1a64:1", }),
       }),
-      @core.Answer::Reviewed(review={ "feedback": [], "summaries": [] }),
+      @core.Answer::Reviewed(review="{\"feedback\":[],\"summaries\":[]}"),
       @core.Answer::Replayed(
         commit="c1",
         replays=[],

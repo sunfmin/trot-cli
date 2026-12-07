@@ -372,7 +372,7 @@ async fn review(
   }
   let args = ["review", "--submitter", "trot-cli explore", "--timeout", timeout]
   match hand(dir, pictures, args) {
-    Ok(review) => Reviewed(review~)
+    Ok(review) => Reviewed(review=review.stringify())
     Err(refused) => refused
   }
 }

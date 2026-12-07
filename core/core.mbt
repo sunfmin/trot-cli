@@ -270,8 +270,9 @@ pub(all) enum Answer {
   Fixed(finding~ : FlowFinding, replay~ : FlowReplay)
   /// `explore done`'s answer: the trial run its script passed.
   Tried(trial~ : FlowReplay)
-  /// `explore review`'s answer: the owner's feedback, as lightbox answers it.
-  Reviewed(review~ : Json)
+  /// `explore review`'s answer: the owner's feedback, the JSON lightbox
+  /// answered as text: `moon prove` cannot read a `Json` here either.
+  Reviewed(review~ : String)
   /// `replay`'s answer: the commit it ran on, each flow's replay, and with
   /// `--lightbox` what lightbox was handed.
   Replayed(
