@@ -128,6 +128,7 @@ test "a trial cut off or whose product did not run is refused with why" {
   let cut : @core.Run = Ran(
     report=Some(report([("[finding:cart-total] the total follows", broke)])),
     output="",
+    up_ms=None,
   )
   let entry = checkout(None)
   for

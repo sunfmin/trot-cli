@@ -217,10 +217,12 @@ async fn run(
     return Ran(
       report=None,
       output="`node_modules/.bin/playwright` is not in the product: `trot-cli doctor` says what to install",
+      up_ms=None,
     )
   }
   let held = Ref(nothing_held(cache))
   defer @async.protect_from_cancel(() => give_back(held.val))
+  let starting = @async.now()
   match start(dir, entry.flow.engine, up_timeout, held) {
     Ok(_) =>
       playwright_run(
@@ -229,6 +231,7 @@ async fn run(
         held.val,
         playwright,
         inverting,
+        @async.now() - starting,
       )
     Err(log) => NotUp(log~)
   }
@@ -236,13 +239,15 @@ async fn run(
 
 ///|
 /// Runs `scripts` with the product's `playwright` against the product `held`
-/// runs, with trot-cli's own config, its report and output in its cache.
+/// runs, which took `up_ms` to come up, with trot-cli's own config, its
+/// report and output in its cache.
 async fn playwright_run(
   dir : String,
   scripts : Array[String],
   held : @core.Session,
   playwright : String,
   inverting : Int32?,
+  up_ms : Int64,
 ) -> @core.Run {
   let cache = held.cache
   let report = "\{cache}/report.json"
@@ -271,7 +276,11 @@ async fn playwright_run(
       accepted_exit_code=_ => true,
     ),
   )
-  Ran(report=text(report), output=@core.tail(log_text(output), log_lines))
+  Ran(
+    report=text(report),
+    output=@core.tail(log_text(output), log_lines),
+    up_ms=Some(up_ms),
+  )
 }
 
 ///|

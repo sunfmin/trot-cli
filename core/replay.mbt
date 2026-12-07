@@ -61,7 +61,10 @@ pub(all) struct TestFailure {
 ///|
 /// What a replay answers of one flow: its verdict, each finding it holds,
 /// the failed assertions that name no finding, the action that cut it off,
-/// and for `setup-failed` the tail of the log that says why.
+/// for `setup-failed` the tail of the log that says why, and how long, in
+/// milliseconds, its script's tests took and the product took to come up
+/// (`None` when no test ran, or the product did not come up). The times are
+/// the answer's alone: the flow's replay record keeps none.
 #derive(Eq, Debug)
 pub(all) struct FlowReplay {
   flow : String
@@ -70,6 +73,8 @@ pub(all) struct FlowReplay {
   failures : FixedArray[TestFailure]
   cutoff : TestFailure?
   log : String?
+  script_ms : Int64?
+  up_ms : Int64?
 }
 
 ///|
@@ -79,9 +84,10 @@ pub(all) enum Run {
   /// The product, or the simulator it runs on, never got ready: `log` says
   /// why, its log's tail.
   NotUp(log~ : String)
-  /// Playwright ran: its JSON report, `None` when it wrote none, and the
-  /// tail of what it printed.
-  Ran(report~ : String?, output~ : String)
+  /// Playwright ran: its JSON report, `None` when it wrote none, the tail of
+  /// what it printed, and the milliseconds the product took to come up
+  /// (`None` when none was started).
+  Ran(report~ : String?, output~ : String, up_ms~ : Int64?)
 }
 
 ///|
@@ -218,12 +224,14 @@ priv enum Ending {
 
 ///|
 /// A test of the report: its script, its title (its describes' first), how
-/// it ended, the steps it pictured, and in a trial the places of the
-/// assertions it made and of those that failed it.
+/// it ended and the milliseconds its last result took, the steps it
+/// pictured, and in a trial the places of the assertions it made and of
+/// those that failed it.
 struct Test {
   file : String
   title : String
   ending : Ending
+  ms : Int64
   shots : Array[Shot]
   expects : Array[String]
   red : Array[String]
@@ -344,7 +352,11 @@ fn collect(
         })
         let red = []
         let shots = []
+        let mut ms = 0L
         if array_of(t, "results").last() is Some(Object(result)) {
+          if result.get("duration") is Some(Number(duration, ..)) {
+            ms = duration.to_int64()
+          }
           shots.push_iter(shots_of(result).iter())
           for error in array_of(result, "errors") {
             if error is Object(error) && text_of(error, "message") is Some(text) {
@@ -352,7 +364,7 @@ fn collect(
             }
           }
         }
-        tests.push({ file, title, ending: ending(t), shots, expects, red, })
+        tests.push({ file, title, ending: ending(t), ms, shots, expects, red, })
       }
     }
   }
@@ -449,34 +461,48 @@ fn judged(
 }
 
 ///|
-/// What a run says: its tests and the errors it ran none for, or the log of why
-/// it has none.
-pub type Report = Result[(Array[Test], Array[String]), String]
+/// What a run's Playwright reported. An enum of its own, not a `Result`:
+/// `moon prove` reads no `Result` in a struct's field.
+priv enum Reported {
+  /// Its tests, and the errors it ran none for.
+  Tests(Array[Test], Array[String])
+  /// The log of why it has no report.
+  Unreported(String)
+}
+
+///|
+/// What a run says, and the milliseconds the product took to come up.
+pub struct Report {
+  priv ran : Reported
+  priv up_ms : Int64?
+}
 
 ///|
 /// What a run says: its report's tests and errors, or the log of why it has
 /// none.
 fn Run::report(self : Run) -> Report {
   match self {
-    NotUp(log~) => Err(log)
-    Ran(report~, output~) =>
-      match report.bind(report_tests) {
-        Some(report) => Ok(report)
+    NotUp(log~) => { ran: Unreported(log), up_ms: None, }
+    Ran(report~, output~, up_ms~) => {
+      let ran = match report.bind(report_tests) {
+        Some((tests, errors)) => Tests(tests, errors)
         None =>
-          Err(
+          Unreported(
             "Playwright wrote no report; the tail of what it printed:\n\{output}",
           )
       }
+      { ran, up_ms, }
+    }
   }
 }
 
 ///|
 /// The tests of `entry`'s script in `report`; none when it has no report.
 fn script_tests(entry : @ledger.Entry, report : Report) -> Array[Test] {
-  match report {
-    Ok((all, _)) =>
+  match report.ran {
+    Tests(all, _) =>
       all.filter(t => script_path(t.file) == script_path(script_of(entry)))
-    Err(_) => []
+    Unreported(_) => []
   }
 }
 
@@ -494,9 +520,9 @@ fn flow_replay(
 ) -> (FlowReplay, @ledger.Replay) {
   let script = script_path(script_of(entry))
   let (tests, cutoff, log) : (Array[Test], TestFailure?, String?) = match
-    report {
-    Err(log) => ([], None, Some(log))
-    Ok((_, errors)) => {
+    report.ran {
+    Unreported(log) => ([], None, Some(log))
+    Tests(_, errors) => {
       let tests = script_tests(entry, report)
       let broke = tests.filter_map(t => {
         match t.ending {
@@ -560,6 +586,12 @@ fn flow_replay(
       failures: FixedArray::from_array(failures),
       cutoff,
       log,
+      script_ms: if tests.is_empty() {
+        None
+      } else {
+        Some(tests.fold(init=0L, (sum, t) => sum + t.ms))
+      },
+      up_ms: report.up_ms,
     },
     {
       commit,

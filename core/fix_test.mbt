@@ -43,6 +43,7 @@ fn fix_done(
         ]),
       ),
       output="",
+      up_ms=None,
     ),
     "2026-12-09",
   )
@@ -141,6 +142,7 @@ test "a filed defect turns fixed when a replay sees it green" {
             ]),
           ),
           output="",
+          up_ms=None,
         ),
       ),
       "2026-12-09",
@@ -162,6 +164,7 @@ test "a filed defect turns fixed when a replay sees it green" {
             report([("[finding:cart-total] the total follows", passed)]),
           ),
           output="",
+          up_ms=None,
         ),
       ),
       "2026-12-09",

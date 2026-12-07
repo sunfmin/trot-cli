@@ -65,7 +65,7 @@ pub fn[T : @json.FromJson] optional_from(@json.Json?, @json.DecodeContext) -> T?
 
 pub fn[T : @json.ToJson] optional_json(T?) -> @json.Json
 
-pub fn pictures(Array[(@ledger.Entry, Result[(Array[Test], Array[String]), String])]) -> (Array[Picture], Array[FlowStep])
+pub fn pictures(Array[(@ledger.Entry, Report)]) -> (Array[Picture], Array[FlowStep])
 
 pub let pictures_dir : String
 
@@ -75,9 +75,9 @@ pub fn playwright_config(String, Array[String], Int32, report~ : String, results
 
 pub fn record(Request, @ledger.Ledger, String) -> (Answer, Array[(String, @json.Json)])
 
-pub fn replayed(String, Array[(@ledger.Entry, Result[(Array[Test], Array[String]), String])], String, handed? : Handed) -> (Answer, Array[(String, @json.Json)])
+pub fn replayed(String, Array[(@ledger.Entry, Report)], String, handed? : Handed) -> (Answer, Array[(String, @json.Json)])
 
-pub fn reports(Array[@ledger.Entry], Run) -> Array[(@ledger.Entry, Result[(Array[Test], Array[String]), String])]
+pub fn reports(Array[@ledger.Entry], Run) -> Array[(@ledger.Entry, Report)]
 
 pub fn screen_width(@json.Json) -> Int32
 
@@ -245,6 +245,8 @@ pub(all) struct FlowReplay {
   failures : FixedArray[TestFailure]
   cutoff : TestFailure?
   log : String?
+  script_ms : Int64?
+  up_ms : Int64?
 }
 pub impl @json.FromJson for FlowReplay
 pub impl @json.ToJson for FlowReplay
@@ -348,6 +350,10 @@ pub impl @json.FromJson for Refusal
 pub impl @json.ToJson for Refusal
 pub impl @help.Table for Refusal
 
+pub struct Report {
+  // private fields
+}
+
 #derive(Eq, @debug.Debug)
 pub(all) enum Request {
   Doctor(dir~ : String)
@@ -367,7 +373,7 @@ pub impl @json.ToJson for Request
 #derive(Eq, @debug.Debug)
 pub(all) enum Run {
   NotUp(log~ : String)
-  Ran(report~ : String?, output~ : String)
+  Ran(report~ : String?, output~ : String, up_ms~ : Int64?)
 }
 
 #derive(Eq, @debug.Debug, @json.FromJson, @json.ToJson)
@@ -436,8 +442,6 @@ pub(all) enum Wda {
 pub fn Wda::missing(Self, String) -> Finding?
 
 // Type aliases
-pub type Report = Result[(Array[Test], Array[String]), String]
-
 pub type Write = (String, @json.Json)
 
 // Traits

@@ -507,7 +507,7 @@ pub fn tried(
   let all = tests.copy()
   for run in inverted {
     let report = run.report()
-    if report is Err(log) {
+    if report.ran is Unreported(log) {
       faults.push(not_run(log))
     }
     all.push_iter(script_tests(entry, report).iter())

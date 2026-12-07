@@ -115,7 +115,7 @@ fn replay(
     "c2",
     @core.reports(
       [checkout(last)],
-      @core.Run::Ran(report=Some(report), output=""),
+      @core.Run::Ran(report=Some(report), output="", up_ms=None),
     ),
     "2026-12-09",
   )
@@ -299,7 +299,7 @@ test "a product that never came up: setup-failed with its log, no result recorde
     "c2",
     @core.reports(
       [checkout(None)],
-      @core.Run::Ran(report=None, output="Error: no config"),
+      @core.Run::Ran(report=None, output="Error: no config", up_ms=None),
     ),
     "2026-12-09",
   )
@@ -336,4 +336,46 @@ test "a tree is dirty by every change but a replay record" {
 test "the tail of a log is its last lines" {
   assert_eq(@core.tail("a\nb\nc\n", 2), "b\nc")
   assert_eq(@core.tail("a", 5), "a")
+}
+
+///|
+/// `spec`, a recorded test, its last result lasting `ms`.
+fn lasting(spec : Json, ms : Int32) -> Json {
+  // A copy: the recorded test is shared.
+  let spec = @json.parse(spec.stringify()) catch { _ => abort("not JSON") }
+  guard spec is { "tests": [{ "results": [.., Object(result)], .. }], .. } else {
+    abort("no result recorded")
+  }
+  result["duration"] = Json::number(ms.to_double())
+  spec
+}
+
+///|
+test "a replay answers how long its script took and the product took to come up" {
+  let (answer, _) = @core.replayed(
+    "c2",
+    @core.reports(
+      [checkout(None)],
+      @core.Run::Ran(
+        report=Some(
+          report([
+            ("[finding:cart-total] the total follows", lasting(passed, 1200)),
+            ("[finding:pay-shown] pay is shown", lasting(asserted, 34)),
+          ]),
+        ),
+        output="",
+        up_ms=Some(2500),
+      ),
+    ),
+    "2026-12-09",
+  )
+  guard answer is Replayed(replays=[flow], ..) else { fail("not one replay") }
+  assert_eq((flow.script_ms, flow.up_ms), (Some(1234), Some(2500)))
+  let (none, _) = @core.replayed(
+    "c2",
+    @core.reports([checkout(None)], @core.Run::NotUp(log="listen EADDRINUSE")),
+    "2026-12-09",
+  )
+  guard none is Replayed(replays=[flow], ..) else { fail("not one replay") }
+  assert_eq((flow.script_ms, flow.up_ms), (None, None))
 }
