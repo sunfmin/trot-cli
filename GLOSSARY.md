@@ -3,7 +3,9 @@
 The words of trot-cli, as its help, code and ledger use them.
 
 - **flow**: one path through the product a user takes, such as buying what is in the cart; a directory of the ledger, replayed by its script.
-- **step**: one point of a flow: the **screen** it is on and the **state** it is in there.
+- **title**: a flow's name in the product's own words, as lightbox shows it; its name is its directory's.
+- **step**: one point of a flow: the **screen** it is on and the **state** it is in there, a screen state as lightbox's manifests name it, with a name and one line on it. A script **pictures** it: attaches a screenshot named `[step:<name>]`.
+- **flow file**: lightbox.flows.json, the product's flows as lightbox reads them, generated from the ledger.
 - **finding**: what exploring or a replay saw of a flow: what should hold, what was seen, its repro and its status history. Of three types: a **defect** (what should hold does not), a **baseline** (what holds now, kept so a change is seen), a **suggestion** (what could be better, nothing broken). Not `doctor`'s findings, which are what to fix before trot-cli can run.
 - **severity**: how bad a defect is, **P1** (worst) to **P3**.
 - **repro**: the steps that make a finding seen again.

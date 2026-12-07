@@ -1,0 +1,60 @@
+{
+  "kind": "lightbox.flows",
+  "version": 1,
+  "flows": [
+    {
+      "name": "Sign in",
+      "description": "A new user agrees to what is sent where, accepts the terms, signs in and reaches the home",
+      "steps": [
+        {"name": "Consent", "description": "The first launch says what is sent and to whom, and takes the answer", "screen": "consent", "state": "agreed-with-ai"},
+        {"name": "Sign in", "description": "The terms accepted, the user signs in with one of the edition's ways", "screen": "signIn", "state": "terms-accepted"},
+        {"name": "Home", "description": "Signed in, the home's tab bar holds four tabs around the capture button", "screen": "home", "state": "recipes-tab"}
+      ]
+    },
+    {
+      "name": "Capture and save",
+      "description": "A user photographs a meal, checks the recognition result and saves it to the records",
+      "steps": [
+        {"name": "Meal or dish", "description": "The capture button asks for a meal or a dish", "screen": "capture", "state": "choice"},
+        {"name": "Camera or library", "description": "A meal chosen, it asks where the photo comes from", "screen": "capture", "state": "source"},
+        {"name": "Recognition result", "description": "Each dish found, with its recipe's estimate, ready to save", "screen": "recognition", "state": "result"},
+        {"name": "Dish removed", "description": "A dish removed leaves the result and its total", "screen": "recognition", "state": "dish-removed"},
+        {"name": "Saved in the records", "description": "Saved, the result closes and the meal is in the records tab under its day", "screen": "records", "state": "days"}
+      ]
+    },
+    {
+      "name": "Browse and search",
+      "description": "A user reads back the records and the recipes, and searches across them",
+      "steps": [
+        {"name": "Records", "description": "The records tab lists each day, newest first, with its kcal", "screen": "records", "state": "days"},
+        {"name": "Record", "description": "A record shows its meal, people, dishes and estimate", "screen": "record", "state": "detail"},
+        {"name": "Recipes", "description": "The recipes tab lists the library with its search and favourites", "screen": "recipes", "state": "library"},
+        {"name": "Recipe", "description": "A recipe shows its ingredients, steps, tips and estimate", "screen": "recipe", "state": "detail"},
+        {"name": "Search", "description": "One query finds records, dishes, recipes and ingredients, each in its own section", "screen": "search", "state": "found"},
+        {"name": "Dish", "description": "A dish found shows what it is and its recipes", "screen": "dish", "state": "detail"}
+      ]
+    },
+    {
+      "name": "Report",
+      "description": "A user reads a day's report, steps or picks another day, and opens a record's report",
+      "steps": [
+        {"name": "Daily report", "description": "The report tab shows the day's kcal, macros, hint and meals as estimates", "screen": "report", "state": "day"},
+        {"name": "Day before", "description": "A day back offers the way to today again", "screen": "report", "state": "day-before"},
+        {"name": "Day picker", "description": "The month's calendar dots each day that holds a record", "screen": "picker", "state": "month"},
+        {"name": "Day picked", "description": "A day picked is handed on to the report", "screen": "picker", "state": "picked"},
+        {"name": "Record's report", "description": "A meal's record report shares its figures per person", "screen": "recordReport", "state": "per-person"}
+      ]
+    },
+    {
+      "name": "Export and delete",
+      "description": "A user exports everything the account holds, then deletes the account",
+      "steps": [
+        {"name": "Me", "description": "The me tab, signed in, with export, sign out and delete account", "screen": "me", "state": "signed-in"},
+        {"name": "Export", "description": "Exporting offers the account's JSON file to share", "screen": "me", "state": "update-and-export"},
+        {"name": "Subscription notice", "description": "Deleting first says a subscription goes on, Apple's to cancel", "screen": "account", "state": "subscription-notice"},
+        {"name": "Delete confirm", "description": "Then asks again before deleting forever", "screen": "account", "state": "delete-confirm"},
+        {"name": "Deleted", "description": "The account deleted, the app is signed out on the sign-in screen", "screen": "signIn", "state": "account-deleted"}
+      ]
+    }
+  ]
+}

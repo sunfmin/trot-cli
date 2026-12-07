@@ -252,14 +252,16 @@ async fn cache_dir(what : String) -> String {
 
 ///|
 /// Answers `replay`: refuses a ledger that breaks a rule and a tree that is
-/// not one commit, runs the flows, and records each one's verdict in its
-/// directory.
+/// not one commit, runs the flows, hands lightbox each step's picture when
+/// `lightbox` says so, and records each flow's verdict in its directory,
+/// also when lightbox did not take the pictures.
 async fn replay(
   request : @core.Request,
   tree : @ledger.Tree,
   ledger : @ledger.Ledger,
   scripts : FixedArray[@ledger.File],
   up_timeout : Int32,
+  lightbox : Bool,
 ) -> @core.Answer {
   let dir = request.dir()
   let entries = match @core.plan(request, tree, ledger, scripts) {
@@ -275,12 +277,105 @@ async fn replay(
   } else {
     run(
       dir,
-      entries.map(entry => entry.flow.script),
+      entries.map(@core.script_of),
       up_timeout,
       cache_dir("replays/\{commit.clamped_view(end=12)}"),
     )
   }
-  write(dir, @core.replayed(commit, entries, run, today()))
+  let today = today()
+  if !lightbox {
+    return write(dir, @core.replayed(commit, entries, run, today))
+  }
+  let pictures = @core.pictures(entries, run)
+  let added = if pictures.is_empty() {
+    Ok(None)
+  } else {
+    hand(dir, pictures, ["add", "--submitter", "trot-cli replay"]).map(added => {
+      Some(added)
+    })
+  }
+  match added {
+    Ok(added) => {
+      let handed = @core.handed(entries, pictures, added)
+      write(dir, @core.replayed(commit, entries, run, today, handed~))
+    }
+    Err(refused) =>
+      write(dir, (refused, @core.replayed(commit, entries, run, today).1))
+  }
+}
+
+///|
+/// Writes `pictures` and their manifest in the product at `dir`, where
+/// lightbox reads them, runs `lightbox` with `args` on them, and removes them:
+/// lightbox alone keeps them. Answers what lightbox answered, or its refusal.
+async fn hand(
+  dir : String,
+  pictures : Array[@core.Picture],
+  args : Array[String],
+) -> Result[Json, @core.Answer] {
+  let dir = "\{@fs.realpath(dir)}/\{@core.pictures_dir}"
+  @fs.remove(dir, recursive=true, allow_missing=true)
+  defer @fs.remove(dir, recursive=true, allow_missing=true)
+  for picture in pictures {
+    let path = "\{dir}/\{picture.path}"
+    if path.rev_find("/") is Some(at) {
+      @fs.mkdir(path.clamped_view(end=at), recursive=true, allow_existing=true)
+    }
+    @fs.write_binary(path, @base64.decode(picture.body))
+  }
+  // Ignored by git, so what an interrupted run leaves refuses no replay.
+  @fs.write_text("\{dir}/.gitignore", "*\n")
+  @fs.write_text(
+    "\{dir}/lightbox.json",
+    @ledger.file_text(@core.manifest(pictures)),
+  )
+  let ran = @process.run(
+    "lightbox",
+    [..args, dir],
+    stdin=Empty,
+    stdout=Collect,
+    accepted_exit_code=_ => true,
+  ) catch {
+    error if @async.is_being_cancelled() => raise error
+    error =>
+      return Err(
+        @core.lightbox_refusal(
+          "it could not be run: \{error}",
+          "install it: `brew install sunfmin/tap/lightbox`",
+        ),
+      )
+  }
+  @core.lightbox_answer(ran.exit_code, ran.stdout_text())
+}
+
+///|
+/// Answers `explore review`: runs the flow's script as it is, tried or not,
+/// hands what it pictured to the owner with `lightbox review`, and waits for
+/// what they say, `timeout` at most.
+async fn review(
+  request : @core.Request,
+  tree : @ledger.Tree,
+  ledger : @ledger.Ledger,
+  scripts : FixedArray[@ledger.File],
+  timeout : String,
+  up_timeout : Int32,
+) -> @core.Answer {
+  let dir = request.dir()
+  let entry = match @core.plan(request, tree, ledger, scripts) {
+    Ok(entries) => entries[0]
+    Err(refused) => return refused
+  }
+  let cache = cache_dir("reviews/\{entry.flow.name}")
+  let run = run(dir, [@core.script_of(entry)], up_timeout, cache)
+  let pictures = @core.pictures([entry], run)
+  if pictures.is_empty() {
+    return @core.nothing_pictured(entry, run)
+  }
+  let args = ["review", "--submitter", "trot-cli explore", "--timeout", timeout]
+  match hand(dir, pictures, args) {
+    Ok(review) => Reviewed(review~)
+    Err(refused) => refused
+  }
 }
 
 ///|
@@ -337,7 +432,7 @@ async fn fix(
   }
   let run = run(
     dir,
-    [entry.flow.script],
+    [@core.script_of(entry)],
     up_timeout,
     cache_dir("fixes/\{entry.flow.name}-\{commit.clamped_view(end=12)}"),
   )
@@ -366,7 +461,7 @@ async fn trial(
     Ok(decision) => decision
     Err(refused) => return refused
   }
-  let script = entry.flow.script
+  let script = @core.script_of(entry)
   let once = (nth : Int32) => {
     let cache = cache_dir("trials/\{entry.flow.name}-\{nth}")
     run(dir, [script], up_timeout, cache, inverting=nth)

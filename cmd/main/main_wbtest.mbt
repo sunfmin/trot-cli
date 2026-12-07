@@ -46,7 +46,7 @@ async fn run(args : Array[String], exe? : String) -> (Int32, String, String) {
 ///|
 /// A flow's definition, as the fixture writes it.
 let checkout_flow : String =
-  #|{"kind": "trot-cli.flow", "version": 1, "name": "checkout", "description": "A shopper buys what is in the cart", "engine": "playwright", "script": "e2e/checkout.spec.ts", "steps": [{"screen": "cart", "state": "two items"}, {"screen": "payment", "state": "card entered"}]}
+  #|{"kind": "trot-cli.flow", "version": 1, "name": "checkout", "title": "Check out", "description": "A shopper buys what is in the cart", "order": null, "engine": "playwright", "script": "e2e/checkout.spec.ts", "steps": [{"name": "Open the cart", "description": "Two items and their total", "screen": "cart", "state": "two items"}]}
 
 ///|
 let cart_total : String =
@@ -63,7 +63,32 @@ let revamp_cart : String =
 ///|
 let checkout_spec : String =
   #|import { test, expect } from '@playwright/test';
-  #|test('[finding:cart-total] the total follows the quantity', async ({ page }) => {});
+  #|test('[finding:cart-total] the total follows the quantity', async ({ page }) => {
+  #|  await test.info().attach('[step:Open the cart]', { body: await page.screenshot(), contentType: 'image/png' });
+  #|});
+
+///|
+/// `lightbox.flows.json` as the valid product's ledger generates it.
+let checkout_flows : String =
+  #|{
+  #|  "kind": "lightbox.flows",
+  #|  "version": 1,
+  #|  "flows": [
+  #|    {
+  #|      "name": "Check out",
+  #|      "description": "A shopper buys what is in the cart",
+  #|      "steps": [
+  #|        {
+  #|          "name": "Open the cart",
+  #|          "description": "Two items and their total",
+  #|          "screen": "cart",
+  #|          "state": "two items"
+  #|        }
+  #|      ]
+  #|    }
+  #|  ]
+  #|}
+  #|
 
 ///|
 /// The files of a product whose ledger keeps every rule and that `doctor`
@@ -79,6 +104,7 @@ fn valid_product() -> Map[String, String] {
       @ledger.Trial::of(checkout_spec),
     ).stringify(),
     "e2e/checkout.spec.ts": checkout_spec,
+    "lightbox.flows.json": checkout_flows,
     "package.json": "{\"devDependencies\": {\"@playwright/test\": \"1.49.1\"}}",
     "node_modules/@playwright/test/package.json": "{\"name\": \"@playwright/test\", \"version\": \"1.49.1\"}",
   }

@@ -1,0 +1,36 @@
+{
+  "kind": "lightbox.flows",
+  "version": 1,
+  "flows": [
+    {
+      "name": "Browse",
+      "description": "A shopper opens the shop",
+      "steps": [
+        {
+          "name": "Open the shop",
+          "description": "A mug and an empty cart",
+          "screen": "home",
+          "state": "the shop open"
+        }
+      ]
+    },
+    {
+      "name": "Fill the cart",
+      "description": "A shopper puts two mugs in the cart",
+      "steps": [
+        {
+          "name": "Open the shop",
+          "description": "A mug and an empty cart",
+          "screen": "home",
+          "state": "the shop open"
+        },
+        {
+          "name": "Add two mugs",
+          "description": "Two mugs and their total",
+          "screen": "home",
+          "state": "two mugs in the cart"
+        }
+      ]
+    }
+  ]
+}

@@ -111,7 +111,7 @@ async test "replay: the fixture shop answers each flow's verdict and records it"
   @fs.remove(dir, recursive=true)
   assert_eq(code, 0)
   let answer : @core.Answer = @json.from_json(json)
-  guard answer is Replayed(commit=ran_on, replays=[browse, checkout]) else {
+  guard answer is Replayed(commit=ran_on, replays=[browse, checkout], ..) else {
     fail("not two replays: \{json.stringify()}")
   }
   assert_eq(ran_on, commit)
@@ -128,6 +128,7 @@ async test "replay: the fixture shop answers each flow's verdict and records it"
   assert_eq(record, {
     commit,
     verdict: Red,
+    pictures: [],
     findings: [
       { id: "cart-total", outcome: Failed, commit, red: Some(commit), },
     ],

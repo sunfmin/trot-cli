@@ -87,7 +87,9 @@ pub(all) enum Run {
 /// The flows `request` runs, a replay or a trial: the web flows named, else
 /// every web flow of the ledger; or the refusal of a ledger that breaks a
 /// rule, a flow it has not, or one that is not a web flow. A trial is what an
-/// untried script is run for, so that rule does not refuse one.
+/// untried script is run for, so that rule does not refuse one. A run whose
+/// pictures go to lightbox is refused while `lightbox.flows.json`, which goes
+/// with them, is not the ledger's flows.
 pub fn plan(
   request : Request,
   tree : @ledger.Tree,
@@ -98,19 +100,25 @@ pub fn plan(
   let problems = @ledger.check(tree, ledger, scripts).filter(problem => {
     !(problem.rule is Untried && request is Explore(_))
   })
+  if request is (Replay(lightbox=true, ..) | Explore(verb=Review(..), ..)) {
+    problems.push_iter(@ledger.stale_flows_file(tree, ledger).iter())
+  }
   if problems.length() > 0 {
     return Err(Answer::broken(dir, problems))
   }
   let flows : FixedArray[String] = match request {
     Replay(flows~, ..) => flows
-    Explore(verb=Done(flow~, ..), ..) | Fix(verb=Done(flow~, ..), ..) => [flow]
+    Explore(verb=Done(flow~, ..) | Review(flow~, ..), ..)
+    | Fix(verb=Done(flow~, ..), ..) => [flow]
     _ => []
   }
   if flows.length() == 0 {
     return Ok(
       ledger.entries
       .iter()
-      .filter(entry => entry.flow.engine == Playwright)
+      .filter(entry => {
+        entry.flow.engine == Playwright && entry.flow.script is Some(_)
+      })
       .to_array(),
     )
   }
@@ -128,11 +136,26 @@ pub fn plan(
         ),
       )
     }
+    if entry.flow.script is None {
+      return Err(
+        Answer::refuse(
+          NoScript,
+          "`\{name}` has no script yet, so nothing to run",
+          "explore it: `\{binary} explore begin --flow \{name} --script <path>`, then write the script there",
+        ),
+      )
+    }
     if !entries.contains(entry) {
       entries.push(entry)
     }
   }
   Ok(entries)
+}
+
+///|
+/// The script of `entry`, a flow `plan` let run: it has one.
+pub fn script_of(entry : @ledger.Entry) -> String {
+  entry.flow.script.unwrap_or("")
 }
 
 ///|
@@ -205,12 +228,13 @@ priv enum Ending {
 
 ///|
 /// A test of the report: its script, its title (its describes' first), how
-/// it ended, and in a trial the places of the assertions it made and of
-/// those that failed it.
+/// it ended, the steps it pictured, and in a trial the places of the
+/// assertions it made and of those that failed it.
 priv struct Test {
   file : String
   title : String
   ending : Ending
+  shots : Array[Shot]
   expects : Array[String]
   red : Array[String]
 }
@@ -329,14 +353,16 @@ fn collect(
           }
         })
         let red = []
+        let shots = []
         if array_of(t, "results").last() is Some(Object(result)) {
+          shots.push_iter(shots_of(result).iter())
           for error in array_of(result, "errors") {
             if error is Object(error) && text_of(error, "message") is Some(text) {
               red.push_iter(unmarked(plain(text)).1.iter())
             }
           }
         }
-        tests.push({ file, title, ending: ending(t), expects, red, })
+        tests.push({ file, title, ending: ending(t), shots, expects, red, })
       }
     }
   }
@@ -457,7 +483,7 @@ fn script_tests(
 ) -> Array[Test] {
   match report {
     Ok((all, _)) =>
-      all.filter(t => script_path(t.file) == script_path(entry.flow.script))
+      all.filter(t => script_path(t.file) == script_path(script_of(entry)))
     Err(_) => []
   }
 }
@@ -466,13 +492,15 @@ fn script_tests(
 /// The replay of `entry` on `commit`, and its record: from the report's
 /// tests and errors (the errors for a script that ran no test), or `setup-
 /// failed` with the log that says why. A finding this replay did not assert
-/// keeps its last recorded result.
+/// keeps its last recorded result, and a step `handed` holds no picture of,
+/// its last.
 fn flow_replay(
   entry : @ledger.Entry,
   report : Result[(Array[Test], Array[String]), String],
   commit : String,
+  handed? : Handed,
 ) -> (FlowReplay, @ledger.Replay) {
-  let script = script_path(entry.flow.script)
+  let script = script_path(script_of(entry))
   let (tests, cutoff, log) : (Array[Test], TestFailure?, String?) = match
     report {
     Err(log) => ([], None, Some(log))
@@ -541,29 +569,45 @@ fn flow_replay(
       cutoff,
       log,
     },
-    { commit, verdict, findings: FixedArray::from_array(seen), },
+    {
+      commit,
+      verdict,
+      findings: FixedArray::from_array(seen),
+      pictures: last_pictures(entry, handed),
+    },
   )
 }
 
 ///|
 /// What the replay of `entries` on `commit` answers, from how its `run`
 /// went, and the files it writes: each flow's replay record, and each
-/// `filed` defect it saw pass, `fixed` as of `today`.
+/// `filed` defect it saw pass, `fixed` as of `today`. `handed` is what
+/// lightbox took of it, when it was handed anything.
 pub fn replayed(
   commit : String,
   entries : Array[@ledger.Entry],
   run : Run,
   today : String,
+  handed? : Handed,
 ) -> (Answer, Array[Write]) {
   let report = run.report()
   let replays = []
   let writes = []
   for entry in entries {
-    let (replay, written, _) = replay_writes(entry, report, commit, today)
+    let (replay, written, _) = replay_writes(
+      entry,
+      report,
+      commit,
+      today,
+      handed?,
+    )
     replays.push(replay)
     writes.push_iter(written.iter())
   }
-  (Replayed(commit~, replays=FixedArray::from_array(replays)), writes)
+  (
+    Replayed(commit~, replays=FixedArray::from_array(replays), lightbox=handed),
+    writes,
+  )
 }
 
 ///|

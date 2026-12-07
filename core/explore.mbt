@@ -7,12 +7,16 @@ pub(all) enum ExploreVerb {
   /// `trot-cli explore done --flow <flow>`: `cutoff` is why its last replay
   /// was cut off, and the basis of saying so.
   Done(flow~ : String, cutoff~ : (Cause, String)?, up_timeout~ : UpTimeout)
+  /// `trot-cli explore review --flow <flow>`: `timeout` is how long lightbox
+  /// waits for the owner, as it takes it.
+  Review(flow~ : String, timeout~ : String, up_timeout~ : UpTimeout)
 }
 
 ///|
 /// The fields of a flow a command sets; `None` leaves one as it is.
 #derive(Eq, Debug)
 pub(all) struct FlowEdit {
+  title : String?
   description : String?
   engine : @ledger.Engine?
   script : String?
@@ -94,9 +98,11 @@ fn begin(
     .unwrap_or({
       flow: {
         name,
+        title: "",
         description: "",
+        order: None,
         engine: Playwright,
-        script: "",
+        script: Some(""),
         steps: [],
       },
       findings: [],
@@ -107,10 +113,15 @@ fn begin(
   let old = entry.flow
   let flow = shaped(
     @ledger.Flow::{
-      name,
+      ..old,
+      title: edit.title.unwrap_or(old.title),
       description: edit.description.unwrap_or(old.description),
       engine: edit.engine.unwrap_or(old.engine),
-      script: edit.script.unwrap_or(old.script),
+      script: if edit.script is None {
+        old.script
+      } else {
+        edit.script
+      },
       steps: edit.steps.unwrap_or(old.steps),
     },
     "the flow `\{name}`",
@@ -330,7 +341,7 @@ fn trial_faults(
   trial : FlowReplay,
   tests : Array[Test],
 ) -> Array[Fault] {
-  let script = entry.flow.script
+  let script = script_of(entry)
   let again = "then run `\{binary} explore done --flow \{entry.flow.name}` again"
   if trial.log is Some(log) {
     return [not_run(log)]

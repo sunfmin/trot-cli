@@ -12,6 +12,7 @@ fn seen_red(
       findings: [
         { id: "cart-total", outcome: Failed, commit: red, red: Some(red), },
       ],
+      pictures: [],
     }),
   )
   let total = entry.findings[0]
@@ -204,6 +205,7 @@ test "a replay record keeps the last commit that saw each finding red" {
   let last : @ledger.Replay = {
     commit: "c1",
     verdict: Red,
+    pictures: [],
     findings: [
       { id: "cart-total", outcome: Failed, commit: "c1", red: Some("c1"), },
       { id: "pay-shown", outcome: Passed, commit: "c1", red: None, },
