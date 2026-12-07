@@ -97,3 +97,9 @@ name = "withdrawn-stays-finding-withdraw"
 says = "**Withdrawn stays `finding withdraw`**: the third end was there already, and keeps its command."
 source = "docs/adr/0004-every-defect-ends.md:9"
 check = ["test finding list: the suggestions not yet decided", "test check --open names each open defect"]
+
+[[promise]]
+name = "open-defect-not-fixed-by-replay"
+says = "An `open` defect a replay sees pass stays open: only `fix done` proves it."
+source = "docs/adr/0004-every-defect-ends.md:7"
+check = ["test a filed defect turns fixed when a replay sees it green"]

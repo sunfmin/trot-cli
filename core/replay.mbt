@@ -559,15 +559,9 @@ pub fn replayed(
   let replays = []
   let writes = []
   for entry in entries {
-    let (replay, record) = flow_replay(entry, report, commit)
+    let (replay, written, _) = replay_writes(entry, report, commit, today)
     replays.push(replay)
-    writes.push(
-      (
-        @ledger.flow_path(entry.flow.name, @ledger.replay_file),
-        ToJson::to_json(record),
-      ),
-    )
-    writes.push_iter(settled(entry, replay, today).iter())
+    writes.push_iter(written.iter())
   }
   (Replayed(commit~, replays=FixedArray::from_array(replays)), writes)
 }

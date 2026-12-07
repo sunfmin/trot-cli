@@ -45,30 +45,19 @@ fn changed(
 }
 
 ///|
-/// The defect `id` of `flow`, with its flow's entry: refused when the ledger
-/// has no such flow or finding, or when it is no defect, or withdrawn.
+/// The defect `id` of `entry`'s flow: refused when the flow has no such
+/// finding, or when it is no defect, or withdrawn.
 fn defect(
-  dir : String,
-  ledger : @ledger.Ledger,
-  flow : String,
+  entry : @ledger.Entry,
   id : String,
-) -> Result[(@ledger.Entry, @ledger.Finding), Answer] {
-  guard ledger.entry(flow) is Some(entry) else {
-    return Err(no_flow(dir, flow))
+) -> Result[@ledger.Finding, Answer] {
+  let flow = entry.flow.name
+  match entry.findings.iter().find_first(f => f.id == id) {
+    None => Err(no_finding(flow, id))
+    Some(finding) if finding.kind != Defect || finding.status() == Withdrawn =>
+      Err(not_open(flow, finding))
+    Some(finding) => Ok(finding)
   }
-  guard entry.findings.iter().find_first(f => f.id == id) is Some(finding) else {
-    return Err(
-      Answer::refuse(
-        NoFinding,
-        "`\{flow}` has no finding `\{id}`",
-        "run `\{binary} finding list --flow \{flow}` for the findings it has",
-      ),
-    )
-  }
-  if finding.kind != Defect || finding.status() == Withdrawn {
-    return Err(not_open(flow, finding))
-  }
-  Ok((entry, finding))
 }
 
 ///|
@@ -87,33 +76,25 @@ fn not_open(flow : String, finding : @ledger.Finding) -> Answer {
 }
 
 ///|
-/// What `fix filed` answers and writes: the defect `filed` as `issue`, once.
-fn file(
-  dir : String,
-  ledger : @ledger.Ledger,
+/// The defect `id` of `flow` as `fix filed` makes it of `old`: `filed` as
+/// `issue`, once; refused unless it is a defect open or filed.
+fn filing(
   flow : String,
   id : String,
+  old : @ledger.Finding?,
   issue : String,
   today : String,
-) -> Result[(Answer, Array[Write]), Answer] {
-  let finding = match defect(dir, ledger, flow, id) {
-    Ok((_, finding)) => finding
-    Err(refused) => return Err(refused)
-  }
-  match finding.history.last() {
-    Some({ status: Fixed, .. }) => Err(not_open(flow, finding))
-    Some({ status: Filed, issue: Some(was), .. }) if was == issue =>
-      Ok((Recorded(finding={ flow, finding, }), []))
-    _ => {
-      let finding = changed(finding, Filed, today, issue~)
-      let path = @ledger.flow_path(flow, "findings/\{id}.json")
-      Ok(
-        (
-          Recorded(finding={ flow, finding, }),
-          [(path, ToJson::to_json(finding))],
-        ),
-      )
-    }
+) -> Result[@ledger.Finding, Answer] {
+  match old {
+    None => Err(no_finding(flow, id))
+    Some(finding) =>
+      match finding.history.last() {
+        _ if finding.kind != Defect => Err(not_open(flow, finding))
+        Some({ status: Fixed | Withdrawn, .. }) => Err(not_open(flow, finding))
+        Some({ status: Filed, issue: Some(was), .. }) if was == issue =>
+          Ok(finding)
+        _ => Ok(changed(finding, Filed, today, issue~))
+      }
   }
 }
 
@@ -127,58 +108,57 @@ pub fn fixing(
   ledger : @ledger.Ledger,
   scripts : FixedArray[@ledger.File],
 ) -> Result[(@ledger.Entry, @ledger.Finding), Answer] {
-  guard request is Fix(verb=Done(flow~, id~, ..), dir~) else {
+  guard request is Fix(verb=Done(id~, ..), ..) else {
     return Err(Answer::usage("not `fix done`"))
   }
-  if plan(request, tree, ledger, scripts) is Err(refused) {
-    return Err(refused)
+  let entry = match plan(request, tree, ledger, scripts) {
+    Ok(entries) => entries[0]
+    Err(refused) => return Err(refused)
   }
-  defect(dir, ledger, flow, id).bind(target => {
-    if target.1.status() == Fixed {
-      Err(Recorded(finding={ flow, finding: target.1, }))
+  defect(entry, id).bind(finding => {
+    if finding.status() == Fixed {
+      Err(Recorded(finding={ flow: entry.flow.name, finding, }))
     } else {
-      Ok(target)
+      Ok((entry, finding))
     }
   })
 }
 
 ///|
-/// Why `fix done` on `head` cannot prove `finding` of `entry` fixed before
-/// it runs: no red recorded on a commit before `head` (`earlier` says
-/// whether the recorded red's commit is an ancestor of `head`), or a red
-/// recorded on `head` itself. `None` when the red is earlier.
+/// Why `fix done` on `head` cannot prove `finding` of `flow` fixed before
+/// it runs, `red` the commit of the last replay that saw it fail: no red,
+/// or one not before `head` (`earlier` says whether it is an ancestor of
+/// `head`), or a red on `head` itself. `None` when the red is earlier.
 pub fn unproven(
-  entry : @ledger.Entry,
+  flow : String,
   finding : @ledger.Finding,
+  red : String?,
   head : String,
   earlier : Bool,
 ) -> Answer? {
-  let flow = entry.flow.name
-  let replay = "run `\{binary} replay --flow \{flow}` on the commit before the fix, while it is red"
-  match entry.red(finding.id) {
-    None =>
-      Some(
-        Answer::refuse(
-          NoRed,
-          "no replay of `\{flow}` recorded the defect `\{finding.id}` red",
-          "\{replay}, then commit the fix and run `fix done` again",
-        ),
-      )
+  let id = finding.id
+  let no_red = (why : String) => {
+    Some(
+      Answer::refuse(
+        NoRed,
+        why,
+        "run `\{binary} replay --flow \{flow}` on the commit before the fix, while it is red, then commit the fix and run `fix done` again",
+      ),
+    )
+  }
+  match red {
+    None => no_red("no replay of `\{flow}` recorded the defect `\{id}` red")
     Some(red) if red == head =>
       Some(
         Answer::refuse(
           StillRed,
-          "the defect `\{finding.id}` of `\{flow}` was seen red on this commit, \{head}",
+          "the defect `\{id}` of `\{flow}` was seen red on this commit, \{head}",
           "commit the fix, then run `fix done` again",
         ),
       )
     Some(red) if !earlier =>
-      Some(
-        Answer::refuse(
-          NoRed,
-          "the defect `\{finding.id}` of `\{flow}` was last seen red on \{red}, which is not a commit before this one",
-          "\{replay}, then commit the fix and run `fix done` again",
-        ),
+      no_red(
+        "the defect `\{id}` of `\{flow}` was last seen red on \{red}, which is not a commit before this one",
       )
     Some(_) => None
   }
@@ -197,16 +177,17 @@ pub fn fix_done(
   today : String,
 ) -> (Answer, Array[Write]) {
   let flow = entry.flow.name
-  let (replay, record) = flow_replay(entry, run.report(), head)
-  let writes = [
-    (@ledger.flow_path(flow, @ledger.replay_file), ToJson::to_json(record)),
-    ..settled(entry, replay, today, also=finding.id),
-  ]
-  let seen = replay.findings.iter().find_first(f => f.id == finding.id)
-  if seen is Some({ outcome: Some(Passed), .. }) {
-    let fixed = changed(finding, Fixed, today)
+  let (replay, writes, ended) = replay_writes(
+    entry,
+    run.report(),
+    head,
+    today,
+    also=finding.id,
+  )
+  if ended.iter().find_first(f => f.id == finding.id) is Some(fixed) {
     return (Fixed(finding={ flow, finding: fixed, }, replay~), writes)
   }
+  let seen = replay.findings.iter().find_first(f => f.id == finding.id)
   let why = match (replay.verdict, seen) {
     (_, Some({ outcome: Some(Failed), message, .. })) =>
       "failed\{message.map(m => " (\{m})").unwrap_or("")}"
@@ -224,16 +205,23 @@ pub fn fix_done(
 }
 
 ///|
-/// The findings of `entry` that `replay` ends fixed, each written with its
-/// `fixed` change: every `filed` defect it saw pass, and `also`, the one
-/// `fix done` proves.
-fn settled(
+/// The replay of `entry` on `commit` from `report`, and what it writes: its
+/// replay record, and each finding it ends `fixed` as of `today`, every
+/// `filed` defect it saw pass and `also`, the one `fix done` proves; those
+/// findings, too.
+fn replay_writes(
   entry : @ledger.Entry,
-  replay : FlowReplay,
+  report : Result[(Array[Test], Array[String]), String],
+  commit : String,
   today : String,
   also? : String,
-) -> Array[Write] {
-  let writes = []
+) -> (FlowReplay, Array[Write], Array[@ledger.Finding]) {
+  let flow = entry.flow.name
+  let (replay, record) = flow_replay(entry, report, commit)
+  let writes = [
+    (@ledger.flow_path(flow, @ledger.replay_file), ToJson::to_json(record)),
+  ]
+  let ended = []
   for finding in entry.findings {
     let ending = finding.kind == Defect &&
       (finding.status() == Filed || Some(finding.id) == also)
@@ -241,13 +229,15 @@ fn settled(
       .iter()
       .any(f => f.id == finding.id && f.outcome == Some(Passed))
     if ending && passed {
+      let fixed = changed(finding, Fixed, today)
+      ended.push(fixed)
       writes.push(
         (
-          @ledger.flow_path(entry.flow.name, "findings/\{finding.id}.json"),
-          ToJson::to_json(changed(finding, Fixed, today)),
+          @ledger.flow_path(flow, "findings/\{finding.id}.json"),
+          ToJson::to_json(fixed),
         ),
       )
     }
   }
-  writes
+  (replay, writes, ended)
 }

@@ -49,7 +49,7 @@ pub fn tail(String, Int32) -> String
 
 pub fn tried(@ledger.Entry, String, PlainRun, Array[Run], @ledger.Decision?) -> (Answer, Array[(String, @json.Json)])
 
-pub fn unproven(@ledger.Entry, @ledger.Finding, String, Bool) -> Answer?
+pub fn unproven(String, @ledger.Finding, String?, String, Bool) -> Answer?
 
 pub let up_script : String
 

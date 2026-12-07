@@ -227,11 +227,27 @@ async fn git(dir : String, args : Array[String]) -> (Int32, String) {
 ///|
 /// Where a run's artifacts go: a new directory of `~/.cache/trot-cli/`, its
 /// path opening with `what`.
+/// Each run claims a directory no other has: two runs that start in the
+/// same millisecond (tests, workers) get `-1`, `-2`, … after it.
 async fn cache_dir(what : String) -> String {
   let home = @env.get_env_var("HOME").unwrap_or("/tmp")
-  let dir = "\{home}/.cache/trot-cli/\{what}-\{@async.now()}"
-  @fs.mkdir(dir, recursive=true, allow_existing=true)
-  dir
+  let base = "\{home}/.cache/trot-cli/\{what}-\{@async.now()}"
+  if base.rev_find("/") is Some(at) {
+    @fs.mkdir(base.clamped_view(end=at), recursive=true, allow_existing=true)
+  }
+  for n in 0..<1000 {
+    let dir = if n == 0 { base } else { "\{base}-\{n}" }
+    // Without `allow_existing`, a directory another run made is refused.
+    if (try @fs.mkdir(dir) catch {
+        _ => false
+      } noraise {
+        _ => true
+      }) {
+      return dir
+    }
+  }
+  @fs.mkdir(base, allow_existing=true)
+  base
 }
 
 ///|
@@ -309,12 +325,14 @@ async fn fix(
     Ok(commit) => commit
     Err(refused) => return refused
   }
-  let earlier = match entry.red(finding.id) {
+  let red = entry.red(finding.id)
+  let earlier = match red {
     Some(red) if red != commit =>
       git(dir, ["merge-base", "--is-ancestor", red, commit]).0 == 0
     _ => false
   }
-  if @core.unproven(entry, finding, commit, earlier) is Some(refused) {
+  if @core.unproven(entry.flow.name, finding, red, commit, earlier)
+    is Some(refused) {
     return refused
   }
   let run = run(

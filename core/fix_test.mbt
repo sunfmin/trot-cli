@@ -71,9 +71,13 @@ let filed : @ledger.Change = {
 test "fix done is refused without a red on an earlier commit or while still red" {
   let unproven = (entry : @ledger.Entry, earlier : Bool) => {
     codes(
-      @core.unproven(entry, entry.findings[0], "c2", earlier).unwrap_or(
-        Doctor(findings=[]),
-      ),
+      @core.unproven(
+        "checkout",
+        entry.findings[0],
+        entry.red("cart-total"),
+        "c2",
+        earlier,
+      ).unwrap_or(Doctor(findings=[])),
     )
   }
   assert_eq(unproven(seen_red(None), false), ["no_red"])

@@ -161,9 +161,18 @@ pub fn record(
   }
   let recorded = match request {
     Explore(verb=Begin(flow~, edit~), ..) => begin(ledger, flow, edit)
-    Finding(verb~, ..) => record_finding(dir, verb, ledger, today)
+    Finding(verb=List(..), ..) =>
+      Err(Answer::usage("`finding list` records nothing"))
+    Finding(verb=Add(flow~, id~, ..) as verb, ..)
+    | Finding(verb=Update(flow~, id~, ..) as verb, ..)
+    | Finding(verb=Withdraw(flow~, id~, ..) as verb, ..) =>
+      record_finding(dir, ledger, flow, id, old => {
+        edited(flow, id, verb, old, today)
+      })
     Fix(verb=Filed(flow~, id~, issue~), ..) =>
-      file(dir, ledger, flow, id, issue, today)
+      record_finding(dir, ledger, flow, id, old => {
+        filing(flow, id, old, issue, today)
+      })
     _ => Ok((Answer::usage("not a command that records"), []))
   }
   match recorded {
@@ -173,22 +182,45 @@ pub fn record(
 }
 
 ///|
-/// What `finding add`, `update` or `withdraw` answers and writes.
+/// What a command that records a finding answers and writes: the finding
+/// `id` of `flow` as `change` makes it of the one there (if any), written
+/// when it changed.
 fn record_finding(
   dir : String,
-  verb : FindingVerb,
   ledger : @ledger.Ledger,
-  today : String,
+  flow : String,
+  id : String,
+  change : (@ledger.Finding?) -> Result[@ledger.Finding, Answer],
 ) -> Result[(Answer, Array[Write]), Answer] {
-  let (flow, id) = match verb {
-    Add(flow~, id~, ..) | Update(flow~, id~, ..) | Withdraw(flow~, id~, ..) =>
-      (flow, id)
-    List(..) => return Err(Answer::usage("`finding list` records nothing"))
-  }
   guard ledger.entry(flow) is Some(entry) else {
     return Err(no_flow(dir, flow))
   }
   let old = entry.findings.iter().find_first(finding => finding.id == id)
+  let finding = match change(old) {
+    Ok(finding) => finding
+    Err(refused) => return Err(refused)
+  }
+  shaped(finding, "the finding `\{id}`").map(finding => {
+    let path = @ledger.flow_path(flow, "findings/\{id}.json")
+    let writes = if old == Some(finding) {
+      []
+    } else {
+      [(path, ToJson::to_json(finding))]
+    }
+    (Recorded(finding={ flow, finding, }), writes)
+  })
+}
+
+///|
+/// The finding `id` of `flow` as `finding add`, `update` or `withdraw`
+/// makes it of `old`, the one there.
+fn edited(
+  flow : String,
+  id : String,
+  verb : FindingVerb,
+  old : @ledger.Finding?,
+  today : String,
+) -> Result[@ledger.Finding, Answer] {
   let finding : @ledger.Finding = match (verb, old) {
     (Add(kind~, edit~, ..), _) => {
       let history = match old {
@@ -216,14 +248,7 @@ fn record_finding(
       }
       added
     }
-    (_, None) =>
-      return Err(
-        Answer::refuse(
-          NoFinding,
-          "`\{flow}` has no finding `\{id}`",
-          "run `\{binary} finding list --flow \{flow}` for the findings it has",
-        ),
-      )
+    (_, None) => return Err(no_finding(flow, id))
     (Update(edit~, ..), Some(old)) => edit.apply(old)
     (Withdraw(why~, ..), Some(old)) =>
       if old.history.last() is Some({ status: Withdrawn, reason, .. }) &&
@@ -234,15 +259,17 @@ fn record_finding(
       }
     (List(..), Some(old)) => old
   }
-  shaped(finding, "the finding `\{id}`").map(finding => {
-    let path = @ledger.flow_path(flow, "findings/\{id}.json")
-    let writes = if old == Some(finding) {
-      []
-    } else {
-      [(path, ToJson::to_json(finding))]
-    }
-    (Recorded(finding={ flow, finding, }), writes)
-  })
+  Ok(finding)
+}
+
+///|
+/// The refusal of an id `flow` has no finding of.
+fn no_finding(flow : String, id : String) -> Answer {
+  Answer::refuse(
+    NoFinding,
+    "`\{flow}` has no finding `\{id}`",
+    "run `\{binary} finding list --flow \{flow}` for the findings it has",
+  )
 }
 
 ///|
