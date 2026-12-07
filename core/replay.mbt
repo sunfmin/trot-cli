@@ -348,73 +348,100 @@ fn asserted(entry : @ledger.Entry) -> Array[@ledger.Finding] {
 }
 
 ///|
-/// The replay of `entry` from its script's `tests`: its verdict, each
-/// finding's result, and the record of it on `commit`. `errors` are the
-/// report's own, for a script that ran no test.
+/// What a finding's tests say of it: the first that failed its assertion,
+/// else passed when every one passed, else nothing (cut off, skipped, none).
+fn judged(
+  finding : @ledger.Finding,
+  tests : Array[Test],
+  last : @ledger.Seen?,
+) -> FindingReplay {
+  let naming = tests.filter(t => {
+    @ledger.named_findings(t.title).contains(finding.id)
+  })
+  let failed = naming.filter_map(t => {
+    match t.ending {
+      Asserted(message~, expected~, actual~) =>
+        Some((Some(message), expected, actual))
+      _ => None
+    }
+  })
+  let (outcome, (message, expected, actual)) : (
+    @ledger.Outcome?,
+    (String?, String?, String?),
+  ) = match failed {
+    [first, ..] => (Some(Failed), first)
+    [] if naming.length() > 0 && naming.iter().all(t => t.ending is Passed) =>
+      (Some(Passed), (None, None, None))
+    [] => (None, (None, None, None))
+  }
+  {
+    id: finding.id,
+    kind: finding.kind,
+    outcome,
+    since_last: since(last, outcome),
+    expected,
+    actual,
+    message,
+  }
+}
+
+///|
+/// The replay of `entry` on `commit`, and its record: from the report's
+/// tests and errors (the errors for a script that ran no test), or `setup-
+/// failed` with the log that says why. A finding this replay did not assert
+/// keeps its last recorded result.
 fn flow_replay(
   entry : @ledger.Entry,
-  tests : Array[Test],
-  errors : Array[String],
+  report : Result[(Array[Test], Array[String]), String],
   commit : String,
 ) -> (FlowReplay, @ledger.Replay) {
   let script = script_path(entry.flow.script)
-  let tests = tests.filter(t => script_path(t.file) == script)
-  let mut cutoff : TestFailure? = None
-  let failures = []
-  for t in tests {
-    match t.ending {
-      Broke(message~) if cutoff is None =>
-        cutoff = Some({ title: t.title, message, })
-      Asserted(message~, ..) if @ledger.named_findings(t.title).is_empty() =>
-        failures.push({ title: t.title, message, })
-      _ => ()
-    }
-  }
-  if tests.is_empty() {
-    let message = if errors.is_empty() {
-      "Playwright ran no test of `\{script}`"
-    } else {
-      errors.join("\n")
-    }
-    cutoff = Some({ title: script, message, })
-  }
-  let findings = []
-  for finding in asserted(entry) {
-    let naming = tests.filter(t => {
-      @ledger.named_findings(t.title).contains(finding.id)
-    })
-    let mut outcome : @ledger.Outcome? = if naming.is_empty() {
-      None
-    } else {
-      Some(Passed)
-    }
-    let mut expected = None
-    let mut actual = None
-    let mut message = None
-    for t in naming {
-      match t.ending {
-        Asserted(message=m, expected=e, actual=a) if outcome != Some(Failed) => {
-          outcome = Some(Failed)
-          expected = e
-          actual = a
-          message = Some(m)
+  let (tests, cutoff, log) : (Array[Test], TestFailure?, String?) = match
+    report {
+    Err(log) => ([], None, Some(log))
+    Ok((all, errors)) => {
+      let tests = all.filter(t => script_path(t.file) == script)
+      let broke = tests.filter_map(t => {
+        match t.ending {
+          Broke(message~) => Some({ title: t.title, message, })
+          _ => None
         }
-        Broke(_) | Skipped if outcome == Some(Passed) => outcome = None
-        _ => ()
+      })
+      let cutoff = match (tests, errors) {
+        ([], []) =>
+          Some({
+            title: script,
+            message: "Playwright ran no test of `\{script}`",
+          })
+        ([], errors) => Some({ title: script, message: errors.join("\n"), })
+        _ => broke.get(0)
       }
+      (tests, cutoff, None)
     }
-    let last = entry.replay.bind(replay => replay.seen(finding.id))
-    findings.push({
-      id: finding.id,
-      kind: finding.kind,
-      outcome,
-      since_last: since(last, outcome),
-      expected,
-      actual,
-      message,
-    })
   }
-  let verdict : @ledger.Verdict = if cutoff is Some(_) {
+  let failures = tests.filter_map(t => {
+    match t.ending {
+      Asserted(message~, ..) if @ledger.named_findings(t.title).is_empty() =>
+        Some({ title: t.title, message, })
+      _ => None
+    }
+  })
+  let findings = []
+  let seen = []
+  for finding in asserted(entry) {
+    let last = entry.replay.bind(replay => replay.seen(finding.id))
+    let judged = judged(finding, tests, last)
+    findings.push(judged)
+    match (judged.outcome, last) {
+      (Some(outcome), _) =>
+        seen.push(@ledger.Seen::{ id: finding.id, outcome, commit, })
+      (None, Some(last)) => seen.push(last)
+      (None, None) => ()
+    }
+  }
+  let verdict : @ledger.Verdict = if log is Some(_) {
+    SetupFailed
+  } else if cutoff is Some(_) {
     Cutoff
   } else if failures.length() > 0 ||
     findings.iter().any(f => f.outcome == Some(Failed)) {
@@ -422,64 +449,17 @@ fn flow_replay(
   } else {
     Green
   }
-  let replay = {
-    flow: entry.flow.name,
-    verdict,
-    findings: FixedArray::from_array(findings),
-    failures: FixedArray::from_array(failures),
-    cutoff,
-    log: None,
-  }
-  (replay, record(entry, replay, commit))
-}
-
-///|
-/// The record of `replay` on `commit`: each finding's result now, or the
-/// one recorded before when this replay did not assert it.
-fn record(
-  entry : @ledger.Entry,
-  replay : FlowReplay,
-  commit : String,
-) -> @ledger.Replay {
-  let seen = []
-  for finding in replay.findings {
-    match finding.outcome {
-      Some(outcome) =>
-        seen.push(@ledger.Seen::{ id: finding.id, outcome, commit, })
-      None =>
-        if entry.replay.bind(replay => replay.seen(finding.id)) is Some(last) {
-          seen.push(last)
-        }
-    }
-  }
-  { commit, verdict: replay.verdict, findings: FixedArray::from_array(seen), }
-}
-
-///|
-/// The replay of `entry` that never ran: `setup-failed`, `log` saying why.
-fn setup_failed(
-  entry : @ledger.Entry,
-  log : String,
-  commit : String,
-) -> (FlowReplay, @ledger.Replay) {
-  let findings = asserted(entry).map(finding => {
-    id: finding.id,
-    kind: finding.kind,
-    outcome: None,
-    since_last: Unknown,
-    expected: None,
-    actual: None,
-    message: None,
-  })
-  let replay = {
-    flow: entry.flow.name,
-    verdict: SetupFailed,
-    findings: FixedArray::from_array(findings),
-    failures: [],
-    cutoff: None,
-    log: Some(log),
-  }
-  (replay, record(entry, replay, commit))
+  (
+    {
+      flow: entry.flow.name,
+      verdict,
+      findings: FixedArray::from_array(findings),
+      failures: FixedArray::from_array(failures),
+      cutoff,
+      log,
+    },
+    { commit, verdict, findings: FixedArray::from_array(seen), },
+  )
 }
 
 ///|
@@ -490,8 +470,6 @@ pub fn replayed(
   entries : Array[@ledger.Entry],
   run : Run,
 ) -> (Answer, Array[(String, @ledger.Replay)]) {
-  let replays = []
-  let records = []
   let report = match run {
     NotUp(log~) => Err(log)
     Ran(report~, output~) =>
@@ -503,11 +481,10 @@ pub fn replayed(
           )
       }
   }
+  let replays = []
+  let records = []
   for entry in entries {
-    let (replay, record) = match report {
-      Err(log) => setup_failed(entry, log, commit)
-      Ok((tests, errors)) => flow_replay(entry, tests, errors, commit)
-    }
+    let (replay, record) = flow_replay(entry, report, commit)
     replays.push(replay)
     records.push((entry.flow.name, record))
   }

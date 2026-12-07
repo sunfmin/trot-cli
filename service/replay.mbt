@@ -145,54 +145,63 @@ async fn run(
   if group < 0 {
     return NotUp(log="`\{@core.up_script}` could not start: errno \{-group}")
   }
-  let mut waited = TimedOut
-  let mut ran : @core.Run? = None
+  // with_task_group answers nothing: what ran is set inside it, while the
+  // product still runs, and the group is stopped when it ends.
+  let mut run = @core.Run::NotUp(log="")
   @async.with_task_group(tasks => {
     tasks.add_defer(() => @async.protect_from_cancel(() => stop(group)))
-    waited = wait_up(group, port, up_timeout)
-    guard waited is Up else { return }
-    let report = "\{cache}/report.json"
-    let config = "\{cache}/playwright.config.mjs"
-    @fs.write_text(
-      config,
-      @core.playwright_config(
-        @fs.realpath(dir),
-        scripts,
-        port,
-        report~,
-        results="\{cache}/results",
-      ),
-    )
-    let output = "\{cache}/playwright.log"
-    ignore(
-      @process.run(
-        playwright,
-        ["test", "--config", config],
-        cwd=dir,
-        stdin=Empty,
-        stdout=ToFile(output),
-        stderr=DuplicateStdout,
-        accepted_exit_code=_ => true,
-      ),
-    )
-    ran = Some(
-      Ran(report=text(report), output=@core.tail(log_text(output), log_lines)),
+    let why = match wait_up(group, port, up_timeout) {
+      Exited =>
+        "`\{@core.up_script} \{port}` ended before 127.0.0.1:\{port} answered"
+      TimedOut =>
+        "127.0.0.1:\{port} did not answer within \{up_timeout}s of `\{@core.up_script} \{port}`"
+      Up => {
+        run = playwright_run(dir, scripts, port, playwright, cache)
+        return
+      }
+    }
+    run = NotUp(
+      log="\{why}; the tail of its log, \{up_log}:\n\{@core.tail(log_text(up_log), log_lines)}",
     )
   })
-  match ran {
-    Some(ran) => ran
-    None => {
-      let why = match waited {
-        Exited =>
-          "`\{@core.up_script} \{port}` ended before 127.0.0.1:\{port} answered"
-        _ =>
-          "127.0.0.1:\{port} did not answer within \{up_timeout}s of `\{@core.up_script} \{port}`"
-      }
-      NotUp(
-        log="\{why}; the tail of its log, \{up_log}:\n\{@core.tail(log_text(up_log), log_lines)}",
-      )
-    }
-  }
+  run
+}
+
+///|
+/// Runs `scripts` with the product's `playwright` against the product at
+/// `port`, with trot-cli's own config, its report and output under `cache`.
+async fn playwright_run(
+  dir : String,
+  scripts : Array[String],
+  port : Int32,
+  playwright : String,
+  cache : String,
+) -> @core.Run {
+  let report = "\{cache}/report.json"
+  let config = "\{cache}/playwright.config.mjs"
+  @fs.write_text(
+    config,
+    @core.playwright_config(
+      @fs.realpath(dir),
+      scripts,
+      port,
+      report~,
+      results="\{cache}/results",
+    ),
+  )
+  let output = "\{cache}/playwright.log"
+  ignore(
+    @process.run(
+      playwright,
+      ["test", "--config", config],
+      cwd=dir,
+      stdin=Empty,
+      stdout=ToFile(output),
+      stderr=DuplicateStdout,
+      accepted_exit_code=_ => true,
+    ),
+  )
+  Ran(report=text(report), output=@core.tail(log_text(output), log_lines))
 }
 
 ///|
