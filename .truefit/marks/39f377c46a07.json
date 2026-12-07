@@ -1,0 +1,5 @@
+{
+  "mark": "promise",
+  "sentence": "**Every defect ends** fixed on this branch with a replay red before and green after, filed as an issue (number recorded), or withdrawn with a reason.",
+  "source": "docs/adr/0001-flow-regression-qa-in-one-worktree.md:10"
+}

@@ -6,3 +6,28 @@
 sources = ["docs/adr/*.md"]
 # moon test -v prints `[module] test <file>:<line> ("<name>") ok` for each test.
 tests = "PATH=$HOME/.moon/bin:$PATH moon test --target native -v 2>&1 | sed -n 's/.*(\"\\(.*\\)\") ok$/\\1/p'"
+
+[[promise]]
+name = "screenshots-never-in-the-ledger"
+says = "Screenshots are never in the ledger, and `trot-cli check` names one there."
+source = "docs/adr/0001-flow-regression-qa-in-one-worktree.md:20"
+check = ["test check: stray_file for a screenshot in the ledger"]
+
+[[promise]]
+name = "ledger-schema-checked"
+says = "The ledger is JSON under the product's `qa/`, committed with its code: per flow a directory of its definition, findings and decisions, schema-checked on every read and write; a write is whole (beside the file, renamed over it) and idempotent."
+source = "docs/adr/0001-flow-regression-qa-in-one-worktree.md:18"
+check = ["test a read of a ledger that does not read is refused with exit 3", "test a ledger file names every fault of its shape at once"]
+
+[[promise]]
+name = "every-defect-ends"
+says = "**Every defect ends** fixed on this branch with a replay red before and green after, filed as an issue (number recorded), or withdrawn with a reason."
+source = "docs/adr/0001-flow-regression-qa-in-one-worktree.md:10"
+check = ["test a filed change carries its issue and a withdrawn one its reason"]
+
+[[promise]]
+name = "simulators-never-booted"
+says = "**Simulators** are leased from agent-xcode's pool, never booted by trot-cli."
+source = "docs/adr/0001-flow-regression-qa-in-one-worktree.md:8"
+kept = "trot-cli runs no iOS flow yet: the change that adds iOS replay leases its simulator and gives this its test."
+kept_until = "2027-03-01"

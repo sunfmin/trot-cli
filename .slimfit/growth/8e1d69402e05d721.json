@@ -1,0 +1,10 @@
+{
+  "tree": "0e1beb6d5ab207ca6ae32466666fbf5261f325de+d1fba762150c532c",
+  "lines": 1449,
+  "serves": "trot-cli#1",
+  "considered": "tide-cli's skeleton (kept its Request/Answer/Refusal shape and help package); a JSON schema library (none moon prove can check, so the reader is hand-written as tide-cli's packages rule asks); trot's ledger code (the ADR forbids depending on it)",
+  "reviewer": "codex:01a24e60-8b17-7f93-b682-e656fad4870e:default",
+  "author": "claude-code:1222a5aa-d61b-56af-ba68-1681f72993fb:opus",
+  "cut": "In ledger/read.mbt, share the parse-and-schema-fault handling across flow, finding, and decision reads, keeping history and name checks in their current order. In ledger/ledger.mbt, delete the unused Rule::on_read. In core/core.mbt, share the no_flow refusal between flow show and filtered finding list. In core/product.mbt and service/service.mbt, reuse one required-package list for both installed-manifest reads and doctor checks. In service/service.mbt, have walk collect ledger files directly and delete the intermediate paths array and second pass.",
+  "answer": "Made all five: read_file in ledger/read.mbt serves flow, finding and decision (history via extra=); Rule::on_read deleted; no_flow() shared in core; core.needed() is the one package list, packages() and engines() no longer public; walk pushes ledger Files directly. 36 tests green after."
+}

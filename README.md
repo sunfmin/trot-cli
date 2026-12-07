@@ -11,3 +11,5 @@ An agent that works with the tool is sent to its help by [the skill](skills/trot
 ## Develop
 
 `./gate.sh` is the definition of "may land": the same for a person and for factorium. How the tool is built is `tide-cli help all`.
+
+Its decisions are in `docs/adr/`, its words in `GLOSSARY.md`.

@@ -1,0 +1,164 @@
+// Generated using `moon info`, DON'T EDIT IT
+package "trot-cli/ledger"
+
+import {
+  "moonbitlang/core/debug",
+  "moonbitlang/core/json",
+  "trot-cli/help",
+}
+
+// Values
+pub fn check(Tree, Ledger, FixedArray[File]) -> Array[Problem]
+
+pub let definition_file : String
+
+pub let flows_dir : String
+
+pub let format_version : Int32
+
+pub fn named_findings(String) -> Array[String]
+
+pub let qa_dir : String
+
+pub fn read(Tree) -> Ledger
+
+// Errors
+
+// Types and methods
+#derive(Eq, @debug.Debug)
+pub(all) struct Change {
+  status : Status
+  at : String
+  issue : String?
+  reason : String?
+}
+pub impl @json.ToJson for Change
+
+#derive(Eq, @debug.Debug)
+pub(all) struct Decision {
+  id : String
+  by : String
+  what : String
+  options : FixedArray[String]
+  chose : String
+  because : String
+  undo : String
+}
+pub impl @json.FromJson for Decision
+pub impl @json.ToJson for Decision
+
+#derive(Eq, @debug.Debug)
+pub(all) enum Engine {
+  Playwright
+  Appium
+}
+pub fn Engine::all() -> Array[Self]
+pub impl @json.ToJson for Engine
+pub impl @help.Table for Engine
+
+#derive(Eq, @debug.Debug)
+pub(all) struct Entry {
+  flow : Flow
+  findings : FixedArray[Finding]
+  decisions : FixedArray[Decision]
+}
+
+#derive(Eq, @debug.Debug)
+pub(all) struct File {
+  path : String
+  text : String?
+}
+
+#derive(Eq, @debug.Debug)
+pub(all) struct Finding {
+  id : String
+  kind : Kind
+  should_hold : String
+  seen : String
+  repro : FixedArray[String]
+  history : FixedArray[Change]
+}
+pub fn Finding::status(Self) -> Status
+pub impl @json.FromJson for Finding
+pub impl @json.ToJson for Finding
+
+#derive(Eq, @debug.Debug)
+pub(all) struct Flow {
+  name : String
+  description : String
+  engine : Engine
+  script : String
+  steps : FixedArray[Step]
+}
+pub impl @json.FromJson for Flow
+pub impl @json.ToJson for Flow
+
+#derive(Eq, @debug.Debug)
+pub(all) enum Kind {
+  Defect
+  Baseline
+  Suggestion
+}
+pub fn Kind::all() -> Array[Self]
+pub impl @json.ToJson for Kind
+pub impl @help.Table for Kind
+
+#derive(@debug.Debug)
+pub(all) struct Ledger {
+  entries : FixedArray[Entry]
+  problems : FixedArray[Problem]
+}
+pub fn Ledger::entry(Self, String) -> Entry?
+
+#derive(Eq, @debug.Debug)
+pub(all) struct Problem {
+  rule : Rule
+  file : String
+  message : String
+  fix : String
+}
+
+#derive(Eq, @debug.Debug)
+pub(all) enum Rule {
+  NoLedger
+  BadJson
+  Schema
+  History
+  NameMismatch
+  NoDefinition
+  ScriptMissing
+  FindingUnnamed
+  FindingUnregistered
+  StrayFile
+}
+pub fn Rule::all() -> Array[Self]
+pub impl @json.ToJson for Rule
+pub impl @help.Table for Rule
+
+#derive(Eq, @debug.Debug)
+pub(all) enum Status {
+  Open
+  Fixed
+  Filed
+  Withdrawn
+}
+pub fn Status::all() -> Array[Self]
+pub impl @json.ToJson for Status
+pub impl @help.Table for Status
+
+#derive(Eq, @debug.Debug)
+pub(all) struct Step {
+  screen : String
+  state : String
+}
+pub impl @json.ToJson for Step
+
+#derive(@debug.Debug)
+pub(all) struct Tree {
+  exists : Bool
+  files : FixedArray[File]
+}
+
+// Type aliases
+
+// Traits

@@ -5,23 +5,41 @@ import {
   "moonbitlang/core/debug",
   "moonbitlang/core/json",
   "trot-cli/help",
+  "trot-cli/ledger",
 }
 
 // Values
+pub fn answer(Request, @ledger.Tree, @ledger.Ledger, FixedArray[@ledger.File]) -> Answer
+
+pub let appium_major : String
+
 pub let binary : String
+
+pub fn doctor(String, @ledger.Ledger, Up, String?, FixedArray[@ledger.File]) -> Answer
+
+pub let ledger_exit : Int32
+
+pub fn needed(@ledger.Ledger) -> Array[String]
 
 pub fn[T : @json.FromJson] optional_from(@json.Json?, @json.DecodeContext) -> T? raise @json.JsonDecodeError
 
 pub fn[T : @json.ToJson] optional_json(T?) -> @json.Json
+
+pub let up_script : String
 
 // Errors
 
 // Types and methods
 #derive(Eq, @debug.Debug)
 pub(all) enum Answer {
+  Flow(entry~ : @ledger.Entry)
+  Checked(flows~ : Int32, findings~ : Int32, decisions~ : Int32)
+  Flows(flows~ : FixedArray[@ledger.Flow])
   Doctor(findings~ : FixedArray[Finding])
+  Findings(findings~ : FixedArray[FlowFinding])
   Refused(error~ : String, faults~ : FixedArray[Fault])
 }
+pub fn Answer::broken(String, Array[@ledger.Problem]) -> Self
 pub fn Answer::exit_code(Self) -> ExitCode
 pub fn Answer::refuse(Refusal, String, String) -> Self
 pub fn Answer::usage(String) -> Self
@@ -53,8 +71,29 @@ pub impl @json.FromJson for Finding
 pub impl @json.ToJson for Finding
 
 #derive(Eq, @debug.Debug)
+pub(all) enum FindingVerb {
+  List(flow~ : String?)
+}
+
+#derive(Eq, @debug.Debug)
+pub(all) struct FlowFinding {
+  flow : String
+  finding : @ledger.Finding
+}
+pub impl @json.FromJson for FlowFinding
+pub impl @json.ToJson for FlowFinding
+
+#derive(Eq, @debug.Debug)
+pub(all) enum FlowVerb {
+  List
+  Show(flow~ : String)
+}
+
+#derive(Eq, @debug.Debug)
 pub(all) enum Refusal {
   Usage
+  NoFlow
+  Ledger(@ledger.Rule)
 }
 pub fn Refusal::all() -> Array[Self]
 pub fn Refusal::exit_code(Self) -> ExitCode
@@ -64,10 +103,21 @@ pub impl @help.Table for Refusal
 
 #derive(Eq, @debug.Debug)
 pub(all) enum Request {
-  Doctor
+  Doctor(dir~ : String)
+  Check(dir~ : String)
+  Flow(verb~ : FlowVerb, dir~ : String)
+  Finding(verb~ : FindingVerb, dir~ : String)
 }
+pub fn Request::dir(Self) -> String
 pub impl @json.FromJson for Request
 pub impl @json.ToJson for Request
+
+#derive(Eq, @debug.Debug)
+pub(all) enum Up {
+  Missing
+  NotExecutable
+  Ready
+}
 
 // Type aliases
 

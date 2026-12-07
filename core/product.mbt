@@ -1,0 +1,185 @@
+///|
+/// The script that starts the product, from the repository's root.
+pub let up_script : String = "qa/up.sh"
+
+///|
+/// The major version of Appium trot-cli runs.
+pub let appium_major : String = "3"
+
+///|
+/// What the service found at `qa/up.sh`.
+#derive(Eq, Debug)
+pub(all) enum Up {
+  Missing
+  NotExecutable
+  Ready
+}
+
+///|
+/// The npm packages a flow of `engine` needs, pinned in the product's
+/// package.json and installed in its node_modules.
+fn packages(engine : @ledger.Engine) -> Array[String] {
+  match engine {
+    Playwright => ["@playwright/test"]
+    Appium => ["appium", "appium-xcuitest-driver"]
+  }
+}
+
+///|
+/// The npm packages the ledger's flows need, by their engines, each once,
+/// in the manual's order.
+pub fn needed(ledger : @ledger.Ledger) -> Array[String] {
+  let needed = []
+  for engine in @ledger.Engine::all() {
+    if ledger.entries.iter().any(entry => entry.flow.engine == engine) {
+      needed.push_iter(packages(engine).iter())
+    }
+  }
+  needed
+}
+
+///|
+/// Whether `version` is one exact version, `1.2.3` or `1.2.3-beta.1`, not a
+/// range.
+fn is_exact(version : String) -> Bool {
+  let (core, _) = match version.find("-") {
+    Some(at) =>
+      (version.clamped_view(end=at), version.clamped_view(start=at + 1))
+    None => (version[:], ""[:])
+  }
+  let parts = core.split(".").to_array()
+  parts.length() == 3 &&
+  parts
+  .iter()
+  .all(part => {
+    part.length() > 0 && part.iter().all(char => char >= '0' && char <= '9')
+  })
+}
+
+///|
+/// The version `package.json` names for `name`, in `dependencies` or
+/// `devDependencies`.
+fn pinned(package_json : Map[String, Json], name : String) -> String? {
+  for key in ["dependencies", "devDependencies"] {
+    if package_json.get(key) is Some(Object(deps)) &&
+      deps.get(name) is Some(String(version)) {
+      return Some(version)
+    }
+  }
+  None
+}
+
+///|
+/// The `version` of an installed package's own package.json.
+fn installed_version(text : String) -> String? {
+  try @json.parse(text) catch {
+    _ => None
+  } noraise {
+    Object(object) =>
+      match object.get("version") {
+        Some(String(version)) => Some(version)
+        _ => None
+      }
+    _ => None
+  }
+}
+
+///|
+/// What `doctor` finds in the product's repository at `dir`: what keeps its
+/// ledger from reading, `qa/up.sh` missing or not executable, and each npm
+/// package a flow's engine needs not pinned exactly in its package.json
+/// (`package_json`, its text, `None` when there is none) or not installed
+/// at that version (`installed`, each package's own package.json in
+/// node_modules by the package's name, its text `None` when it is not
+/// there).
+pub fn doctor(
+  dir : String,
+  ledger : @ledger.Ledger,
+  up : Up,
+  package_json : String?,
+  installed : FixedArray[@ledger.File],
+) -> Answer {
+  let findings = []
+  for problem in ledger.problems {
+    findings.push({
+      finding: "\{@help.Table::code(problem.rule)}: \{problem.message}",
+      fix: problem.fix,
+    })
+  }
+  match up {
+    Ready => ()
+    Missing =>
+      findings.push({
+        finding: "`\{dir}/\{up_script}` is missing: nothing starts the product",
+        fix: "write `\{up_script}`: it starts the product on 127.0.0.1 at the port given as its first argument, and runs until it is stopped",
+      })
+    NotExecutable =>
+      findings.push({
+        finding: "`\{dir}/\{up_script}` is not executable",
+        fix: "`chmod +x \{dir}/\{up_script}`, and commit it so",
+      })
+  }
+  let needed = needed(ledger)
+  if needed.is_empty() {
+    return Doctor(findings=FixedArray::from_array(findings))
+  }
+  let manifest = match package_json {
+    None => None
+    Some(text) =>
+      try @json.parse(text) catch {
+        _ => None
+      } noraise {
+        Object(object) => Some(object)
+        _ => None
+      }
+  }
+  guard manifest is Some(manifest) else {
+    let what = if package_json is None { "missing" } else { "not JSON" }
+    findings.push({
+      finding: "`\{dir}/package.json` is \{what}, and the ledger's flows need \{needed.join(", ")}",
+      fix: "pin each in the product's package.json: `npm install --save-dev --save-exact \{needed.join(" ")}`",
+    })
+    return Doctor(findings=FixedArray::from_array(findings))
+  }
+  for name in needed {
+    guard pinned(manifest, name) is Some(version) else {
+      findings.push({
+        finding: "`\{name}` is not in `\{dir}/package.json`, and a flow needs it",
+        fix: "`npm install --save-dev --save-exact \{name}` in `\{dir}`",
+      })
+      continue
+    }
+    if !is_exact(version) {
+      findings.push({
+        finding: "`\{name}` is pinned as `\{version}` in `\{dir}/package.json`, a range, not one version",
+        fix: "pin it exactly: `npm install --save-dev --save-exact \{name}@<version>` in `\{dir}`",
+      })
+      continue
+    }
+    if name == "appium" && !version.has_prefix("\{appium_major}.") {
+      findings.push({
+        finding: "`appium` is pinned at `\{version}`, and trot-cli runs Appium \{appium_major}",
+        fix: "`npm install --save-dev --save-exact appium@\{appium_major}` in `\{dir}`",
+      })
+      continue
+    }
+    let have = match installed.iter().find_first(file => file.path == name) {
+      Some({ text: Some(text), .. }) => installed_version(text)
+      _ => None
+    }
+    match have {
+      Some(have) if have == version => ()
+      Some(have) =>
+        findings.push({
+          finding: "`\{name}` \{have} is installed in `\{dir}/node_modules`, and package.json pins \{version}",
+          fix: "`npm ci` in `\{dir}`",
+        })
+      None =>
+        findings.push({
+          finding: "`\{name}` is not installed in `\{dir}/node_modules`",
+          fix: "`npm ci` in `\{dir}`",
+        })
+    }
+  }
+  Doctor(findings=FixedArray::from_array(findings))
+}
