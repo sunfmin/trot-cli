@@ -231,3 +231,22 @@ test "explore begin places a flow in lightbox's list, moving the others" {
     (["a", "b", "c", "d", "new"], [path("new")]),
   )
 }
+
+///|
+test "--order takes a whole number from 1; a place before the first is first" {
+  assert_eq(@core.flow_order("3"), Ok(3))
+  for text in ["0", "x", "", "12345"] {
+    assert_true(@core.flow_order(text) is Err(_), msg=text)
+  }
+  assert_eq(
+    begun(four_flows(), "c", {
+      title: None,
+      description: None,
+      engine: None,
+      script: None,
+      steps: None,
+      order: Some(0),
+    }).0,
+    ["c", "a", "b", "d"],
+  )
+}
