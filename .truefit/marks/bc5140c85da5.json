@@ -1,0 +1,5 @@
+{
+  "mark": "promise",
+  "sentence": "Screenshots are never in the ledger, and `trot-cli check` names one there.",
+  "source": "docs/adr/0001-flow-regression-qa-in-one-worktree.md:20"
+}

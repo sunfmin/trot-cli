@@ -280,7 +280,7 @@ async test "check: finding_unregistered, a script naming a finding not there" {
 }
 
 ///|
-async test "check: stray_file, a screenshot in the ledger" {
+async test "check: stray_file for a screenshot in the ledger" {
   breaks(
     [("qa/flows/checkout/cart.png", Some("not really a picture"))],
     "stray_file",
@@ -336,7 +336,7 @@ async test "finding list answers each finding with its flow" {
 }
 
 ///|
-async test "a read of a ledger that does not read is refused, exit 3" {
+async test "a read of a ledger that does not read is refused with exit 3" {
   let dir = product([("qa/flows/checkout/flow.json", Some("{"))])
   let (code, json) = on(dir, ["flow", "list"], binary())
   @fs.remove(dir, recursive=true)

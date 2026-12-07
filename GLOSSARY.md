@@ -1,0 +1,15 @@
+# Glossary
+
+The words of trot-cli, as its help, code and ledger use them.
+
+- **flow**: one path through the product a user takes, such as buying what is in the cart; a directory of the ledger, replayed by its script.
+- **step**: one point of a flow: the **screen** it is on and the **state** it is in there.
+- **finding**: what exploring or a replay saw of a flow: what should hold, what was seen, its repro and its status history. Of three types: a **defect** (what should hold does not), a **baseline** (what holds now, kept so a change is seen), a **suggestion** (what could be better, nothing broken). Not `doctor`'s findings, which are what to fix before trot-cli can run.
+- **repro**: the steps that make a finding seen again.
+- **ledger**: the flows, findings and decisions, JSON under the product's `qa/`, committed with its code. Screenshots are lightbox's, never the ledger's.
+- **decision**: a choice taken for a flow and kept in the ledger: who, what, the options, the choice and why, how to undo it; the owner may overrule it.
+- **script**: a flow's executable replay: a Playwright Test .spec.ts, or an Appium script. It names each finding it asserts as `[finding:<id>]`.
+- **explore**: driving the product by hand (the Playwright CLI, Appium) to learn a flow or find what is wrong, before there is a script.
+- **replay**: running a flow's script against the product, started by qa/up.sh.
+- **trial run**: a replay of a script just written or changed, to see it run before it guards anything.
+- **verdict**: how a replay ended: **green** (every assertion held), **red** (one did not), **cutoff** (stopped at its time limit), **setup-failed** (the product or the device never got ready, so nothing was asserted).

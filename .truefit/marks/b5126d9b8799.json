@@ -1,0 +1,5 @@
+{
+  "mark": "promise",
+  "sentence": "The ledger is JSON under the product's `qa/`, committed with its code: per flow a directory of its definition, findings and decisions, schema-checked on every read and write; a write is whole (beside the file, renamed over it) and idempotent.",
+  "source": "docs/adr/0001-flow-regression-qa-in-one-worktree.md:18"
+}

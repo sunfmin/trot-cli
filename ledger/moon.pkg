@@ -7,4 +7,8 @@ import {
   "moonbitlang/core/json",
 }
 
+import {
+  "moonbitlang/core/json",
+} for "test"
+
 proof_enabled = true

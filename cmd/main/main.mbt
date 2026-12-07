@@ -143,7 +143,7 @@ let ledger_topic : @help.Topic = @help.Topic::new(
     #|
     #|A defect ends `fixed` (its replay red before the fix, green after), `filed` (its issue recorded) or `withdrawn` (its reason given).
     #|
-    #|A decision: `{"kind": "trot-cli.decision", "version": 1, "id": "revamp-cart", "by": "worker of trot-cli#4, for the owner", "what": "the new cart is a revamp, not a break", "options": ["revamp: re-explore the flow", "broken: file a defect"], "chose": "revamp: re-explore the flow", "because": "the issue redesigned the cart", "undo": "file the defect, and put the old steps back"}`. The owner may overrule it.
+    #|A decision: `{"kind": "trot-cli.decision", "version": 1, "id": "revamp-cart", "by": "the worker of the issue, for the owner", "what": "the new cart is a revamp, not a break", "options": ["revamp: re-explore the flow", "broken: file a defect"], "chose": "revamp: re-explore the flow", "because": "the issue redesigned the cart", "undo": "file the defect, and put the old steps back"}`. The owner may overrule it.
   ),
 )
 
