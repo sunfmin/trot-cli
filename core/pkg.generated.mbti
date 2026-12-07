@@ -13,8 +13,6 @@ pub fn answer(Request, @ledger.Tree, @ledger.Ledger, FixedArray[@ledger.File]) -
 
 pub let appium_major : String
 
-pub fn batches(Array[@ledger.Entry]) -> Array[Array[@ledger.Entry]]
-
 pub let binary : String
 
 pub let boxes_script : String

@@ -219,3 +219,79 @@ async test "replay: an up-timeout out of bounds is refused" {
   assert_eq(code, 2)
   assert_true(why.contains("`--up-timeout` takes whole seconds"), msg=why)
 }
+
+///|
+/// A shop that counts the visits made to it: `POST /visit` answers how many
+/// there were, this one counted.
+let counting_server : String =
+  #|import { createServer } from 'node:http';
+  #|import { readFileSync } from 'node:fs';
+  #|
+  #|const page = readFileSync(new URL('./index.html', import.meta.url));
+  #|let visits = 0;
+  #|createServer((req, res) => {
+  #|  if (req.method === 'POST' && req.url === '/visit') {
+  #|    visits += 1;
+  #|    res.end(String(visits));
+  #|    return;
+  #|  }
+  #|  res.writeHead(200, { 'content-type': 'text/html' });
+  #|  res.end(page);
+  #|}).listen(Number(process.argv[2]), '127.0.0.1');
+  #|
+
+///|
+/// A script of the counting shop that asserts `finding` holds on the first
+/// visit to it, picturing `steps`: it visits, then asserts it was the first.
+fn first_visit(finding : String, steps : Array[String]) -> String {
+  let shots = steps
+    .map(step => {
+      "  await test.info().attach('[step:\{step}]', { body: await page.screenshot(), contentType: 'image/png' });\n"
+    })
+    .join("")
+  (
+    $|import { test, expect } from '@playwright/test';
+    $|
+    $|test('[finding:\{finding}] the shop counts this visit the first', async ({ page, request }) => {
+    $|  const visits = await (await request.post('/visit')).text();
+    $|  await page.goto('/');
+    $|\{shots}  expect(visits).toBe('1');
+    $|});
+  ) +
+  "\n"
+}
+
+///|
+async test "replay: each flow has a product of its own as its trial had" {
+  let exe = binary()
+  let changes = [("server.mjs", counting_server)]
+  let flows = [
+    ("browse", first_visit("title-shown", ["Open the shop"])),
+    ("checkout", first_visit("cart-total", ["Open the shop", "Add two mugs"])),
+  ]
+  for flow_script in flows {
+    let (flow, script) = flow_script
+    changes.push(("e2e/\{flow}.spec.ts", script))
+    changes.push(
+      (
+        "qa/flows/\{flow}/trial.json",
+        ToJson::to_json(@ledger.Trial::of(script)).stringify(),
+      ),
+    )
+  }
+  let dir = shop(changes)
+  let orders = [["browse", "checkout"], ["checkout", "browse"]]
+  let verdicts : Array[Array[(String, @ledger.Verdict)]] = []
+  for order in orders {
+    let (code, json) = on(dir, ["replay", "--flow", order.join(",")], exe)
+    assert_eq(code, 0, msg=json.stringify())
+    let answer : @core.Answer = @json.from_json(json)
+    guard answer is Replayed(replays~, ..) else { fail(json.stringify()) }
+    verdicts.push(replays.iter().map(r => (r.flow, r.verdict)).to_array())
+  }
+  @fs.remove(dir, recursive=true)
+  assert_eq(verdicts, [
+    [("browse", Green), ("checkout", Green)],
+    [("checkout", Green), ("browse", Green)],
+  ])
+}

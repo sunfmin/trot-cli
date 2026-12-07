@@ -199,13 +199,13 @@ async fn start(
 }
 
 ///|
-/// Runs the scripts of `entries`, flows of one engine, with the product's own
-/// Playwright against the product `start` starts, and gives back all it took
+/// Runs the script of `entry`, one flow, with the product's own Playwright
+/// against a product `start` starts for it alone, and gives back all it took
 /// after, whatever happens; its logs, config and report go under `cache`. A
 /// trial's run gives `inverting`, as the config takes it.
 async fn run(
   dir : String,
-  entries : Array[@ledger.Entry],
+  entry : @ledger.Entry,
   up_timeout : Int32,
   cache : String,
   inverting? : Int32,
@@ -221,11 +221,11 @@ async fn run(
   }
   let held = Ref(nothing_held(cache))
   defer @async.protect_from_cancel(() => give_back(held.val))
-  match start(dir, entries[0].flow.engine, up_timeout, held) {
+  match start(dir, entry.flow.engine, up_timeout, held) {
     Ok(_) =>
       playwright_run(
         dir,
-        entries.map(@core.script_of),
+        [@core.script_of(entry)],
         held.val,
         playwright,
         inverting,
@@ -321,7 +321,7 @@ async fn cache_dir(what : String) -> String {
 
 ///|
 /// Answers `replay`: refuses a ledger that breaks a rule and a tree that is
-/// not one commit, runs the flows, hands lightbox each step's picture when
+/// not one commit, runs each flow on a product of its own, hands lightbox each step's picture when
 /// `lightbox` says so, and records each flow's verdict in its directory,
 /// also when lightbox did not take the pictures.
 async fn replay(
@@ -341,11 +341,15 @@ async fn replay(
     Ok(commit) => commit
     Err(refused) => return refused
   }
+  // Each flow on a product of its own, started anew, one after another: what
+  // its trial gave it, so one flow's changes to the product reach no other.
   let reports = []
-  for batch in @core.batches(entries) {
-    let cache = cache_dir("replays/\{commit.clamped_view(end=12)}")
-    let run = run(dir, batch, up_timeout, cache)
-    reports.push_iter(@core.reports(batch, run).iter())
+  for entry in entries {
+    let cache = cache_dir(
+      "replays/\{commit.clamped_view(end=12)}-\{entry.flow.name}",
+    )
+    let run = run(dir, entry, up_timeout, cache)
+    reports.push_iter(@core.reports([entry], run).iter())
   }
   let mut handed = None
   let mut refused = None
@@ -427,7 +431,7 @@ async fn review(
     Err(refused) => return refused
   }
   let cache = cache_dir("reviews/\{entry.flow.name}")
-  let run = run(dir, [entry], up_timeout, cache)
+  let run = run(dir, entry, up_timeout, cache)
   let (pictures, _) = @core.pictures(@core.reports([entry], run))
   if pictures.is_empty() {
     return @core.nothing_pictured(entry, run)
@@ -493,7 +497,7 @@ async fn fix(
   }
   let run = run(
     dir,
-    [entry],
+    entry,
     up_timeout,
     cache_dir("fixes/\{entry.flow.name}-\{commit.clamped_view(end=12)}"),
   )
@@ -525,7 +529,7 @@ async fn trial(
   let script = @core.script_of(entry)
   let once = (nth : Int32) => {
     let cache = cache_dir("trials/\{entry.flow.name}-\{nth}")
-    run(dir, [entry], up_timeout, cache, inverting=nth)
+    run(dir, entry, up_timeout, cache, inverting=nth)
   }
   let plain = @core.PlainRun::new(entry, once(0))
   let inverted = []

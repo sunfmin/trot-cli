@@ -571,22 +571,6 @@ fn flow_replay(
 }
 
 ///|
-/// The runs a replay of `entries` takes, each the flows it runs: the web
-/// flows share one, each browser context being its own; an iOS flow has one
-/// to itself, the app it finds being as `qa/up.sh` leaves it.
-pub fn batches(entries : Array[@ledger.Entry]) -> Array[Array[@ledger.Entry]] {
-  let (web, ios) = (
-    entries.filter(e => e.flow.engine == Playwright),
-    entries.filter(e => e.flow.engine == Appium),
-  )
-  let batches = ios.map(entry => [entry])
-  if !web.is_empty() {
-    batches.insert(0, web)
-  }
-  batches
-}
-
-///|
 /// Each of `entries`, the flows of `run`, with what it says.
 pub fn reports(
   entries : Array[@ledger.Entry],
