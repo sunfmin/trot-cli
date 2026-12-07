@@ -5,7 +5,6 @@
 // session trot-cli starts on a leased simulator.
 import { execFileSync, spawn } from 'node:child_process';
 import { once } from 'node:events';
-import { existsSync } from 'node:fs';
 import { createRequire } from 'node:module';
 import { createServer } from 'node:net';
 import { setTimeout } from 'node:timers/promises';
@@ -36,9 +35,7 @@ const stub = async () => {
 };
 
 const pinned = () => {
-  if (!existsSync(at('../counter/node_modules/.bin/appium'))) {
-    execFileSync('npm', ['ci', '--no-audit', '--no-fund'], { cwd: at('../counter'), stdio: ['ignore', 2, 2] });
-  }
+  execFileSync(at('../install'), ['counter'], { stdio: ['ignore', 2, 2] });
   trot('wda');
   const { session } = trot('session', 'start');
   return { port: session.appium_port, id: session.id, stop: () => trot('session', 'stop') };

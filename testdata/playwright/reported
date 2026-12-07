@@ -12,7 +12,7 @@ cp -R "$here/$2/." "$work"
 cd "$work"
 playwright=$here/playwright
 if [ "$1" = playwright ]; then
-  "$here/install"
+  "$here/../install" shop
   ln -s "$here/../shop/node_modules" node_modules
   playwright=node_modules/.bin/playwright
 fi

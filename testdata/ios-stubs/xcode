@@ -6,7 +6,7 @@ here=$(cd "$(dirname "$0")" && pwd)
 counter=$here/../counter
 case $1 in
   */*) set -- "$here/bin/${1##*/}" "$2" ;;
-  *) [ "$2" = version ] || [ -d "$counter/node_modules" ] || (cd "$counter" && npm ci --no-audit --no-fund >&2) ;;
+  *) [ "$2" = version ] || "$here/../install" counter ;;
 esac
 if [ "$2" = version ]; then
   # The last word names the build of Xcode, a directory of the cache.
