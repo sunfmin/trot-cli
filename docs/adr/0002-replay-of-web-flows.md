@@ -20,4 +20,4 @@ The worker of trot-cli's replay issue decided it (2026-12-07), for the owner, wi
 
 ## Consequences
 
-A replay ignores the product's `playwright.config` (its projects, devices, timeouts); a product that needs one asks for it in an issue. Each flow costs a start of the product and of Playwright of its own: the fixture shop's two flows replayed in 2.1s on one product, 3.1s on one each (2026-12-07). Undo: an ADR superseding this one.
+A replay ignores the product's `playwright.config` (its projects, devices, timeouts); a product that needs one asks for it in an issue. Undo: an ADR superseding this one.
