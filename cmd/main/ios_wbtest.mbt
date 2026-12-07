@@ -30,12 +30,6 @@ async fn counter(up : String) -> (String, Map[String, String]) {
       ),
     ),
   )
-  let flow = "\{dir}/qa/flows/count"
-  let script = @fs.read_text("\{dir}/e2e/count.spec.ts")
-  @fs.write_text(
-    "\{flow}/trial.json",
-    ToJson::to_json(@ledger.Trial::of(script)).stringify(),
-  )
   ignore(sh(dir, "git init -q"))
   commit(dir)
   let path = @env.get_env_var("PATH").unwrap_or("")
