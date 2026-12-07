@@ -461,10 +461,19 @@ fn judged(
 }
 
 ///|
-/// What a run says: its tests and the errors it ran none for, or the log of
-/// why it has none; and the milliseconds the product took to come up.
+/// What a run's Playwright reported. An enum of its own, not a `Result`:
+/// `moon prove` reads no `Result` in a struct's field.
+priv enum Reported {
+  /// Its tests, and the errors it ran none for.
+  Tests(Array[Test], Array[String])
+  /// The log of why it has no report.
+  Unreported(String)
+}
+
+///|
+/// What a run says, and the milliseconds the product took to come up.
 pub struct Report {
-  priv ran : Result[(Array[Test], Array[String]), String]
+  priv ran : Reported
   priv up_ms : Int64?
 }
 
@@ -473,12 +482,12 @@ pub struct Report {
 /// none.
 fn Run::report(self : Run) -> Report {
   match self {
-    NotUp(log~) => { ran: Err(log), up_ms: None, }
+    NotUp(log~) => { ran: Unreported(log), up_ms: None, }
     Ran(report~, output~, up_ms~) => {
       let ran = match report.bind(report_tests) {
-        Some(report) => Ok(report)
+        Some((tests, errors)) => Tests(tests, errors)
         None =>
-          Err(
+          Unreported(
             "Playwright wrote no report; the tail of what it printed:\n\{output}",
           )
       }
@@ -491,9 +500,9 @@ fn Run::report(self : Run) -> Report {
 /// The tests of `entry`'s script in `report`; none when it has no report.
 fn script_tests(entry : @ledger.Entry, report : Report) -> Array[Test] {
   match report.ran {
-    Ok((all, _)) =>
+    Tests(all, _) =>
       all.filter(t => script_path(t.file) == script_path(script_of(entry)))
-    Err(_) => []
+    Unreported(_) => []
   }
 }
 
@@ -512,8 +521,8 @@ fn flow_replay(
   let script = script_path(script_of(entry))
   let (tests, cutoff, log) : (Array[Test], TestFailure?, String?) = match
     report.ran {
-    Err(log) => ([], None, Some(log))
-    Ok((_, errors)) => {
+    Unreported(log) => ([], None, Some(log))
+    Tests(_, errors) => {
       let tests = script_tests(entry, report)
       let broke = tests.filter_map(t => {
         match t.ending {
