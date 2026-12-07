@@ -1,0 +1,14 @@
+#!/bin/sh
+# agent-xcode's simulator pool of one device, for the tests: it keeps the
+# lease in $STUB_POOL, else $HOME/pool, and each lease and release beside it.
+pool=${STUB_POOL:-$HOME/pool}
+case "$1 $2" in
+  "simulator lease") echo "$4" > "$pool"; echo lease >> "$pool.log"; echo '{"udid": "STUB"}' ;;
+  "simulator release") rm "$pool"; echo "release $3" >> "$pool.log"; echo '{"released": "STUB"}' ;;
+  "simulator status")
+    if [ -f "$pool" ]; then
+      echo "{\"devices\": [{\"udid\": \"STUB\", \"state\": \"leased\", \"leased_by\": $(cat "$pool")}]}"
+    else
+      echo '{"devices": []}'
+    fi ;;
+esac

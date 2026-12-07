@@ -21,7 +21,8 @@ pub let format_version : Int32 = 1
 pub(all) enum Engine {
   /// A web flow: a Playwright Test `.spec.ts`.
   Playwright
-  /// An iOS flow: an Appium 3 script on the XCUITest driver.
+  /// An iOS flow: a Playwright Test `.spec.ts` that drives the app through
+  /// Appium 3 and its XCUITest driver.
   Appium
 }
 
@@ -45,7 +46,7 @@ pub impl @help.Table for Engine with fn help(self) {
     Playwright =>
       "A web flow, its script a Playwright Test `.spec.ts`: the product's package.json pins `@playwright/test`."
     Appium =>
-      "An iOS flow, its script run by Appium 3 on the XCUITest driver: the product's package.json pins `appium` and `appium-xcuitest-driver`."
+      "An iOS flow, its script a Playwright Test `.spec.ts` that drives the app with WebdriverIO through Appium 3 and its XCUITest driver: the product's package.json pins `@playwright/test`, `appium`, `appium-xcuitest-driver` and `webdriverio`."
   }
 }
 
@@ -329,9 +330,9 @@ pub impl @help.Table for Rule with fn help(self) {
     FindingUnregistered =>
       "A flow's script names `[finding:<id>]`, and the flow has no finding of that id."
     StepUnnamed =>
-      "A web flow's script does not name one of the flow's steps as `[step:<name>]`, so no replay pictures it."
+      "A flow's script does not name one of the flow's steps as `[step:<name>]`, so no replay pictures it."
     Untried =>
-      "A web flow's script is not the one that passed its trial run: it was never tried, or was changed since."
+      "A flow's script is not the one that passed its trial run: it was never tried, or was changed since."
     StrayFile =>
       "A file the ledger does not hold: a screenshot anywhere under `qa/` (lightbox holds them), or a file of `findings/` or `decisions/` that is not a finding's or decision's JSON."
     TitleTwice => "Two flows have the same `title`: lightbox tells flows by it."
@@ -392,6 +393,12 @@ fn Tree::has(self : Tree, path : String) -> Bool {
 pub(all) struct Ledger {
   entries : FixedArray[Entry]
   problems : FixedArray[Problem]
+}
+
+///|
+/// Whether a flow of the ledger is an iOS one.
+pub fn Ledger::has_ios(self : Ledger) -> Bool {
+  self.entries.iter().any(entry => entry.flow.engine == Appium)
 }
 
 ///|

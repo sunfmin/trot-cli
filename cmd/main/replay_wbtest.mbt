@@ -212,19 +212,8 @@ async test "replay: a tree with changes not committed is refused" {
 }
 
 ///|
-async test "replay: a flow that is not a web flow, or an up-timeout out of bounds, is refused" {
-  let exe = binary()
-  let dir = product([
-    (
-      "qa/flows/checkout/flow.json",
-      Some(checkout_flow.replace(old="playwright", new="appium")),
-    ),
-  ])
-  let (code, out, _) = run(["--dir", dir, "replay", "--flow", "checkout"], exe~)
-  let (zero, why, _) = run(["--dir", dir, "replay", "--up-timeout", "0"], exe~)
-  @fs.remove(dir, recursive=true)
-  assert_eq(code, 6)
-  assert_true(out.contains("not_web"), msg=out)
-  assert_eq(zero, 2)
+async test "replay: an up-timeout out of bounds is refused" {
+  let (code, why, _) = run(["replay", "--up-timeout", "0"])
+  assert_eq(code, 2)
   assert_true(why.contains("`--up-timeout` takes whole seconds"), msg=why)
 }

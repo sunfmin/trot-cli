@@ -78,8 +78,10 @@ fn replay(
 ) -> (@core.FlowReplay, @ledger.Replay) {
   let (answer, writes) = @core.replayed(
     "c2",
-    [checkout(last)],
-    Ran(report=Some(report), output=""),
+    @core.reports(
+      [checkout(last)],
+      @core.Run::Ran(report=Some(report), output=""),
+    ),
     "2026-12-09",
   )
   guard answer is Replayed(commit="c2", replays=[flow], ..) &&
@@ -225,8 +227,10 @@ test "a product that never came up: setup-failed with its log, no result recorde
   }
   let (answer, writes) = @core.replayed(
     "c2",
-    [checkout(Some(last))],
-    NotUp(log="listen EADDRINUSE"),
+    @core.reports(
+      [checkout(Some(last))],
+      @core.Run::NotUp(log="listen EADDRINUSE"),
+    ),
     "2026-12-09",
   )
   guard answer is Replayed(replays=[flow], ..) else { fail("not one replay") }
@@ -241,8 +245,10 @@ test "a product that never came up: setup-failed with its log, no result recorde
   assert_eq(writes, [("qa/flows/checkout/replay.json", ToJson::to_json(record))])
   let (none, _) = @core.replayed(
     "c2",
-    [checkout(None)],
-    Ran(report=None, output="Error: no config"),
+    @core.reports(
+      [checkout(None)],
+      @core.Run::Ran(report=None, output="Error: no config"),
+    ),
     "2026-12-09",
   )
   guard none is Replayed(replays=[flow], ..) else { fail("not one replay") }
