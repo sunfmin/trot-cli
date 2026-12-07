@@ -27,22 +27,24 @@ async fn sh(dir : String, command : String) -> String {
 
 ///|
 /// The fixture shop, testdata/shop: a page, a server on Node, `qa/up.sh`
-/// and two flows, `browse` that holds and `checkout` with a defect. Its
-/// Playwright is installed in its node_modules once, by `npm ci`, under a
-/// lock: the tests run at once, and `npm ci` empties node_modules first.
+/// and two flows, `browse` that holds and `checkout` with a defect; its
+/// Playwright installed.
 async fn shop_source() -> String {
-  let source = "\{module_root()}/testdata/shop"
-  ignore(
-    sh(
-      source,
-      (
-        #|until mkdir .install.lock 2>/dev/null; do sleep 0.2; done
-        #|trap 'rmdir .install.lock' EXIT
-        #|[ -x node_modules/.bin/playwright ] || npm ci --no-audit --no-fund >&2
-      ),
-    ),
-  )
-  source
+  let data = "\{module_root()}/testdata"
+  ignore(sh(data, "playwright/install"))
+  "\{data}/shop"
+}
+
+///|
+/// The core's tests read reports recorded of Playwright: a pin of it moved,
+/// or a recording edited, is seen here and not only by `truefit contract
+/// --real`, which no gate runs.
+async test "the recorded reports are what the pinned Playwright writes" {
+  let data = "\{module_root()}/testdata/playwright"
+  for scripts in ["ends", "unloaded"] {
+    let real = sh(data, "./reported playwright \{scripts}")
+    assert_eq(@fs.read_text("\{data}/\{scripts}/recorded.json"), real)
+  }
 }
 
 ///|

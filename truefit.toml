@@ -8,7 +8,24 @@ sources = ["docs/adr/*.md"]
 tests = "PATH=$HOME/.moon/bin:$PATH moon test --target native -v 2>&1 | sed -n 's/.*(\"\\(.*\\)\") ok$/\\1/p'"
 
 [contract]
-standins = ["testdata/ios-stubs/bin/*"]
+standins = ["testdata/playwright/playwright", "testdata/ios-stubs/bin/*"]
+
+# The reports the core's tests read, recorded of the Playwright testdata/shop
+# pins (`testdata/playwright/reported` says how to record them again).
+[[standin]]
+name = "playwright"
+run = ["testdata/playwright/reported", "testdata/playwright/playwright"]
+real = ["testdata/playwright/reported", "playwright"]
+needs = "node and npm on PATH, and Playwright's Chromium"
+version = ["testdata/shop/node_modules/.bin/playwright", "--version"]
+
+[[standin.case]]
+name = "each-end-of-a-test"
+args = ["ends"]
+
+[[standin.case]]
+name = "a-script-that-does-not-load"
+args = ["unloaded"]
 
 # The pool trot-cli leases simulators from. Its real run boots one: run it
 # through the host's `ios-simulator` resource.

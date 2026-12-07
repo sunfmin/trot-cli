@@ -1,0 +1,24 @@
+#!/bin/sh
+# reported <playwright> <scripts>: runs the scripts of testdata/playwright's
+# directory <scripts> and prints what trot-cli reads of the JSON report, for
+# truefit's contract of the recordings. `playwright` is the one testdata/shop
+# pins. To record its report again:
+#   testdata/playwright/reported playwright ends > new && mv new testdata/playwright/ends/recorded.json
+set -eu
+here=$(cd "$(dirname "$0")" && pwd)
+work=$(cd "$(mktemp -d)" && pwd -P)
+trap 'rm -rf "$work"' EXIT
+cp -R "$here/$2/." "$work"
+cd "$work"
+playwright=$here/playwright
+if [ "$1" = playwright ]; then
+  "$here/install"
+  ln -s "$here/../shop/node_modules" node_modules
+  playwright=node_modules/.bin/playwright
+fi
+PLAYWRIGHT_JSON_OUTPUT_NAME=report.json "$playwright" test --reporter=json >&2 || true
+# Where it ran and how often it looked differ from run to run.
+node -p 'JSON.stringify(JSON.parse(fs.readFileSync("report.json")), [
+  "config", "version", "suites", "specs", "title", "file", "tests", "annotations", "type", "description",
+  "results", "status", "error", "errors", "message", "attachments", "name", "contentType", "body",
+], 1)' | sed "s|$work/||g; s/[0-9][0-9]* × /N × /g"
