@@ -12,6 +12,16 @@
   },
   "loosened": [],
   "kept": [],
+  "kept_spans": [
+    {
+      "suite": "moonbit",
+      "file": "service/replay.mbt",
+      "start": 25,
+      "end": 478,
+      "hash": "44444774a3e916bb",
+      "reason": "The effect package's replay/review/fix/trial path: it spawns qa/up.sh in a process group, git, the product's Playwright and lightbox, and opens sockets. It runs only against real programs, and the tests in cmd/main/replay_wbtest.mbt, fix_wbtest.mbt and explore_wbtest.mbt assert its verdicts through the spawned binary, which coverage does not record. A fast test could only run it, not assert what it decides."
+    }
+  ],
   "measured": {
     "moonbit": {
       "uncovered_lines": 193,
