@@ -76,7 +76,7 @@ check = ["test fix done is refused without a red on an earlier commit or while s
 
 [[promise]]
 name = "red-kept-in-replay-record"
-says = "**The red is kept in the replay record**: each finding's entry of `replay.json` keeps `red`, the commit of the last replay that saw it fail, after later replays see it pass; so a `replay` run after the fix does not erase the red the fix is proved against."
+says = "**The red is kept in the replay record**: each finding's entry in it keeps `red`, the commit of the last replay that saw it fail, after later replays see it pass; so a `replay` run after the fix does not erase the red the fix is proved against."
 source = "docs/adr/0004-every-defect-ends.md:6"
 check = ["test a replay record keeps the last commit that saw each finding red"]
 
