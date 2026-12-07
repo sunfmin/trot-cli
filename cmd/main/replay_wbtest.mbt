@@ -139,7 +139,7 @@ async test "replay: the fixture shop answers each flow's verdict and records it"
 }
 
 ///|
-async test "replay: a product that never answers ends setup-failed within the bound, its group gone" {
+async test "replay: a product that never answers ends setup-failed within the bound and its group is gone" {
   let dir = shop([("qa/up.sh", never_up)])
   let started = @async.now()
   let (code, json) = on(dir, ["replay", "--up-timeout", "2"], binary())

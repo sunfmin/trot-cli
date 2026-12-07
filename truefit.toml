@@ -58,13 +58,13 @@ check = ["test replay: a tree with changes not committed is refused", "test a tr
 name = "product-group-always-stopped"
 says = "**The product's group is always stopped**: `qa/up.sh <port>` starts in a process group of its own, and trot-cli stops that whole group (SIGTERM, then SIGKILL after a grace) whenever the replay ends: done, failed, or interrupted."
 source = "docs/adr/0002-replay-of-web-flows.md:6"
-check = ["test replay: a product that never answers ends setup-failed within the bound, its group gone", "test replay: an interrupt stops the product's group too"]
+check = ["test replay: a product that never answers ends setup-failed within the bound and its group is gone", "test replay: an interrupt stops the product's group too"]
 
 [[promise]]
 name = "product-up-within-a-bound"
 says = "**The product answers within a bound** of `--up-timeout` seconds (default 60) at 127.0.0.1:<port>, or the replay ends `setup-failed` with its log's tail."
 source = "docs/adr/0002-replay-of-web-flows.md:7"
-check = ["test replay: a product that never answers ends setup-failed within the bound, its group gone"]
+check = ["test replay: a product that never answers ends setup-failed within the bound and its group is gone"]
 
 [[promise]]
 name = "only-a-tried-script-replayed"
