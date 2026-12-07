@@ -143,3 +143,91 @@ test "a trial cut off or whose product did not run is refused with why" {
     assert_true(fault.message.contains(run.1), msg=fault.message)
   }
 }
+
+///|
+/// A ledger of the flows `a` to `d`, numbered 1 to 4 in lightbox's list.
+fn four_flows() -> @ledger.Ledger {
+  let entry = checkout(None)
+  let entries = ["a", "b", "c", "d"].mapi((i, name) => {
+    ..entry,
+    flow: { ..entry.flow, name, title: name, order: Some(i + 1), },
+  })
+  { entries: FixedArray::from_array(entries), problems: [], }
+}
+
+///|
+/// The titles lightbox lists of `ledger` after `explore begin` of `flow`
+/// with `edit`, its writes applied; and the paths written.
+fn begun(
+  ledger : @ledger.Ledger,
+  flow : String,
+  edit : @core.FlowEdit,
+) -> (Array[String], Array[String]) raise {
+  let (answer, writes) = @core.record(
+    Explore(verb=Begin(flow~, edit~), dir="."),
+    ledger,
+    "2026-12-08",
+  )
+  assert_true(answer is Flow(_), msg=codes(answer).join(","))
+  let entries = ledger.entries.iter().to_array()
+  for write in writes {
+    let flow : @ledger.Flow = @json.from_json(write.1)
+    assert_eq(write.0, "qa/flows/\{flow.name}/flow.json")
+    match entries.search_by(entry => entry.flow.name == flow.name) {
+      Some(i) => entries[i] = { ..entries[i], flow, }
+      None => entries.push({ ..checkout(None), flow, })
+    }
+  }
+  let ledger = { ..ledger, entries: FixedArray::from_array(entries), }
+  guard ledger.lightbox_flows() is { "flows": Array(flows), .. } else {
+    fail("no flows")
+  }
+  let titles = flows.map(flow => {
+    guard flow is { "name": String(title), .. } else { "" }
+    title
+  })
+  (titles, writes.map(write => write.0))
+}
+
+///|
+let new_flow : @core.FlowEdit = {
+  title: Some("new"),
+  description: Some("d"),
+  engine: None,
+  script: Some("e2e/new.spec.ts"),
+  steps: Some([{ name: "n", description: "d", screen: "cart", state: "s", }]),
+  order: None,
+}
+
+///|
+test "explore begin places a flow in lightbox's list, moving the others" {
+  let path = (name : String) => "qa/flows/\{name}/flow.json"
+  // A new flow placed third: those from the third on move one down.
+  assert_eq(
+    begun(four_flows(), "new", { ..new_flow, order: Some(3), }),
+    (["a", "b", "new", "c", "d"], [path("new"), path("c"), path("d")]),
+  )
+  // A flow the ledger has, moved the same way.
+  let moved : @core.FlowEdit = {
+    title: None,
+    description: None,
+    engine: None,
+    script: None,
+    steps: None,
+    order: Some(2),
+  }
+  assert_eq(
+    begun(four_flows(), "d", moved),
+    (["a", "d", "b", "c"], [path("d"), path("b"), path("c")]),
+  )
+  // Given no place, a new flow comes last, and no other is written.
+  assert_eq(
+    begun(four_flows(), "new", new_flow),
+    (["a", "b", "c", "d", "new"], [path("new")]),
+  )
+  // Past the last, last.
+  assert_eq(
+    begun(four_flows(), "new", { ..new_flow, order: Some(9), }),
+    (["a", "b", "c", "d", "new"], [path("new")]),
+  )
+}
