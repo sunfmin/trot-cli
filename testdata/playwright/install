@@ -1,9 +1,0 @@
-#!/bin/sh
-# Installs the Playwright testdata/shop pins in its node_modules, once, under
-# a lock: those who need it run at once, and `npm ci` empties node_modules
-# first.
-set -eu
-cd "$(dirname "$0")/../shop"
-until mkdir .install.lock 2>/dev/null; do sleep 0.2; done
-trap 'rmdir .install.lock' EXIT
-[ -x node_modules/.bin/playwright ] || npm ci --no-audit --no-fund >&2

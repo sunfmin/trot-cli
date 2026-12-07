@@ -21,6 +21,9 @@ pub(all) struct FlowEdit {
   engine : @ledger.Engine?
   script : String?
   steps : FixedArray[@ledger.Step]?
+  /// Its place in lightbox's list, from 1: the flows from there on move one
+  /// down, and the list is numbered anew.
+  order : Int32?
 }
 
 ///|
@@ -127,10 +130,51 @@ fn begin(
     "the flow `\{name}`",
   )
   flow.map(flow => {
-    let path = @ledger.flow_path(name, @ledger.definition_file)
-    let writes = if flow == old { [] } else { [(path, ToJson::to_json(flow))] }
+    let flows = match edit.order {
+      None => [flow]
+      Some(order) => placed(ledger, flow, order)
+    }
+    let writes = []
+    for flow in flows {
+      if ledger.entry(flow.name).map(entry => entry.flow) != Some(flow) {
+        let path = @ledger.flow_path(flow.name, @ledger.definition_file)
+        writes.push((path, ToJson::to_json(flow)))
+      }
+    }
+    let flow = flows.iter().find_first(f => f.name == name).unwrap_or(flow)
     (Flow(entry={ ..entry, flow, }), writes)
   })
+}
+
+///|
+/// The ledger's flows in lightbox's order, `flow` among them at `order`
+/// (from 1; past the last, last), each numbered by its place.
+fn placed(
+  ledger : @ledger.Ledger,
+  flow : @ledger.Flow,
+  order : Int32,
+) -> Array[@ledger.Flow] {
+  let flows = ledger.ordered().filter(f => f.name != flow.name)
+  let at = if order < 1 {
+    0
+  } else if order - 1 > flows.length() {
+    flows.length()
+  } else {
+    order - 1
+  }
+  flows.insert(at, flow)
+  flows.mapi((i, f) => { ..f, order: Some(i + 1), })
+}
+
+///|
+/// `--order`'s place from its text: a whole number from 1, or why it is not
+/// one.
+pub fn flow_order(text : String) -> Result[Int32, String] {
+  let refused = Err(
+    "`--order` takes a flow's place in the list, a whole number from 1, not `\{text}`",
+  )
+  guard whole(text) is Some(order) && order >= 1 else { return refused }
+  Ok(order)
 }
 
 ///|
