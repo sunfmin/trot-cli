@@ -12,6 +12,16 @@
   },
   "loosened": [],
   "kept": [],
+  "kept_files": [
+    {
+      "suite": "moonbit",
+      "file": "cmd/main/main.mbt",
+      "prod_lines": 714,
+      "commits_90d": 8,
+      "commits_total": 8,
+      "reason": "The binary's composition root, already deep: its interface is the CLI itself, and the tests drive it only by spawning the binary. About 460 of its lines are the manual: each command's help declared once, on the Command enum, and the parser, the --help output and the help topics are derived from it. The rest translates parsed argv into one @core.Request per command, checking each verb's options (misplaced, the --steps syntax, --cutoff with --basis) before @service.handle. The 8 commits in 90 days each added a command, which touches help and request together. Splitting it into files in the same package would change no interface and would separate two halves that change together."
+    }
+  ],
   "measured": {
     "moonbit": {
       "uncovered_lines": 193,
