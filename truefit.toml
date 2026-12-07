@@ -28,13 +28,14 @@ args = ["ends"]
 name = "a-script-that-does-not-load"
 args = ["unloaded"]
 
-# The pool trot-cli leases simulators from. Its real run boots one: run it
-# through the host's `ios-simulator` resource.
+# The pool trot-cli leases simulators from. Its real run leases one (a first
+# boot among it): it is run holding one slot of the host's `ios-simulator`
+# (`trot-cli ios --help`, "How many simulators a run takes").
 [[standin]]
 name = "agent-xcode"
 run = ["testdata/ios-stubs/lease", "testdata/ios-stubs/bin/agent-xcode"]
 real = ["testdata/ios-stubs/lease", "agent-xcode"]
-needs = "agent-xcode on PATH, and an iOS simulator runtime"
+needs = "agent-xcode on PATH, and an iOS simulator runtime; run holding one `ios-simulator` slot: `factorium worker exclusive --resource host --resource ios-simulator -- truefit contract --real agent-xcode`"
 version = ["agent-xcode", "--version"]
 
 [[standin.case]]
@@ -59,13 +60,13 @@ args = ["version"]
 name = "webdriveragent-built"
 args = ["build"]
 
-# The real runs of these two lease a simulator: run them through the host's
-# `ios-simulator` resource.
+# The real runs of these two lease a simulator each: each is run holding one
+# slot of the host's `ios-simulator`, never the two at once on one slot.
 [[standin]]
 name = "appium"
 run = ["testdata/ios-stubs/driven", "testdata/ios-stubs/modules/appium/main.mjs"]
 real = ["testdata/ios-stubs/driven", "appium"]
-needs = "moon, node, npm and agent-xcode on PATH, and Xcode with an iOS simulator runtime"
+needs = "moon, node, npm and agent-xcode on PATH, and Xcode with an iOS simulator runtime; run holding one `ios-simulator` slot: `factorium worker exclusive --resource host --resource ios-simulator -- truefit contract --real appium`"
 version = ["testdata/counter/node_modules/.bin/appium", "--version"]
 
 [[standin.case]]
@@ -76,7 +77,7 @@ args = []
 name = "webdriverio"
 run = ["testdata/ios-stubs/driven", "testdata/ios-stubs/modules/webdriverio/index.mjs"]
 real = ["testdata/ios-stubs/driven", "webdriverio"]
-needs = "moon, node, npm and agent-xcode on PATH, and Xcode with an iOS simulator runtime"
+needs = "moon, node, npm and agent-xcode on PATH, and Xcode with an iOS simulator runtime; run holding one `ios-simulator` slot: `factorium worker exclusive --resource host --resource ios-simulator -- truefit contract --real webdriverio`"
 version = ["node", "-p", "require('./testdata/counter/node_modules/webdriverio/package.json').version"]
 
 [[standin.case]]
