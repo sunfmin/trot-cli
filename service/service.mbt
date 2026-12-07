@@ -7,7 +7,8 @@
 /// flows; `replay`, `explore begin`, `explore done`, `fix`, `flow import` and
 /// `finding`'s verbs but `list` write the ledger, and `lightbox flows`
 /// lightbox's flow file. `replay --lightbox` and `explore review` run
-/// lightbox.
+/// lightbox. `ios` runs Appium on a simulator of agent-xcode's pool, as each of
+/// those that run a flow does for an iOS one.
 pub async fn handle(request : @core.Request) -> @core.Answer {
   let dir = request.dir()
   let tree = tree(dir)
@@ -52,6 +53,7 @@ pub async fn handle(request : @core.Request) -> @core.Answer {
     | Fix(verb=Filed(..), ..)
     | Finding(verb=Add(..) | Update(..) | Withdraw(..), ..) =>
       write(dir, @core.record(request, ledger, today()))
+    Ios(verb~, ..) => ios(@fs.realpath(dir), verb)
     Doctor(_) => {
       let installed = []
       for name in @core.needed(ledger) {
@@ -66,6 +68,12 @@ pub async fn handle(request : @core.Request) -> @core.Answer {
         up(dir),
         text("\{dir}/package.json"),
         FixedArray::from_array(installed),
+        if ledger.entries.iter().any(entry => entry.flow.engine == Appium) {
+          let leases = output("agent-xcode", ["simulator", "status"]) is Ok(_)
+          Some((leases, wda(dir).0))
+        } else {
+          None
+        },
       )
     }
     _ => @core.answer(request, tree, ledger, scripts(dir, ledger))

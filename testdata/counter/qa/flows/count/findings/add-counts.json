@@ -1,0 +1,1 @@
+{"kind": "trot-cli.finding", "version": 1, "id": "add-counts", "type": "baseline", "should_hold": "Each mug is counted, and the cart empties", "seen": "Two taps read 2, then 0", "repro": ["tap Add twice", "tap Empty the cart"], "history": [{"status": "open", "at": "2026-12-07"}]}

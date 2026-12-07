@@ -7,6 +7,17 @@ pub let up_script : String = "qa/up.sh"
 pub let appium_major : String = "3"
 
 ///|
+/// The version `npm install` is told of a package: the latest driver runs on
+/// the latest Appium only, so both are held to Appium 3's.
+fn installable(name : String) -> String {
+  match name {
+    "appium" => "appium@\{appium_major}"
+    "appium-xcuitest-driver" => "appium-xcuitest-driver@12"
+    _ => name
+  }
+}
+
+///|
 /// What the service found at `qa/up.sh`.
 #derive(Eq, Debug)
 pub(all) enum Up {
@@ -21,7 +32,8 @@ pub(all) enum Up {
 fn packages(engine : @ledger.Engine) -> Array[String] {
   match engine {
     Playwright => ["@playwright/test"]
-    Appium => ["appium", "appium-xcuitest-driver"]
+    Appium =>
+      ["@playwright/test", "appium", "appium-xcuitest-driver", "webdriverio"]
   }
 }
 
@@ -32,7 +44,9 @@ pub fn needed(ledger : @ledger.Ledger) -> Array[String] {
   let needed = []
   for engine in @ledger.Engine::all() {
     if ledger.entries.iter().any(entry => entry.flow.engine == engine) {
-      needed.push_iter(packages(engine).iter())
+      needed.push_iter(
+        packages(engine).iter().filter(name => !needed.contains(name)),
+      )
     }
   }
   needed
@@ -71,7 +85,7 @@ fn pinned(package_json : Map[String, Json], name : String) -> String? {
 
 ///|
 /// The `version` of an installed package's own package.json.
-fn installed_version(text : String) -> String? {
+pub fn installed_version(text : String) -> String? {
   try @json.parse(text) catch {
     _ => None
   } noraise {
@@ -91,13 +105,15 @@ fn installed_version(text : String) -> String? {
 /// (`package_json`, its text, `None` when there is none) or not installed
 /// at that version (`installed`, each package's own package.json in
 /// node_modules by the package's name, its text `None` when it is not
-/// there).
+/// there); and for an iOS flow (`ios` then says what there is), agent-xcode,
+/// whose simulators it runs on, and WebDriverAgent built.
 pub fn doctor(
   dir : String,
   ledger : @ledger.Ledger,
   up : Up,
   package_json : String?,
   installed : FixedArray[@ledger.File],
+  ios : (Bool, Wda)?,
 ) -> Answer {
   let findings = []
   for problem in ledger.problems {
@@ -111,13 +127,22 @@ pub fn doctor(
     Missing =>
       findings.push({
         finding: "`\{dir}/\{up_script}` is missing: nothing starts the product",
-        fix: "write `\{up_script}`: it starts the product on 127.0.0.1 at the port given as its first argument, and runs until it is stopped",
+        fix: "write `\{up_script}`: it starts the product on 127.0.0.1 at the port given as its first argument, and runs until it is stopped; for an iOS flow (`\{binary} ios --help`) it launches the app too",
       })
     NotExecutable =>
       findings.push({
         finding: "`\{dir}/\{up_script}` is not executable",
         fix: "`chmod +x \{dir}/\{up_script}`, and commit it so",
       })
+  }
+  if ios is Some((leases, wda)) {
+    if !leases {
+      findings.push({
+        finding: "`agent-xcode` does not run, and an iOS flow runs on a simulator of its pool",
+        fix: "`brew install sunfmin/tap/agent-xcode`",
+      })
+    }
+    findings.push_iter(wda.missing(dir).iter())
   }
   let needed = needed(ledger)
   if needed.is_empty() {
@@ -137,7 +162,7 @@ pub fn doctor(
     let what = if package_json is None { "missing" } else { "not JSON" }
     findings.push({
       finding: "`\{dir}/package.json` is \{what}, and the ledger's flows need \{needed.join(", ")}",
-      fix: "pin each in the product's package.json: `npm install --save-dev --save-exact \{needed.join(" ")}`",
+      fix: "pin each in the product's package.json: `npm install --save-dev --save-exact \{needed.map(installable).join(" ")}`",
     })
     return Doctor(findings=FixedArray::from_array(findings))
   }
@@ -145,7 +170,7 @@ pub fn doctor(
     guard pinned(manifest, name) is Some(version) else {
       findings.push({
         finding: "`\{name}` is not in `\{dir}/package.json`, and a flow needs it",
-        fix: "`npm install --save-dev --save-exact \{name}` in `\{dir}`",
+        fix: "`npm install --save-dev --save-exact \{installable(name)}` in `\{dir}`",
       })
       continue
     }

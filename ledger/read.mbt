@@ -751,24 +751,20 @@ pub fn check(
         )
       }
     }
-    if flow.engine == Playwright {
-      let pictured = named_steps(script)
-      for step in flow.steps {
-        if !pictured.contains(step.name) {
-          problems.push(
-            problem(
-              StepUnnamed,
-              path,
-              "`\{path}` does not name the step `\{step.name}` of `\{flow.name}` as `[step:\{step.name}]`",
-            ),
-          )
-        }
+    let pictured = named_steps(script)
+    for step in flow.steps {
+      if !pictured.contains(step.name) {
+        problems.push(
+          problem(
+            StepUnnamed,
+            path,
+            "`\{path}` does not name the step `\{step.name}` of `\{flow.name}` as `[step:\{step.name}]`",
+          ),
+        )
       }
     }
     // A script that must change for a problem above is tried after that.
-    if flow.engine == Playwright &&
-      problems.length() == before &&
-      entry.trial != Some(Trial::of(script)) {
+    if problems.length() == before && entry.trial != Some(Trial::of(script)) {
       let why = if entry.trial is None {
         "never passed a trial run"
       } else {

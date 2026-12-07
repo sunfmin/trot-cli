@@ -14,12 +14,18 @@ pub(all) struct Trial {
 ///|
 /// The trial that `script`, a script's text, passed.
 pub fn Trial::of(script : String) -> Trial {
+  { script: "fnv1a64:\{fingerprint(script)}", }
+}
+
+///|
+/// What tells `text` from another, in hexadecimal.
+pub fn fingerprint(text : String) -> String {
   // FNV-1a, 64 bits: it tells an edit, it is no defence against a forger.
   let mut hash = 0xcbf29ce484222325UL
-  for char in script {
+  for char in text {
     hash = (hash ^ char.to_int().to_uint64()) * 0x100000001b3UL
   }
-  { script: "fnv1a64:\{hash.to_string(radix=16)}", }
+  hash.to_string(radix=16)
 }
 
 ///|

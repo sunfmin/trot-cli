@@ -28,7 +28,7 @@ test "a replay hands one picture per step reached and records its path and versi
     ),
     output="",
   )
-  let (pictures, missing) = @core.pictures([entry], run)
+  let (pictures, missing) = @core.pictures([([entry], run)])
   // `Open` and `Back` are one screen state: each has a path of its own.
   assert_eq(pictures.map(p => (p.step.name, p.path)), [
     ("Open", "checkout/cart-two.png"),
@@ -56,7 +56,12 @@ test "a replay hands one picture per step reached and records its path and versi
     ("Back", 1, "new"),
   ])
   assert_eq(handed.missing, [{ flow: "checkout", step: "Pay", }])
-  let (_, writes) = @core.replayed("c2", [entry], run, "2026-12-09", handed~)
+  let (_, writes) = @core.replayed(
+    "c2",
+    [([entry], run)],
+    "2026-12-09",
+    handed~,
+  )
   guard writes is [(_, record)] else { fail("not one record") }
   let record : @ledger.Replay = @json.from_json(record)
   assert_eq(record.pictures, [
