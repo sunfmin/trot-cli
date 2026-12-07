@@ -21,7 +21,7 @@ fn refused_codes(json : Json) -> Array[String] {
 }
 
 ///|
-async test "fix done: red on an earlier commit, green now, is fixed" {
+async test "fix done: red on an earlier commit then green now is fixed" {
   let exe = binary()
   let dir = shop([])
   let fix = ["fix", "done", "cart-total", "--flow", "checkout"]
@@ -60,7 +60,7 @@ async test "fix done: red on an earlier commit, green now, is fixed" {
 }
 
 ///|
-async test "fix filed records the issue, and a malformed one is refused" {
+async test "fix filed records the issue and refuses a malformed one" {
   let exe = binary()
   let dir = product([])
   let filed = done(

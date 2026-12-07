@@ -68,7 +68,7 @@ let filed : @ledger.Change = {
 }
 
 ///|
-test "fix done is refused without a red on an earlier commit, or while still red" {
+test "fix done is refused without a red on an earlier commit or while still red" {
   let unproven = (entry : @ledger.Entry, earlier : Bool) => {
     codes(
       @core.unproven(entry, entry.findings[0], "c2", earlier).unwrap_or(
@@ -93,7 +93,7 @@ test "fix done is refused without a red on an earlier commit, or while still red
 }
 
 ///|
-test "fix done is accepted on red then green: fixed, its replay recorded" {
+test "fix done is accepted on red then green: fixed and its replay recorded" {
   let (answer, writes) = fix_done(seen_red(Some("c1"), history=[filed]), passed)
   guard answer is Fixed(finding~, replay~) else { fail("not fixed") }
   assert_eq((finding.flow, finding.finding.status()), ("checkout", Fixed))

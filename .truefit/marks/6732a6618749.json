@@ -1,0 +1,6 @@
+{
+  "mark": "promise",
+  "sentence": "An `open` defect a replay sees pass stays open: only `fix done` proves it.",
+  "source": "docs/adr/0004-every-defect-ends.md:7",
+  "why": "part of filed-defect-turns-fixed; its test checks an open defect seen green stays open"
+}
