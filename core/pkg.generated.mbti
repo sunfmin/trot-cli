@@ -15,11 +15,15 @@ pub let appium_major : String
 
 pub let binary : String
 
+pub let boxes_script : String
+
 pub fn cutoff_decision(@ledger.Entry, (Cause, String)?) -> Result[@ledger.Decision?, Answer]
 
 pub fn dirty(String) -> Array[String]
 
-pub fn doctor(String, @ledger.Ledger, Up, String?, FixedArray[@ledger.File]) -> Answer
+pub fn doctor(String, @ledger.Ledger, Up, String?, FixedArray[@ledger.File], (Bool, Wda)?) -> Answer
+
+pub fn elements(@json.Json) -> FixedArray[Element]
 
 pub fn fix_done(@ledger.Entry, @ledger.Finding, String, Run, String) -> (Answer, Array[(String, @json.Json)])
 
@@ -28,6 +32,10 @@ pub fn fixing(Request, @ledger.Tree, @ledger.Ledger, FixedArray[@ledger.File]) -
 pub fn handed(Array[Picture], Array[FlowStep], @json.Json?) -> Handed
 
 pub fn import_flows(String, @ledger.Ledger, String, String?, @ledger.Engine) -> (Answer, Array[(String, @json.Json)])
+
+pub fn installed_version(String) -> String?
+
+pub fn ios_failed(String) -> Answer
 
 pub fn issue(String) -> Result[String, String]
 
@@ -43,6 +51,10 @@ pub fn manifest(Array[Picture]) -> @json.Json
 
 pub fn needed(@ledger.Ledger) -> Array[String]
 
+pub fn new_session(String, Int32, Int32, String, Bool) -> @json.Json
+
+pub fn no_session(String) -> Answer
+
 pub fn not_committed(String, String) -> Answer
 
 pub fn nothing_pictured(@ledger.Entry, Run) -> Answer
@@ -51,19 +63,25 @@ pub fn[T : @json.FromJson] optional_from(@json.Json?, @json.DecodeContext) -> T?
 
 pub fn[T : @json.ToJson] optional_json(T?) -> @json.Json
 
-pub fn pictures(Array[(@ledger.Entry, Run)]) -> (Array[Picture], Array[FlowStep])
+pub fn pictures(Array[(@ledger.Entry, Result[(Array[Test], Array[String]), String])]) -> (Array[Picture], Array[FlowStep])
 
 pub let pictures_dir : String
 
 pub fn plan(Request, @ledger.Tree, @ledger.Ledger, FixedArray[@ledger.File]) -> Result[Array[@ledger.Entry], Answer]
 
-pub fn playwright_config(String, Array[String], Int32, report~ : String, results~ : String, inverting~ : Int32?) -> String
+pub fn playwright_config(String, Array[String], Int32, report~ : String, results~ : String, inverting~ : Int32?, session~ : Session?) -> String
 
 pub fn record(Request, @ledger.Ledger, String) -> (Answer, Array[(String, @json.Json)])
 
-pub fn replayed(String, Array[(@ledger.Entry, Run)], String, handed? : Handed) -> (Answer, Array[(String, @json.Json)])
+pub fn replayed(String, Array[(@ledger.Entry, Result[(Array[Test], Array[String]), String])], String, handed? : Handed) -> (Answer, Array[(String, @json.Json)])
+
+pub fn reports(Array[@ledger.Entry], Run) -> Array[(@ledger.Entry, Result[(Array[Test], Array[String]), String])]
+
+pub fn screen_width(@json.Json) -> Int32
 
 pub fn script_of(@ledger.Entry) -> String
+
+pub let session_hours : Int32
 
 pub fn tail(String, Int32) -> String
 
@@ -78,6 +96,8 @@ pub fn up_timeout(String) -> Result[UpTimeout, String]
 pub let up_timeout_default : Int32
 
 pub let up_timeout_max : Int32
+
+pub fn wda_dir(String, String) -> String
 
 // Errors
 
@@ -94,6 +114,9 @@ pub(all) enum Answer {
   Tried(trial~ : FlowReplay)
   Reviewed(review~ : String)
   Replayed(commit~ : String, replays~ : FixedArray[FlowReplay], lightbox~ : Handed?)
+  Session(session~ : Session?)
+  Screen(screen~ : Screen)
+  Wda(path~ : String, built~ : Bool)
   Refused(error~ : String, faults~ : FixedArray[Fault])
 }
 pub fn Answer::broken(String, Array[@ledger.Problem]) -> Self
@@ -110,6 +133,19 @@ pub(all) enum Cause {
 }
 pub fn Cause::all() -> Array[Self]
 pub impl @help.Table for Cause
+
+#derive(Eq, @debug.Debug, @json.FromJson, @json.ToJson)
+pub(all) struct Element {
+  n : Int32
+  kind : String
+  id : String?
+  label : String?
+  value : String?
+  inside : Int32?
+  rect : Rect
+  find : String?
+  tap : FixedArray[Int32]?
+}
 
 #derive(Eq, @debug.Debug)
 pub struct ExitCode {
@@ -241,6 +277,14 @@ pub(all) struct HandedPicture {
   outcome : String
 }
 
+#derive(Eq, @debug.Debug)
+pub(all) enum IosVerb {
+  Start(up_timeout~ : UpTimeout)
+  Stop
+  Look(quality~ : Quality)
+  BuildWda
+}
+
 pub struct Picture {
   flow : String
   step : @ledger.Step
@@ -255,16 +299,35 @@ pub fn PlainRun::inversions(Self) -> Int32
 pub fn PlainRun::new(@ledger.Entry, Run) -> Self
 
 #derive(Eq, @debug.Debug)
+pub(all) enum Quality {
+  Low
+  Medium
+  High
+}
+pub fn Quality::all() -> Array[Self]
+pub fn Quality::height(Self) -> Int32
+pub impl @help.Table for Quality
+
+#derive(Eq, @debug.Debug, @json.FromJson, @json.ToJson)
+pub(all) struct Rect {
+  x : Int32
+  y : Int32
+  width : Int32
+  height : Int32
+}
+
+#derive(Eq, @debug.Debug)
 pub(all) enum Refusal {
   Usage
   NoFlow
   Ledger(@ledger.Rule)
   NotCommitted
-  NotWeb
   NoScript
   FlowExists
   BadFlows
   Lightbox
+  NoSession
+  IosFailed
   NoFinding
   FindingExists
   CutoffUndecided
@@ -289,6 +352,7 @@ pub(all) enum Request {
   Flow(verb~ : FlowVerb, dir~ : String)
   Finding(verb~ : FindingVerb, dir~ : String)
   Explore(verb~ : ExploreVerb, dir~ : String)
+  Ios(verb~ : IosVerb, dir~ : String)
   Replay(flows~ : FixedArray[String], up_timeout~ : UpTimeout, lightbox~ : Bool, dir~ : String)
   LightboxFlows(dir~ : String)
   Fix(verb~ : FixVerb, dir~ : String)
@@ -303,6 +367,26 @@ pub(all) enum Run {
   Ran(report~ : String?, output~ : String)
 }
 
+#derive(Eq, @debug.Debug, @json.FromJson, @json.ToJson)
+pub(all) struct Screen {
+  app : String
+  picture : String
+  elements : FixedArray[Element]
+}
+
+#derive(Eq, @debug.Debug, @json.FromJson, @json.ToJson)
+pub(all) struct Session {
+  id : String
+  udid : String
+  holder : Int32
+  appium : Int32
+  appium_port : Int32
+  product : Int32
+  product_port : Int32
+  cache : String
+}
+pub fn Session::attach(Self) -> @json.Json
+
 #derive(Eq, @debug.Debug)
 pub(all) enum SinceLast {
   Fixed
@@ -314,6 +398,8 @@ pub fn SinceLast::all() -> Array[Self]
 pub impl @json.FromJson for SinceLast
 pub impl @json.ToJson for SinceLast
 pub impl @help.Table for SinceLast
+
+type Test
 
 #derive(Eq, @debug.Debug)
 pub(all) struct TestFailure {
@@ -337,7 +423,18 @@ pub struct UpTimeout {
 pub fn UpTimeout::get(Self) -> Int32
 pub fn UpTimeout::new(Int32) -> Self
 
+#derive(Eq, @debug.Debug)
+pub(all) enum Wda {
+  NoSource
+  NoXcode
+  NotBuilt(String)
+  Built(String)
+}
+pub fn Wda::missing(Self, String) -> Finding?
+
 // Type aliases
+pub type Report = Result[(Array[Test], Array[String]), String]
+
 pub type Write = (String, @json.Json)
 
 // Traits

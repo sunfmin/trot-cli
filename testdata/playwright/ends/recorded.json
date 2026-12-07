@@ -1,0 +1,193 @@
+{
+ "config": {
+  "version": "1.65.2"
+ },
+ "suites": [
+  {
+   "suites": [
+    {
+     "specs": [
+      {
+       "title": "pictured",
+       "file": "e2e/checkout.spec.ts",
+       "tests": [
+        {
+         "annotations": [
+          {
+           "type": "note",
+           "description": "a note"
+          }
+         ],
+         "results": [
+          {
+           "annotations": [
+            {
+             "type": "note",
+             "description": "a note"
+            }
+           ],
+           "status": "passed",
+           "errors": [],
+           "attachments": [
+            {
+             "name": "[step:Open]",
+             "contentType": "image/png",
+             "body": "T3Blbg=="
+            }
+           ]
+          }
+         ],
+         "status": "expected"
+        }
+       ]
+      }
+     ],
+     "title": "the cart",
+     "file": "e2e/checkout.spec.ts"
+    }
+   ],
+   "specs": [
+    {
+     "title": "passed",
+     "file": "e2e/checkout.spec.ts",
+     "tests": [
+      {
+       "annotations": [],
+       "results": [
+        {
+         "annotations": [],
+         "status": "passed",
+         "errors": [],
+         "attachments": []
+        }
+       ],
+       "status": "expected"
+      }
+     ]
+    },
+    {
+     "title": "asserted",
+     "file": "e2e/checkout.spec.ts",
+     "tests": [
+      {
+       "annotations": [],
+       "results": [
+        {
+         "annotations": [],
+         "status": "failed",
+         "error": {
+          "message": "Error: \u001b[2mexpect(\u001b[22m\u001b[31mlocator\u001b[39m\u001b[2m).\u001b[22mtoHaveText\u001b[2m(\u001b[22m\u001b[32mexpected\u001b[39m\u001b[2m)\u001b[22m failed\n\nLocator:  locator('#total')\nExpected: \u001b[32m\"$\u001b[7m2\u001b[27m0\"\u001b[39m\nReceived: \u001b[31m\"$\u001b[7m1\u001b[27m0\"\u001b[39m\nTimeout:  1000ms\n\nCall log:\n\u001b[2m  - Expect \"toHaveText\" locator('#total') with timeout 1000ms\u001b[22m\n\u001b[2m  - waiting for locator('#total')\u001b[22m\n\u001b[2m    N × locator resolved to <span id=\"total\">$10</span>\u001b[22m\n\u001b[2m       - unexpected value \"$10\"\u001b[22m\n"
+         },
+         "errors": [
+          {
+           "message": "Error: \u001b[2mexpect(\u001b[22m\u001b[31mlocator\u001b[39m\u001b[2m).\u001b[22mtoHaveText\u001b[2m(\u001b[22m\u001b[32mexpected\u001b[39m\u001b[2m)\u001b[22m failed\n\nLocator:  locator('#total')\nExpected: \u001b[32m\"$\u001b[7m2\u001b[27m0\"\u001b[39m\nReceived: \u001b[31m\"$\u001b[7m1\u001b[27m0\"\u001b[39m\nTimeout:  1000ms\n\nCall log:\n\u001b[2m  - Expect \"toHaveText\" locator('#total') with timeout 1000ms\u001b[22m\n\u001b[2m  - waiting for locator('#total')\u001b[22m\n\u001b[2m    N × locator resolved to <span id=\"total\">$10</span>\u001b[22m\n\u001b[2m       - unexpected value \"$10\"\u001b[22m\n\n\n   9 |\n  10 | test('asserted', async ({ page }) => {\n> 11 |   await expect(page.locator('#total')).toHaveText('$20', { timeout: 1000 });\n     |                                        ^\n  12 | });\n  13 |\n  14 | test('broke', async ({ page }) => {\n    at e2e/checkout.spec.ts:11:40"
+          }
+         ],
+         "attachments": [
+          {
+           "name": "error-context",
+           "contentType": "text/markdown"
+          }
+         ]
+        }
+       ],
+       "status": "unexpected"
+      }
+     ]
+    },
+    {
+     "title": "broke",
+     "file": "e2e/checkout.spec.ts",
+     "tests": [
+      {
+       "annotations": [],
+       "results": [
+        {
+         "annotations": [],
+         "status": "failed",
+         "error": {
+          "message": "TimeoutError: locator.click: Timeout 100ms exceeded.\nCall log:\n\u001b[2m  - waiting for locator('#pay')\u001b[22m\n"
+         },
+         "errors": [
+          {
+           "message": "TimeoutError: locator.click: Timeout 100ms exceeded.\nCall log:\n\u001b[2m  - waiting for locator('#pay')\u001b[22m\n\n\n  13 |\n  14 | test('broke', async ({ page }) => {\n> 15 |   await page.locator('#pay').click({ timeout: 100 });\n     |                              ^\n  16 | });\n  17 |\n  18 | test('timed out', async ({ page }) => {\n    at e2e/checkout.spec.ts:15:30"
+          }
+         ],
+         "attachments": [
+          {
+           "name": "error-context",
+           "contentType": "text/markdown"
+          }
+         ]
+        }
+       ],
+       "status": "unexpected"
+      }
+     ]
+    },
+    {
+     "title": "timed out",
+     "file": "e2e/checkout.spec.ts",
+     "tests": [
+      {
+       "annotations": [],
+       "results": [
+        {
+         "annotations": [],
+         "status": "timedOut",
+         "error": {
+          "message": "\u001b[31mTest timeout of 1000ms exceeded.\u001b[39m"
+         },
+         "errors": [
+          {
+           "message": "\u001b[31mTest timeout of 1000ms exceeded.\u001b[39m"
+          },
+          {
+           "message": "Error: locator.click: Test timeout of 1000ms exceeded.\nCall log:\n\u001b[2m  - waiting for locator('#pay')\u001b[22m\n\n\n  18 | test('timed out', async ({ page }) => {\n  19 |   test.setTimeout(1000);\n> 20 |   await page.locator('#pay').click();\n     |                              ^\n  21 | });\n  22 |\n  23 | test.skip('skipped', () => {});\n    at e2e/checkout.spec.ts:20:30"
+          }
+         ],
+         "attachments": [
+          {
+           "name": "error-context",
+           "contentType": "text/markdown"
+          }
+         ]
+        }
+       ],
+       "status": "unexpected"
+      }
+     ]
+    },
+    {
+     "title": "skipped",
+     "file": "e2e/checkout.spec.ts",
+     "tests": [
+      {
+       "annotations": [
+        {
+         "type": "skip"
+        }
+       ],
+       "results": [
+        {
+         "annotations": [
+          {
+           "type": "skip"
+          }
+         ],
+         "status": "skipped",
+         "errors": [],
+         "attachments": []
+        }
+       ],
+       "status": "skipped"
+      }
+     ]
+    }
+   ],
+   "title": "e2e/checkout.spec.ts",
+   "file": "e2e/checkout.spec.ts"
+  }
+ ],
+ "errors": []
+}

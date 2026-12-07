@@ -27,22 +27,24 @@ async fn sh(dir : String, command : String) -> String {
 
 ///|
 /// The fixture shop, testdata/shop: a page, a server on Node, `qa/up.sh`
-/// and two flows, `browse` that holds and `checkout` with a defect. Its
-/// Playwright is installed in its node_modules once, by `npm ci`, under a
-/// lock: the tests run at once, and `npm ci` empties node_modules first.
+/// and two flows, `browse` that holds and `checkout` with a defect; its
+/// Playwright installed.
 async fn shop_source() -> String {
-  let source = "\{module_root()}/testdata/shop"
-  ignore(
-    sh(
-      source,
-      (
-        #|until mkdir .install.lock 2>/dev/null; do sleep 0.2; done
-        #|trap 'rmdir .install.lock' EXIT
-        #|[ -x node_modules/.bin/playwright ] || npm ci --no-audit --no-fund >&2
-      ),
-    ),
-  )
-  source
+  let data = "\{module_root()}/testdata"
+  ignore(sh(data, "playwright/install"))
+  "\{data}/shop"
+}
+
+///|
+/// The core's tests read reports recorded of Playwright: a pin of it moved,
+/// or a recording edited, is seen here and not only by `truefit contract
+/// --real`, which no gate runs.
+async test "the recorded reports are what the pinned Playwright writes" {
+  let data = "\{module_root()}/testdata/playwright"
+  for scripts in ["ends", "unloaded"] {
+    let real = sh(data, "./reported playwright \{scripts}")
+    assert_eq(@fs.read_text("\{data}/\{scripts}/recorded.json"), real)
+  }
 }
 
 ///|
@@ -139,7 +141,7 @@ async test "replay: the fixture shop answers each flow's verdict and records it"
 }
 
 ///|
-async test "replay: a product that never answers ends setup-failed within the bound, its group gone" {
+async test "replay: a product that never answers ends setup-failed within the bound and its group is gone" {
   let dir = shop([("qa/up.sh", never_up)])
   let started = @async.now()
   let (code, json) = on(dir, ["replay", "--up-timeout", "2"], binary())
@@ -212,20 +214,9 @@ async test "replay: a tree with changes not committed is refused" {
 }
 
 ///|
-async test "replay: a flow that is not a web flow, or an up-timeout out of bounds, is refused" {
-  let exe = binary()
-  let dir = product([
-    (
-      "qa/flows/checkout/flow.json",
-      Some(checkout_flow.replace(old="playwright", new="appium")),
-    ),
-  ])
-  let (code, out, _) = run(["--dir", dir, "replay", "--flow", "checkout"], exe~)
-  let (zero, why, _) = run(["--dir", dir, "replay", "--up-timeout", "0"], exe~)
-  @fs.remove(dir, recursive=true)
-  assert_eq(code, 6)
-  assert_true(out.contains("not_web"), msg=out)
-  assert_eq(zero, 2)
+async test "replay: an up-timeout out of bounds is refused" {
+  let (code, why, _) = run(["replay", "--up-timeout", "0"])
+  assert_eq(code, 2)
   assert_true(why.contains("`--up-timeout` takes whole seconds"), msg=why)
 }
 

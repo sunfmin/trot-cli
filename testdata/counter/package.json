@@ -1,0 +1,10 @@
+{
+  "name": "counter",
+  "private": true,
+  "devDependencies": {
+    "@playwright/test": "1.65.2",
+    "appium": "3.9.1",
+    "appium-xcuitest-driver": "12.22.8",
+    "webdriverio": "10.2.0"
+  }
+}

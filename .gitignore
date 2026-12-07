@@ -3,3 +3,6 @@ _build/
 .mooncakes/
 # Written by cmd/main's pre-build (scripts/version.sh).
 /cmd/main/version.mbt
+# Written by core's pre-build from testdata/playwright.
+/core/ends_test.mbt
+/core/unloaded_test.mbt

@@ -13,6 +13,7 @@ enum Command {
   Fix
   Replay
   Lightbox
+  Ios
   Help
 }
 
@@ -46,7 +47,7 @@ impl @help.Command for Command with fn help(self) {
         text=(
           #|Says whether the product at `--dir` (`.` when not given) can be run by `trot-cli`, each missing piece with its fix: reads everything, changes nothing.
           #|
-          #|It reads, on this machine: the ledger under `qa/` (each rule a single file keeps); `qa/up.sh`, which must be there and executable; and, when a flow of that engine exists, the npm packages the engine needs, pinned to one exact version in the product's package.json and installed at it in its node_modules. trot-cli carries no Node of its own: the product's node_modules hold its Playwright and Appium. The engines and their packages:
+          #|It reads, on this machine: the ledger under `qa/` (each rule a single file keeps); `qa/up.sh`, which must be there and executable; and, when a flow of that engine exists, the npm packages the engine needs, pinned to one exact version in the product's package.json and installed at it in its node_modules. trot-cli carries no Node of its own: the product's node_modules hold its Playwright and Appium. For an iOS flow also `agent-xcode`, whose simulators it runs on, and WebDriverAgent built for this Xcode (`trot-cli ios --help`). The engines and their packages:
           #|
           #|{table:engine}
           #|
@@ -116,7 +117,7 @@ impl @help.Command for Command with fn help(self) {
         text=(
           #|Explores a flow and records it: `begin` defines the flow, `done` tries its script and lets it be replayed.
           #|
-          #|You drive the product yourself (for the web, the Playwright CLI against `qa/up.sh <port>`); trot-cli holds what you record to its rules. The order:
+          #|You drive the product yourself (for the web, the Playwright CLI against `qa/up.sh <port>`; for iOS, `trot-cli ios --help`, which also says how its script differs); trot-cli holds what you record to its rules. The order:
           #|
           #|1. `explore begin --flow checkout --title "Check out" --description "A shopper buys what is in the cart" --script e2e/checkout.spec.ts --steps "cart: two items | Open the cart | Each item with its price, and the total"` writes the flow's `flow.json`. A new flow takes all four; on a flow the ledger has, each option given replaces that field, and none changes nothing. It answers the flow as `flow show` does: its findings to reconcile, its last replay.
           #|2. Register what you see with `trot-cli finding add`: each defect, each baseline worth keeping, each suggestion.
@@ -128,7 +129,7 @@ impl @help.Command for Command with fn help(self) {
           #|
           #|`done` runs the script as `replay` does, on the tree as it is, committed or not: once plain, then once more for each assertion of the test that has the most, the n-th run inverting the n-th assertion of every test (once it held, its opposite is asserted), the product started anew for each run. An assertion is one `expect` in the source, however often it runs. The trial passes when the flow walks; each defect not `fixed` is red and every other finding green; every defect and baseline not withdrawn is asserted; every assertion is in a test naming one; and every assertion failed its test once, plain or inverted.
           #|
-          #|It then writes `qa/flows/<flow>/trial.json`, the fingerprint of the script as tried, and answers `{"trial": <the plain run, as `replay` answers a flow>}`. A script of another fingerprint is refused by `replay` and `check` as `untried` until `done` passes again; what the script imports is not in the fingerprint. A trial that does not pass is refused, exit 9, every fault at once (`trial_failed`, `not_asserted`, `assertion_unnamed`, `never_red`), and writes nothing. Before it runs, `done` refuses a ledger that breaks another rule of `check` (exit {const:ledger_exit}), `no_flow` and `not_web`. Logs and reports go under `~/.cache/trot-cli/trials/`.
+          #|It then writes `qa/flows/<flow>/trial.json`, the fingerprint of the script as tried, and answers `{"trial": <the plain run, as `replay` answers a flow>}`. A script of another fingerprint is refused by `replay` and `check` as `untried` until `done` passes again; what the script imports is not in the fingerprint. A trial that does not pass is refused, exit 9, every fault at once (`trial_failed`, `not_asserted`, `assertion_unnamed`, `never_red`), and writes nothing. Before it runs, `done` refuses a ledger that breaks another rule of `check` (exit {const:ledger_exit}), `no_flow` and `no_script`. Logs and reports go under `~/.cache/trot-cli/trials/`.
           #|
           #|## After a cutoff
           #|
@@ -294,9 +295,9 @@ impl @help.Command for Command with fn help(self) {
         "replay",
         group=by_the_agent,
         text=(
-          #|Replays web flows against the product, as it is at the repository's commit: run it before a release, and to see a defect red before its fix and green after.
+          #|Replays flows against the product, as it is at the repository's commit: run it before a release, and to see a defect red before its fix and green after.
           #|
-          #|It refuses a ledger that breaks a rule `check` names (exit {const:ledger_exit}), a script that did not pass its trial run or was changed since (`untried`) among them, a flow the ledger has not (`no_flow`), one that is not a `playwright` flow (`not_web`), and a repository with changes not committed or no commit (`not_committed`): a replay is of a commit. Then, for each flow in turn, it picks a free port, runs `qa/up.sh <port>` in a process group of its own, waits until http://127.0.0.1:<port> answers (`--up-timeout` seconds at most), runs the flow's script with the product's own Playwright (`node_modules/.bin/playwright`) and a config of trot-cli's own (the repository its test directory, the base URL the product, a JSON report; the product's `playwright.config` is not read), and stops the whole process group, also on an error or an interrupt. So each flow runs on a product of its own, started anew, as its trial did, one flow after another: flows of one replay share the repository's commit and nothing else, and what one flow changes in the product no other sees. Each flow's logs, config and report go under `~/.cache/trot-cli/replays/`.
+          #|It refuses a ledger that breaks a rule `check` names (exit {const:ledger_exit}), a script that did not pass its trial run or was changed since (`untried`) among them, a flow the ledger has not (`no_flow`), one without a script (`no_script`), and a repository with changes not committed or no commit (`not_committed`): a replay is of a commit. Then, for each flow in turn, it picks a free port, runs `qa/up.sh <port>` in a process group of its own, waits until http://127.0.0.1:<port> answers (`--up-timeout` seconds at most), runs the flow's script with the product's own Playwright (`node_modules/.bin/playwright`) and a config of trot-cli's own (the repository its test directory, the base URL the product, a JSON report; the product's `playwright.config` is not read), and stops the whole process group, also on an error or an interrupt. So each flow runs on a product of its own, started anew, as its trial did, one flow after another: flows of one replay share the repository's commit and nothing else, and what one flow changes in the product no other sees. An iOS flow's product is started with `qa/up.sh <port> ios <udid>` on a simulator leased for it and given back after, also on an error or an interrupt (`trot-cli ios --help`). Each flow's logs, config and report go under `~/.cache/trot-cli/replays/`.
           #|
           #|Answers `{"commit": "<sha>", "replays": [{"flow": "checkout", "verdict": "red", "findings": [{"id": "cart-total", "type": "defect", "result": "failed", "since_last": "regressed", "expected": "\"$20\"", "actual": "\"$10\"", "message": "Error: expect(locator).toHaveText(expected) failed"}], "failures": [], "cutoff": null, "log": null}], "lightbox": null}`, exit 0 whatever the verdicts: red is a result. `failures` are the failed assertions of tests that name no finding, `{"test", "message"}`; `cutoff` the action that failed, `{"test", "message"}`; `log` the tail of the log that says why for `setup-failed`. A verdict is one of:
           #|
@@ -319,7 +320,7 @@ impl @help.Command for Command with fn help(self) {
         args=[
           @help.Arg::option(
             "flow",
-            help="The flows to replay, by name, comma-separated (`checkout,search`); every web flow of the ledger when not given.",
+            help="The flows to replay, by name, comma-separated (`checkout,search`); every flow with a script when not given.",
             value_name="FLOWS",
           ),
           @help.Arg::flag(
@@ -344,6 +345,61 @@ impl @help.Command for Command with fn help(self) {
           @help.Arg::positional("verb", help="What to do.", values=[
             ("flows", "Write `lightbox.flows.json`."),
           ]),
+        ],
+      )
+    Ios =>
+      @help.CommandHelp::new(
+        "ios",
+        group=by_the_agent,
+        text=(
+          #|Drives the product's iOS app for the agent exploring it, on the same Appium session a replayed script gets: `session start`, look with `screen`, act with WebdriverIO, `session stop`.
+          #|
+          #|An iOS flow (`--engine appium`) is explored, tried and replayed by the commands a web flow is (`trot-cli explore --help`). It runs on the product's own Appium 3, XCUITest driver and WebdriverIO, in its node_modules, and on a simulator leased from agent-xcode's pool (`agent-xcode simulator --help`): trot-cli boots none. Several worktrees run at once, each on its own simulator, ports and copy of WebDriverAgent. On a host that counts its simulators, take one first.
+          #|
+          #|## Before the first run
+          #|
+          #|`ios wda` builds WebDriverAgent, the runner Appium drives the app through, for the driver the product pins and this Xcode, under `~/.cache/trot-cli/wda/`, about a minute, and answers `{"wda": "<path>", "built": true}`, `built` false when it was there. Nothing else builds it: until it is there, a run is `setup-failed` and `trot-cli doctor` names it.
+          #|
+          #|`qa/up.sh <port> ios <udid>` is how an iOS flow's product starts: it starts the local server on 127.0.0.1 at the port, installs the app on the booted simulator `<udid>` and launches it against that server (`xcrun simctl install <udid> <app>`, `xcrun simctl launch <udid> <bundle id> …`), and runs until it is stopped. The product is up once the port answers and its app is in front, within `--up-timeout` seconds, its build among them.
+          #|
+          #|## Exploring
+          #|
+          #|`ios session start` leases the simulator, starts the session and the product, and answers `{"session": {"id": "…", "udid": "…", "product_port": 50123, …}, "attach": {…}}`; run again, it answers the session that runs. A repository has one. It keeps its simulator until `ios session stop`, which gives everything back and answers the session it stopped (`null` for none); a forgotten one ends after {const:session_hours} hours. Stop it before a replay: a replay takes a simulator of its own.
+          #|
+          #|`ios screen` answers what is on the screen: `{"screen": {"app": "<bundle id>", "picture": "<path>.jpg", "elements": [{"n": 3, "kind": "Button", "id": "add", "label": "Add", "rect": {"x": 180, "y": 420, "width": 40, "height": 22}, "find": "~add"}]}}`. The elements are the visible ones that say something or are acted on, `inside` the number of the one around it, each boxed under its number `n` in the picture. `find` is the selector that finds that element alone: its accessibility id (`~add`), else its kind and label (`-ios predicate string:…`). An element neither tells from another has no `find` but `tap`, the point of its middle: a last resort, for it breaks when the layout moves; giving the element an accessibility id in the app is better.
+          #|
+          #|Act with the product's WebdriverIO, from its repository, `attach` as `session start` answered it: `node --input-type=module -e 'import { attach } from "webdriverio"; const driver = await attach(<attach>); await driver.$("~add").click();'`. For a `tap`: `await driver.execute("mobile: tap", { x: 200, y: 431 })`.
+          #|
+          #|## The script
+          #|
+          #|It is a Playwright Test `.spec.ts`, as a web flow's is, whose tests take `driver`, WebdriverIO attached to the run's session, in place of `page`: `test('[finding:add-counts] a mug is counted', async ({ driver }) => { await driver.$('~add').click(); await expect.poll(() => driver.$('~count').getText()).toBe('1'); });`. Use the selectors `screen` answered. `expect` is Playwright's; `expect.poll` waits for the app. Picture a step with `await test.info().attach('[step:Add a mug]', { body: Buffer.from(await driver.takeScreenshot(), 'base64'), contentType: 'image/png' });`.
+          #|
+          #|Each flow's script gets a simulator and the app to itself, but its tests share them, in order: a test starts where the one before left the app.
+          #|
+          #|Refused: `screen` without a session (`no_session`), and a simulator, Appium, WebDriverAgent or app that did not do its part (`ios_failed`), exit 12. Logs go under `~/.cache/trot-cli/sessions/`.
+        ),
+        args=[
+          @help.Arg::positional("verb", help="What to do.", values=[
+            ("session", "Start or stop the product's session."),
+            ("screen", "What is on the screen, as elements and a picture."),
+            ("wda", "Build WebDriverAgent, unless it is built."),
+          ]),
+          @help.Arg::positional(
+            "action",
+            help="`session`: what to do with it.",
+            required=false,
+            values=[
+              ("start", "Start it, or answer the one that runs."),
+              ("stop", "Stop it, and give its simulator back."),
+            ],
+          ),
+          @help.Arg::option(
+            "quality",
+            help="`screen`: how large the picture is; `low` when not given.",
+            value_name="QUALITY",
+            values=values(@core.Quality::all()),
+          ),
+          up_timeout_arg,
         ],
       )
     Help =>
@@ -376,7 +432,7 @@ let ledger_topic : @help.Topic = @help.Topic::new(
     #|- `qa/flows/<flow>/decisions/<id>.json`: one decision taken for the flow, its file named by its `id`.
     #|- `qa/flows/<flow>/replay.json`: the flow's last replay, written by `replay`.
     #|- `qa/flows/<flow>/trial.json`: which script passed its trial run, written by `explore done`.
-    #|- `qa/up.sh`: starts the product, `qa/up.sh <port>`, listening on 127.0.0.1 at that port until stopped.
+    #|- `qa/up.sh`: starts the product, `qa/up.sh <port>`, listening on 127.0.0.1 at that port until stopped; for an iOS flow `qa/up.sh <port> ios <udid>` (`trot-cli ios --help`).
     #|
     #|Screenshots are never in the ledger: lightbox holds them. Run artifacts (logs) go under `~/.cache/trot-cli/`. A name or an id is lowercase letters, digits and `-`, a letter or digit first.
     #|
@@ -420,7 +476,7 @@ fn manual() -> @help.Help[Command] {
     text=(
       #|`trot-cli` explores a product's flows (web through Playwright, iOS through Appium and XCUITest), records each as a replayable flow with its findings, and replays them before a release, for an AI agent working one issue in one git worktree. It keeps the flows, findings and decisions in the product's repository under `qa/` (`trot-cli help ledger`), and hands its screenshots and the app's flow list to lightbox.
       #|
-      #|Every command answers one JSON object on stdout. A refusal is `{"error": "…", "faults": [{"code": "…", "message": "…", "fix": "…"}]}`, its exit code the first fault's: 2 for `usage` and `bad_flows`, 4 for `no_flow` and `no_finding`, 5 for `not_committed`, 6 for `not_web` and `no_script`, 7 for `finding_exists`, `flow_exists` and `not_open`, 8 for `cutoff_undecided`, 9 for a trial run that did not pass (`trial_failed`, `not_asserted`, `assertion_unnamed`, `never_red`), 10 for a fix not proved (`no_red`, `still_red`), 11 for `lightbox`, and {const:ledger_exit} for each rule the ledger breaks, which is also how `check` answers what it finds. Each code is one of:
+      #|Every command answers one JSON object on stdout. A refusal is `{"error": "…", "faults": [{"code": "…", "message": "…", "fix": "…"}]}`, its exit code the first fault's: 2 for `usage` and `bad_flows`, 4 for `no_flow` and `no_finding`, 5 for `not_committed`, 6 for `no_script`, 7 for `finding_exists`, `flow_exists` and `not_open`, 8 for `cutoff_undecided`, 9 for a trial run that did not pass (`trial_failed`, `not_asserted`, `assertion_unnamed`, `never_red`), 10 for a fix not proved (`no_red`, `still_red`), 11 for `lightbox`, 12 for `no_session` and `ios_failed`, and {const:ledger_exit} for each rule the ledger breaks, which is also how `check` answers what it finds. Each code is one of:
       #|
       #|{table:refusal}
       #|
@@ -443,6 +499,7 @@ fn manual() -> @help.Help[Command] {
       Fix,
       Replay,
       Lightbox,
+      Ios,
       Help,
     ],
   )
@@ -458,6 +515,7 @@ fn manual() -> @help.Help[Command] {
   .table("since_last", @core.SinceLast::all())
   .constant("up_timeout_default", @core.up_timeout_default)
   .constant("up_timeout_max", @core.up_timeout_max)
+  .constant("session_hours", @core.session_hours)
   .constant("ledger_exit", @core.ledger_exit)
   .constant("format_version", @ledger.format_version)
 }
@@ -684,6 +742,32 @@ fn fix(
 }
 
 ///|
+/// The verb of `ios` that `args` ask for.
+fn ios(args : @argparse.Matches) -> Result[@core.IosVerb, String] {
+  let verb = value(args, "verb")
+  if verb != "screen" &&
+    misplaced(args, "ios \{verb}", ["quality"]) is Some(why) {
+    return Err(why)
+  }
+  match (verb, value(args, "action")) {
+    ("session", "start") =>
+      @core.up_timeout(value(args, "up-timeout")).map(up_timeout => {
+        Start(up_timeout~)
+      })
+    ("session", "stop") => Ok(Stop)
+    ("session", _) => Err("`ios session` takes `start` or `stop`")
+    ("screen", "") =>
+      Ok(
+        Look(
+          quality=coded(args, "quality", @core.Quality::all()).unwrap_or(Low),
+        ),
+      )
+    ("wda", "") => Ok(BuildWda)
+    (verb, _) => Err("`ios \{verb}` takes no action")
+  }
+}
+
+///|
 /// The request `command` asks for with `args`, or why it cannot be one.
 fn request(
   command : Command,
@@ -699,6 +783,7 @@ fn request(
     Check => Ok(Check(dir~, open=args.flags.get("open") == Some(true)))
     Fix => fix(args, flow).map(verb => Fix(verb~, dir~))
     Lightbox => Ok(LightboxFlows(dir~))
+    Ios => ios(args).map(verb => Ios(verb~, dir~))
     Flow => {
       let verb = value(args, "verb")
       let engine = coded(args, "engine", @ledger.Engine::all())

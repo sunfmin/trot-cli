@@ -7,3 +7,21 @@ import {
 }
 
 proof_enabled = true
+
+// For the tests: the reports Playwright was recorded to write
+// (testdata/playwright/reported).
+
+options(
+  "pre-build": [
+    {
+      "input": "../testdata/playwright/ends/recorded.json",
+      "output": "ends_test.mbt",
+      "command": ":embed -i $input -o $output --text --name ends",
+    },
+    {
+      "input": "../testdata/playwright/unloaded/recorded.json",
+      "output": "unloaded_test.mbt",
+      "command": ":embed -i $input -o $output --text --name unloaded",
+    },
+  ],
+)

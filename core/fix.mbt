@@ -211,7 +211,7 @@ pub fn fix_done(
 /// findings, too.
 fn replay_writes(
   entry : @ledger.Entry,
-  report : Result[(Array[Test], Array[String]), String],
+  report : Report,
   commit : String,
   today : String,
   also? : String,

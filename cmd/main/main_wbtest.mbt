@@ -473,23 +473,30 @@ async test "doctor names a package not installed, or not at its pin" {
 }
 
 ///|
-async test "doctor holds an iOS flow to Appium 3 and its XCUITest driver" {
+async test "doctor holds an iOS flow to Appium 3, its driver and WebdriverIO, each with its fix" {
   let flow = checkout_flow.replace(old="\"playwright\"", new="\"appium\"")
+  let pinned = "{\"devDependencies\": {\"@playwright/test\": \"1.49.1\", \"appium\": \"4.0.2\"}}"
   let findings = doctor(
     product([
       ("qa/flows/checkout/flow.json", Some(flow)),
-      ("package.json", Some("{\"devDependencies\": {\"appium\": \"2.11.0\"}}")),
+      ("package.json", Some(pinned)),
     ]),
   )
-  assert_eq(
-    findings.length(),
-    2,
-    msg="\{ToJson::to_json(findings).stringify()}",
+  let named = (finding : String, fix : String) => {
+    assert_true(
+      findings
+      .iter()
+      .any(f => f.finding.contains(finding) && f.fix.contains(fix)),
+      msg="\{finding}: \{ToJson::to_json(findings).stringify()}",
+    )
+  }
+  named("trot-cli runs Appium 3", "appium@3")
+  // The latest driver takes Appium 4 alone.
+  named(
+    "`appium-xcuitest-driver` is not in", "--save-exact appium-xcuitest-driver@12",
   )
-  assert_true(findings[0].finding.contains("trot-cli runs Appium 3"))
-  assert_true(
-    findings[1].finding.contains("`appium-xcuitest-driver` is not in"),
-  )
+  named("`webdriverio` is not in", "--save-exact webdriverio")
+  named("holds no WebDriverAgent", "npm ci")
 }
 
 ///|

@@ -76,7 +76,8 @@ pub(all) struct FlowReplay {
 /// How the service's run of the flows went.
 #derive(Eq, Debug)
 pub(all) enum Run {
-  /// The product never answered: `log` says why, its log's tail.
+  /// The product, or the simulator it runs on, never got ready: `log` says
+  /// why, its log's tail.
   NotUp(log~ : String)
   /// Playwright ran: its JSON report, `None` when it wrote none, and the
   /// tail of what it printed.
@@ -84,9 +85,9 @@ pub(all) enum Run {
 }
 
 ///|
-/// The flows `request` runs, a replay or a trial: the web flows named, else
-/// every web flow of the ledger; or the refusal of a ledger that breaks a
-/// rule, a flow it has not, or one that is not a web flow. A trial is what an
+/// The flows `request` runs, a replay or a trial: those named, else every
+/// flow of the ledger with a script; or the refusal of a ledger that breaks a
+/// rule, a flow it has not, or one with no script. A trial is what an
 /// untried script is run for, so that rule does not refuse one. A run whose
 /// pictures go to lightbox is refused while `lightbox.flows.json`, which goes
 /// with them, is not the ledger's flows.
@@ -116,9 +117,7 @@ pub fn plan(
     return Ok(
       ledger.entries
       .iter()
-      .filter(entry => {
-        entry.flow.engine == Playwright && entry.flow.script is Some(_)
-      })
+      .filter(entry => entry.flow.script is Some(_))
       .to_array(),
     )
   }
@@ -126,15 +125,6 @@ pub fn plan(
   for name in flows {
     guard ledger.entry(name) is Some(entry) else {
       return Err(no_flow(dir, name))
-    }
-    if entry.flow.engine != Playwright {
-      return Err(
-        Answer::refuse(
-          NotWeb,
-          "`\{name}` is an `\{@help.Table::code(entry.flow.engine)}` flow, and only web flows are run",
-          "name only `playwright` flows in `--flow` (`\{binary} flow list`)",
-        ),
-      )
     }
     if entry.flow.script is None {
       return Err(
@@ -230,7 +220,7 @@ priv enum Ending {
 /// A test of the report: its script, its title (its describes' first), how
 /// it ended, the steps it pictured, and in a trial the places of the
 /// assertions it made and of those that failed it.
-priv struct Test {
+struct Test {
   file : String
   title : String
   ending : Ending
@@ -459,9 +449,14 @@ fn judged(
 }
 
 ///|
+/// What a run says: its tests and the errors it ran none for, or the log of why
+/// it has none.
+pub type Report = Result[(Array[Test], Array[String]), String]
+
+///|
 /// What a run says: its report's tests and errors, or the log of why it has
 /// none.
-fn Run::report(self : Run) -> Result[(Array[Test], Array[String]), String] {
+fn Run::report(self : Run) -> Report {
   match self {
     NotUp(log~) => Err(log)
     Ran(report~, output~) =>
@@ -477,10 +472,7 @@ fn Run::report(self : Run) -> Result[(Array[Test], Array[String]), String] {
 
 ///|
 /// The tests of `entry`'s script in `report`; none when it has no report.
-fn script_tests(
-  entry : @ledger.Entry,
-  report : Result[(Array[Test], Array[String]), String],
-) -> Array[Test] {
+fn script_tests(entry : @ledger.Entry, report : Report) -> Array[Test] {
   match report {
     Ok((all, _)) =>
       all.filter(t => script_path(t.file) == script_path(script_of(entry)))
@@ -496,7 +488,7 @@ fn script_tests(
 /// its last.
 fn flow_replay(
   entry : @ledger.Entry,
-  report : Result[(Array[Test], Array[String]), String],
+  report : Report,
   commit : String,
   handed? : Handed,
 ) -> (FlowReplay, @ledger.Replay) {
@@ -579,24 +571,33 @@ fn flow_replay(
 }
 
 ///|
-/// What the replay on `commit` answers, from how each flow's own run went
-/// (`runs`, in the order replayed), and the files it writes: each flow's
-/// replay record, and each `filed` defect it saw pass, `fixed` as of
-/// `today`. `handed` is what lightbox took of it, when it was handed
-/// anything.
+/// Each of `entries`, the flows of `run`, with what it says.
+pub fn reports(
+  entries : Array[@ledger.Entry],
+  run : Run,
+) -> Array[(@ledger.Entry, Report)] {
+  let report = run.report()
+  entries.map(entry => (entry, report))
+}
+
+///|
+/// What the replay on `commit` answers, from each flow's report, and the files
+/// it writes: each flow's replay record, and each
+/// `filed` defect it saw pass, `fixed` as of `today`. `handed` is what
+/// lightbox took of it, when it was handed anything.
 pub fn replayed(
   commit : String,
-  runs : Array[(@ledger.Entry, Run)],
+  reports : Array[(@ledger.Entry, Report)],
   today : String,
   handed? : Handed,
 ) -> (Answer, Array[Write]) {
   let replays = []
   let writes = []
-  for flow_run in runs {
-    let (entry, run) = flow_run
+  for item in reports {
+    let (entry, report) = item
     let (replay, written, _) = replay_writes(
       entry,
-      run.report(),
+      report,
       commit,
       today,
       handed?,
@@ -616,7 +617,8 @@ pub fn replayed(
 /// directory, only `scripts` run, its base URL the product at `port`, its
 /// JSON report written to `report`, its artifacts under `results`. A trial
 /// run gives `inverting`: which assertion of each test to invert, from 1, or
-/// 0 for none.
+/// 0 for none. An iOS run gives its `session`, which each test is handed as
+/// `driver`.
 pub fn playwright_config(
   dir : String,
   scripts : Array[String],
@@ -624,6 +626,7 @@ pub fn playwright_config(
   report~ : String,
   results~ : String,
   inverting~ : Int32?,
+  session~ : Session?,
 ) -> String {
   let text = (value : String) => Json::string(value).stringify()
   let scripts = Json::array(
@@ -633,13 +636,19 @@ pub fn playwright_config(
     Some(nth) => watched_expect(dir, nth)
     None => ""
   }
+  let (driver, one_device) = match session {
+    Some(session) =>
+      (driver_fixture(dir, session), "  workers: 1,\n  timeout: 120000,\n")
+    None => ("", "")
+  }
   watched +
+  driver +
   (
     #|// Written by trot-cli for one run.
     #|const escape = (s) => s.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
     #|export default {
   ) +
-  "\n  testDir: \{text(dir)},\n  testMatch: \{scripts.stringify()}.map((s) => new RegExp('(^|/)' + escape(s) + '$')),\n  outputDir: \{text(results)},\n  reporter: [['json', { outputFile: \{text(report)} }]],\n  retries: 0,\n  use: { baseURL: \{text("http://127.0.0.1:\{port}")} },\n};\n"
+  "\n  testDir: \{text(dir)},\n  testMatch: \{scripts.stringify()}.map((s) => new RegExp('(^|/)' + escape(s) + '$')),\n  outputDir: \{text(results)},\n  reporter: [['json', { outputFile: \{text(report)} }]],\n  retries: 0,\n\{one_device}  use: { baseURL: \{text("http://127.0.0.1:\{port}")} },\n};\n"
 }
 
 ///|
