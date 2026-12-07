@@ -40,23 +40,16 @@ pub struct Picture {
 }
 
 ///|
-/// The pictures `runs` took of the steps of their flows, one per step: the first
+/// The pictures the runs of `reports` took of the steps of their flows, one per step: the first
 /// when its script took several, none for a step it did not reach. Each is
 /// named by the step's screen and state, in its flow's directory. With them,
 /// the steps it has no picture of.
 pub fn pictures(
-  runs : Array[(Array[@ledger.Entry], Run)],
+  reports : Array[(@ledger.Entry, Report)],
 ) -> (Array[Picture], Array[FlowStep]) {
   let pictures = []
   let missing = []
-  let ran = runs
-    .iter()
-    .flat_map(ran => {
-      let report = ran.1.report()
-      ran.0.iter().map(entry => (entry, report))
-    })
-    .to_array()
-  for item in ran {
+  for item in reports {
     let (entry, report) = item
     let shots = script_tests(entry, report).iter().flat_map(t => t.shots.iter())
     let shots = shots.to_array()

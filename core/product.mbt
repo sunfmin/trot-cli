@@ -27,29 +27,17 @@ pub(all) enum Up {
 }
 
 ///|
-/// The npm packages a flow of `engine` needs, pinned in the product's
-/// package.json and installed in its node_modules.
-fn packages(engine : @ledger.Engine) -> Array[String] {
-  match engine {
-    Playwright => ["@playwright/test"]
-    Appium =>
-      ["@playwright/test", "appium", "appium-xcuitest-driver", "webdriverio"]
-  }
-}
-
-///|
-/// The npm packages the ledger's flows need, by their engines, each once,
-/// in the manual's order.
+/// The npm packages the ledger's flows need, pinned in the product's
+/// package.json and installed in its node_modules: Playwright runs every
+/// flow's script.
 pub fn needed(ledger : @ledger.Ledger) -> Array[String] {
-  let needed = []
-  for engine in @ledger.Engine::all() {
-    if ledger.entries.iter().any(entry => entry.flow.engine == engine) {
-      needed.push_iter(
-        packages(engine).iter().filter(name => !needed.contains(name)),
-      )
-    }
+  if ledger.entries.is_empty() {
+    []
+  } else if ledger.has_ios() {
+    ["@playwright/test", "appium", "appium-xcuitest-driver", "webdriverio"]
+  } else {
+    ["@playwright/test"]
   }
-  needed
 }
 
 ///|

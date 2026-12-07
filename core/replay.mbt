@@ -220,7 +220,7 @@ priv enum Ending {
 /// A test of the report: its script, its title (its describes' first), how
 /// it ended, the steps it pictured, and in a trial the places of the
 /// assertions it made and of those that failed it.
-priv struct Test {
+struct Test {
   file : String
   title : String
   ending : Ending
@@ -449,9 +449,14 @@ fn judged(
 }
 
 ///|
+/// What a run says: its tests and the errors it ran none for, or the log of why
+/// it has none.
+pub type Report = Result[(Array[Test], Array[String]), String]
+
+///|
 /// What a run says: its report's tests and errors, or the log of why it has
 /// none.
-fn Run::report(self : Run) -> Result[(Array[Test], Array[String]), String] {
+fn Run::report(self : Run) -> Report {
   match self {
     NotUp(log~) => Err(log)
     Ran(report~, output~) =>
@@ -467,10 +472,7 @@ fn Run::report(self : Run) -> Result[(Array[Test], Array[String]), String] {
 
 ///|
 /// The tests of `entry`'s script in `report`; none when it has no report.
-fn script_tests(
-  entry : @ledger.Entry,
-  report : Result[(Array[Test], Array[String]), String],
-) -> Array[Test] {
+fn script_tests(entry : @ledger.Entry, report : Report) -> Array[Test] {
   match report {
     Ok((all, _)) =>
       all.filter(t => script_path(t.file) == script_path(script_of(entry)))
@@ -486,7 +488,7 @@ fn script_tests(
 /// its last.
 fn flow_replay(
   entry : @ledger.Entry,
-  report : Result[(Array[Test], Array[String]), String],
+  report : Report,
   commit : String,
   handed? : Handed,
 ) -> (FlowReplay, @ledger.Replay) {
@@ -585,31 +587,39 @@ pub fn batches(entries : Array[@ledger.Entry]) -> Array[Array[@ledger.Entry]] {
 }
 
 ///|
-/// What the replay on `commit` answers, from its `runs`, the flows of each
-/// and how it went, and the files it writes: each flow's replay record, and each
+/// Each of `entries`, the flows of `run`, with what it says.
+pub fn reports(
+  entries : Array[@ledger.Entry],
+  run : Run,
+) -> Array[(@ledger.Entry, Report)] {
+  let report = run.report()
+  entries.map(entry => (entry, report))
+}
+
+///|
+/// What the replay on `commit` answers, from each flow's report, and the files
+/// it writes: each flow's replay record, and each
 /// `filed` defect it saw pass, `fixed` as of `today`. `handed` is what
 /// lightbox took of it, when it was handed anything.
 pub fn replayed(
   commit : String,
-  runs : Array[(Array[@ledger.Entry], Run)],
+  reports : Array[(@ledger.Entry, Report)],
   today : String,
   handed? : Handed,
 ) -> (Answer, Array[Write]) {
   let replays = []
   let writes = []
-  for ran in runs {
-    let report = ran.1.report()
-    for entry in ran.0 {
-      let (replay, written, _) = replay_writes(
-        entry,
-        report,
-        commit,
-        today,
-        handed?,
-      )
-      replays.push(replay)
-      writes.push_iter(written.iter())
-    }
+  for item in reports {
+    let (entry, report) = item
+    let (replay, written, _) = replay_writes(
+      entry,
+      report,
+      commit,
+      today,
+      handed?,
+    )
+    replays.push(replay)
+    writes.push_iter(written.iter())
   }
   (
     Replayed(commit~, replays=FixedArray::from_array(replays), lightbox=handed),

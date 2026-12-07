@@ -139,6 +139,7 @@ pub(all) struct Ledger {
   problems : FixedArray[Problem]
 }
 pub fn Ledger::entry(Self, String) -> Entry?
+pub fn Ledger::has_ios(Self) -> Bool
 pub fn Ledger::lightbox_flows(Self) -> @json.Json
 pub fn Ledger::ordered(Self) -> Array[Flow]
 

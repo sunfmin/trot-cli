@@ -396,6 +396,12 @@ pub(all) struct Ledger {
 }
 
 ///|
+/// Whether a flow of the ledger is an iOS one.
+pub fn Ledger::has_ios(self : Ledger) -> Bool {
+  self.entries.iter().any(entry => entry.flow.engine == Appium)
+}
+
+///|
 /// The flow named `name`, if the ledger has it.
 pub fn Ledger::entry(self : Ledger, name : String) -> Entry? {
   for entry in self.entries {

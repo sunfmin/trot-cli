@@ -68,7 +68,7 @@ pub async fn handle(request : @core.Request) -> @core.Answer {
         up(dir),
         text("\{dir}/package.json"),
         FixedArray::from_array(installed),
-        if ledger.entries.iter().any(entry => entry.flow.engine == Appium) {
+        if ledger.has_ios() {
           let leases = output("agent-xcode", ["simulator", "status"]) is Ok(_)
           Some((leases, wda(dir).0))
         } else {

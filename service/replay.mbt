@@ -341,15 +341,16 @@ async fn replay(
     Ok(commit) => commit
     Err(refused) => return refused
   }
-  let runs = []
+  let reports = []
   for batch in @core.batches(entries) {
     let cache = cache_dir("replays/\{commit.clamped_view(end=12)}")
-    runs.push((batch, run(dir, batch, up_timeout, cache)))
+    let run = run(dir, batch, up_timeout, cache)
+    reports.push_iter(@core.reports(batch, run).iter())
   }
   let mut handed = None
   let mut refused = None
   if lightbox {
-    let (pictures, missing) = @core.pictures(runs)
+    let (pictures, missing) = @core.pictures(reports)
     if pictures.is_empty() {
       handed = Some(@core.handed(pictures, missing, None))
     } else {
@@ -359,7 +360,7 @@ async fn replay(
       }
     }
   }
-  let answer = write(dir, @core.replayed(commit, runs, today(), handed?))
+  let answer = write(dir, @core.replayed(commit, reports, today(), handed?))
   refused.unwrap_or(answer)
 }
 
@@ -427,7 +428,7 @@ async fn review(
   }
   let cache = cache_dir("reviews/\{entry.flow.name}")
   let run = run(dir, [entry], up_timeout, cache)
-  let (pictures, _) = @core.pictures([([entry], run)])
+  let (pictures, _) = @core.pictures(@core.reports([entry], run))
   if pictures.is_empty() {
     return @core.nothing_pictured(entry, run)
   }

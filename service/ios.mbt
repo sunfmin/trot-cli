@@ -3,19 +3,20 @@
 extern "c" fn own_pid() -> Int32 = "trot_pid"
 
 ///|
-/// What Appium at `port` of 127.0.0.1 answers: a POST of `body`, or a GET
-/// without one, its `value`; or why not, `seconds` at most.
+/// What Appium at `port` of 127.0.0.1 answers: a POST of `body`, or without one
+/// `verb`, its `value`; or why not, `seconds` at most.
 async fn appium(
   port : Int32,
   path : String,
   body? : Json,
+  verb~ : @http.RequestMethod = Get,
   seconds~ : Int32 = 30,
 ) -> Result[Json, String] {
   let url = "http://127.0.0.1:\{port}\{path}"
   let answered = @async.with_timeout_opt(seconds * 1000, () => {
     let (_, answer) = match body {
       Some(body) => @http.post_json(url, body)
-      None => @http.get(url)
+      None => @http.request_text(verb, url, "")
     }
     answer.json()
   }) catch {
@@ -183,17 +184,8 @@ async fn give_back(held : @core.Session) -> Unit {
     stop(held.product)
   }
   if held.id != "" {
-    ignore(
-      @async.with_timeout_opt(10000, () => {
-        @http.request_text(
-          Delete,
-          "http://127.0.0.1:\{held.appium_port}/session/\{held.id}",
-          "",
-        )
-      }) catch {
-        _ => None
-      },
-    )
+    let path = "/session/\{held.id}"
+    ignore(appium(held.appium_port, path, verb=Delete, seconds=10))
   }
   if held.udid != "" && leased(held) {
     if output("agent-xcode", ["simulator", "release", held.udid]) is Err(why) {
@@ -254,19 +246,22 @@ async fn written(file : String) -> @core.Session? {
 }
 
 ///|
+/// Gives back the session written at `file`, if any, and answers it.
+async fn end_session(file : String) -> @core.Session? {
+  let session = written(file)
+  if session is Some(session) {
+    @async.protect_from_cancel(() => give_back(session))
+    @fs.remove(file, allow_missing=true)
+  }
+  session
+}
+
+///|
 /// Answers `ios`.
 async fn ios(dir : String, verb : @core.IosVerb) -> @core.Answer {
   match verb {
     Start(up_timeout~) => start_session(dir, up_timeout.get())
-    Stop => {
-      let file = session_file(dir)
-      let session = written(file)
-      if session is Some(session) {
-        @async.protect_from_cancel(() => give_back(session))
-        @fs.remove(file, allow_missing=true)
-      }
-      Session(session~)
-    }
+    Stop => Session(session=end_session(session_file(dir)))
     Look(quality~) => look(dir, quality)
     BuildWda => build_wda(dir)
   }
@@ -277,13 +272,10 @@ async fn ios(dir : String, verb : @core.IosVerb) -> @core.Answer {
 /// of one that ended, everything given back when it does not start.
 async fn start_session(dir : String, up_timeout : Int32) -> @core.Answer {
   let file = session_file(dir)
-  if written(file) is Some(session) {
-    if front(session) is Some(_) {
-      return Session(session=Some(session))
-    }
-    @async.protect_from_cancel(() => give_back(session))
-    @fs.remove(file, allow_missing=true)
+  if written(file) is Some(session) && front(session) is Some(_) {
+    return Session(session=Some(session))
   }
+  ignore(end_session(file))
   let held = Ref(nothing_held(cache_dir("sessions/run")))
   let mut started = false
   defer (if !started { @async.protect_from_cancel(() => give_back(held.val)) })
