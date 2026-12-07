@@ -14,7 +14,7 @@ async fn counter(up : String) -> (String, Map[String, String]) {
   ignore(
     sh(
       "\{data}/counter",
-      "tar cf - --exclude node_modules . | (cd '\{dir}' && tar xf -)",
+      "tar cf - --exclude node_modules --exclude .install.lock . | (cd '\{dir}' && tar xf -)",
     ),
   )
   @fs.write_text("\{dir}/qa/up.sh", up)
@@ -166,6 +166,42 @@ async test "ios session: started once then looked at and stopped and given back"
   assert_eq(screen.app, "dev.trot-cli.counter")
   assert_true(pictured)
   assert_true(screen.elements.iter().any(e => e.find == Some("~add")))
+}
+
+///|
+/// The stub of WebdriverIO has no waits: this is the one testdata/counter
+/// pins, attached as `ios session start` answers and a script's `driver` is.
+async test "ios session: a wait on the attached driver looks until its condition holds" {
+  let data = "\{module_root()}/testdata"
+  ignore(sh(data, "./install counter"))
+  let session : @core.Session = {
+    id: "stub",
+    udid: "STUB",
+    holder: 1,
+    appium: 1,
+    appium_port: 1,
+    product: 1,
+    product_port: 1,
+    cache: "",
+  }
+  let answer = ToJson::to_json(@core.Answer::Session(session=Some(session)))
+  guard answer is { "attach": attach, .. } else { fail(answer.stringify()) }
+  let script =
+    #|import { attach } from 'webdriverio';
+    #|const driver = await attach(JSON.parse(process.argv[1]));
+    #|let looks = 0;
+    #|await driver.waitUntil(async () => ++looks === 3);
+    #|console.log(looks, driver.options.waitforInterval, driver.options.waitforTimeout);
+  let ran = @process.run(
+    "node",
+    ["--input-type=module", "-e", script, attach.stringify()],
+    cwd="\{data}/counter",
+    stdin=Empty,
+    stdout=Collect,
+    stderr=Collect,
+    accepted_exit_code=_ => true,
+  )
+  assert_eq(ran.stdout_text(), "3 100 5000\n", msg=ran.stderr_text())
 }
 
 ///|

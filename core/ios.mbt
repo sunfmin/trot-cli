@@ -79,7 +79,9 @@ pub(all) struct Session {
 
 ///|
 /// What WebdriverIO's `attach` takes to drive the session: the same for a
-/// replayed script and for the agent exploring.
+/// replayed script and for the agent exploring. `attach` gives a wait no
+/// defaults, and one without an interval gives up at its first look: these are
+/// WebdriverIO's own for a session it makes.
 pub fn Session::attach(self : Session) -> Json {
   {
     "sessionId": Json::string(self.id),
@@ -87,6 +89,8 @@ pub fn Session::attach(self : Session) -> Json {
     "port": ToJson::to_json(self.appium_port),
     "path": "/",
     "logLevel": "error",
+    "waitforInterval": 100,
+    "waitforTimeout": 5000,
     "capabilities": {
       "platformName": "iOS",
       "appium:automationName": "XCUITest",

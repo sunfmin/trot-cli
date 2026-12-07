@@ -31,7 +31,7 @@ async fn sh(dir : String, command : String) -> String {
 /// Playwright installed.
 async fn shop_source() -> String {
   let data = "\{module_root()}/testdata"
-  ignore(sh(data, "playwright/install"))
+  ignore(sh(data, "./install shop"))
   "\{data}/shop"
 }
 
