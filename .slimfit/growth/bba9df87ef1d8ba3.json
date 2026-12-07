@@ -1,0 +1,10 @@
+{
+  "tree": "0a6408bef830cd446ab8650427032faa40bc1edb+d1fba762150c532c",
+  "lines": 847,
+  "serves": "trot-cli#6",
+  "considered": "the web replay's run, report, trial and pictures, which an iOS flow reuses whole by being a Playwright Test; not_web and the web-only conditions of check, deleted; an XML parser and an image library, not needed with WebDriverAgent's JSON tree and macOS's AppKit",
+  "reviewer": "codex:01a24ff7-7355-78e0-9cec-0bfda72684e9:default",
+  "author": "claude-code:f3addc85-8996-5812-b8e1-75d33a687266:opus",
+  "cut": "In `service/ios.mbt`, reuse `appium` for session DELETE with the existing 10-second timeout and share the session cleanup used by stop and stale-session replacement. In `service/replay.mbt`, decode each batch report once and pass ordered flow/report pairs to `core/replay.mbt` and `core/lightbox.mbt` so both can keep their original single-flow loop. In `core/product.mbt`, add Playwright once whenever the ledger has flows and append the three iOS packages when it has an Appium flow, removing the duplicate Playwright entry and the deduplication loop. Reviewed from the supplied diff because workspace tools were unavailable.",
+  "answer": "All three made: DELETE goes through appium with its 10 s bound and end_session serves stop and a stale session; each run's report is read once and paired with its flows, so replayed and pictures keep one loop; needed names Playwright once and adds the iOS packages when a flow is iOS."
+}
