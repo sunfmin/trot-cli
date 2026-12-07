@@ -1,4 +1,26 @@
 ///|
+/// The request of a verb of `command` on `flow`, or on every flow: `fields`
+/// are the verb's own.
+fn verb_json(
+  command : String,
+  verb : String,
+  flow : String?,
+  dir : String,
+  fields : Map[String, Json],
+) -> Json {
+  let object : Map[String, Json] = {
+    "command": ToJson::to_json(command),
+    "verb": ToJson::to_json(verb),
+    "flow": optional_json(flow),
+  }
+  for key, value in fields {
+    object[key] = value
+  }
+  object["dir"] = ToJson::to_json(dir)
+  Json::object(object)
+}
+
+///|
 /// `{"command": "flow", "verb": "show", "flow": "…", "dir": "…"}`: the
 /// command's name in snake case under `command`, its verb under `verb`, its
 /// fields beside them.
@@ -16,60 +38,36 @@ pub impl ToJson for Request with fn to_json(self) {
         "dir": ToJson::to_json(dir),
       }
     Finding(verb=List(flow~, kind~, open~), dir~) =>
-      {
-        "command": "finding",
-        "verb": "list",
-        "flow": optional_json(flow),
+      verb_json("finding", "list", flow, dir, {
         "kind": optional_json(kind),
         "open": ToJson::to_json(open),
-        "dir": ToJson::to_json(dir),
-      }
+      })
     Finding(verb=Add(flow~, id~, kind~, edit~), dir~) =>
-      {
-        "command": "finding",
-        "verb": "add",
-        "flow": ToJson::to_json(flow),
+      verb_json("finding", "add", Some(flow), dir, {
         "id": ToJson::to_json(id),
         "kind": ToJson::to_json(kind),
         "edit": ToJson::to_json(edit),
-        "dir": ToJson::to_json(dir),
-      }
+      })
     Finding(verb=Update(flow~, id~, edit~), dir~) =>
-      {
-        "command": "finding",
-        "verb": "update",
-        "flow": ToJson::to_json(flow),
+      verb_json("finding", "update", Some(flow), dir, {
         "id": ToJson::to_json(id),
         "edit": ToJson::to_json(edit),
-        "dir": ToJson::to_json(dir),
-      }
+      })
     Finding(verb=Withdraw(flow~, id~, why~), dir~) =>
-      {
-        "command": "finding",
-        "verb": "withdraw",
-        "flow": ToJson::to_json(flow),
+      verb_json("finding", "withdraw", Some(flow), dir, {
         "id": ToJson::to_json(id),
         "why": ToJson::to_json(why),
-        "dir": ToJson::to_json(dir),
-      }
+      })
     Explore(verb=Begin(flow~, edit~), dir~) =>
-      {
-        "command": "explore",
-        "verb": "begin",
-        "flow": ToJson::to_json(flow),
+      verb_json("explore", "begin", Some(flow), dir, {
         "edit": ToJson::to_json(edit),
-        "dir": ToJson::to_json(dir),
-      }
+      })
     Explore(verb=Done(flow~, cutoff~, up_timeout~), dir~) =>
-      {
-        "command": "explore",
-        "verb": "done",
-        "flow": ToJson::to_json(flow),
+      verb_json("explore", "done", Some(flow), dir, {
         "cutoff": optional_json(cutoff.map(c => @help.Table::code(c.0))),
         "basis": optional_json(cutoff.map(c => c.1)),
         "up_timeout": ToJson::to_json(up_timeout.get()),
-        "dir": ToJson::to_json(dir),
-      }
+      })
     Replay(flows~, up_timeout~, dir~) =>
       {
         "command": "replay",

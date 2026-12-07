@@ -310,14 +310,15 @@ async fn trial(
     let cache = cache_dir("trials/\{entry.flow.name}-\{nth}")
     run(dir, [script], up_timeout, cache, inverting=nth)
   }
-  let runs = [once(0)]
-  for nth in 1..<=@core.inversions(entry, runs[0]) {
-    runs.push(once(nth))
+  let plain = @core.PlainRun::new(entry, once(0))
+  let inverted = []
+  for nth in 1..<=plain.inversions() {
+    inverted.push(once(nth))
   }
   let text = scripts
     .iter()
     .find_first(file => file.path == script)
     .bind(file => file.text)
     .unwrap_or("")
-  write(dir, @core.tried(entry, text, runs, decision))
+  write(dir, @core.tried(entry, text, plain, inverted, decision))
 }

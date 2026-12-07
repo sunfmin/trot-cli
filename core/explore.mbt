@@ -378,18 +378,32 @@ fn not_run(log : String) -> Fault {
 }
 
 ///|
-/// How many runs the trial of `entry` takes after its plain one, `plain`:
-/// the n-th inverts the n-th assertion of each test. None when the plain run
-/// already fails the trial.
-pub fn inversions(entry : @ledger.Entry, plain : Run) -> Int32 {
-  let report = plain.report()
+/// A trial's plain run, judged: the flow's replay, its script's tests, and
+/// what keeps it from passing.
+pub struct PlainRun {
+  priv trial : FlowReplay
+  priv tests : Array[Test]
+  priv faults : Array[Fault]
+}
+
+///|
+/// The plain run of `entry`'s trial, `run`, judged.
+pub fn PlainRun::new(entry : @ledger.Entry, run : Run) -> PlainRun {
+  let report = run.report()
   let (trial, _) = flow_replay(entry, report, "")
   let tests = script_tests(entry, report)
-  if trial_faults(entry, trial, tests).length() > 0 {
+  { trial, tests, faults: trial_faults(entry, trial, tests), }
+}
+
+///|
+/// How many runs the trial takes after its plain one: the n-th inverts the
+/// n-th assertion of each test. None when the plain run already fails it.
+pub fn PlainRun::inversions(self : PlainRun) -> Int32 {
+  if self.faults.length() > 0 {
     return 0
   }
   let mut most = 0
-  for t in tests {
+  for t in self.tests {
     if t.expects.length() > most {
       most = t.expects.length()
     }
@@ -399,38 +413,36 @@ pub fn inversions(entry : @ledger.Entry, plain : Run) -> Int32 {
 
 ///|
 /// What `explore done` answers of `entry`, its script's text `script`, from
-/// its trial's `runs`, the plain one first, and the files it writes: the
-/// trial, and `decision` when there is one. A trial that did not pass is
+/// its trial's `plain` run and its `inverted` ones, and the files it writes:
+/// the trial, and `decision` when there is one. A trial that did not pass is
 /// refused with every fault, and writes nothing.
 pub fn tried(
   entry : @ledger.Entry,
   script : String,
-  runs : Array[Run],
+  plain : PlainRun,
+  inverted : Array[Run],
   decision : @ledger.Decision?,
 ) -> (Answer, Array[Write]) {
   let flow = entry.flow.name
-  let reports = runs.map(run => run.report())
-  let (trial, _) = flow_replay(entry, reports[0], "")
-  let tests = script_tests(entry, reports[0])
-  let faults = trial_faults(entry, trial, tests)
-  if faults.is_empty() {
-    let all = []
-    for report in reports {
-      if report is Err(log) {
-        faults.push(not_run(log))
-      }
-      all.push_iter(script_tests(entry, report).iter())
+  let { trial, tests, faults, } = plain
+  let faults = faults.copy()
+  let all = tests.copy()
+  for run in inverted {
+    let report = run.report()
+    if report is Err(log) {
+      faults.push(not_run(log))
     }
-    if faults.is_empty() {
-      for t in tests {
-        for at in t.expects {
-          if !all.iter().any(o => o.title == t.title && o.red.contains(at)) {
-            faults.push({
-              code: NeverRed,
-              message: "the assertion at `\{at}`, in `\{t.title}`, was never seen red: with its expectation inverted, the test did not fail at it",
-              fix: "let it fail the test (await it, call its matcher, catch nothing around it), or take it out, then run `\{binary} explore done --flow \{flow}` again",
-            })
-          }
+    all.push_iter(script_tests(entry, report).iter())
+  }
+  if faults.is_empty() {
+    for t in tests {
+      for at in t.expects {
+        if !all.iter().any(o => o.title == t.title && o.red.contains(at)) {
+          faults.push({
+            code: NeverRed,
+            message: "the assertion at `\{at}`, in `\{t.title}`, was never seen red: with its expectation inverted, the test did not fail at it",
+            fix: "let it fail the test (await it, call its matcher, catch nothing around it), or take it out, then run `\{binary} explore done --flow \{flow}` again",
+          })
         }
       }
     }

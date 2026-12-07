@@ -483,6 +483,21 @@ fn[T] read_file(
 }
 
 ///|
+/// `read_file` of a file a flow may lack, that names nothing.
+fn[T] read_optional(
+  tree : Tree,
+  file : String,
+  problems : Array[Problem],
+  read : (Json, Array[String]) -> T,
+) -> T? {
+  if tree.has(file) {
+    read_file(tree, file, problems, read, _ => None)
+  } else {
+    None
+  }
+}
+
+///|
 /// Reads the ledger: each flow, its findings and decisions, checked against
 /// their schema and the rules a single file keeps. What does not read is a
 /// problem, and is left out of `entries`.
@@ -550,18 +565,18 @@ pub fn read(tree : Tree) -> Ledger {
         decisions.push(decision)
       }
     }
-    let record = flow_path(dir, replay_file)
-    let replay = if tree.has(record) {
-      read_file(tree, record, problems, replay_from, _ => None)
-    } else {
-      None
-    }
-    let tried = flow_path(dir, trial_file)
-    let trial = if tree.has(tried) {
-      read_file(tree, tried, problems, trial_from, _ => None)
-    } else {
-      None
-    }
+    let replay = read_optional(
+      tree,
+      flow_path(dir, replay_file),
+      problems,
+      replay_from,
+    )
+    let trial = read_optional(
+      tree,
+      flow_path(dir, trial_file),
+      problems,
+      trial_from,
+    )
     entries.push({
       flow,
       findings: FixedArray::from_array(findings),

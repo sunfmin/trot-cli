@@ -21,8 +21,6 @@ pub fn dirty(String) -> Array[String]
 
 pub fn doctor(String, @ledger.Ledger, Up, String?, FixedArray[@ledger.File]) -> Answer
 
-pub fn inversions(@ledger.Entry, Run) -> Int32
-
 pub let ledger_exit : Int32
 
 pub fn needed(@ledger.Ledger) -> Array[String]
@@ -43,7 +41,7 @@ pub fn replayed(String, Array[@ledger.Entry], Run) -> (Answer, Array[(String, @l
 
 pub fn tail(String, Int32) -> String
 
-pub fn tried(@ledger.Entry, String, Array[Run], @ledger.Decision?) -> (Answer, Array[(String, @json.Json)])
+pub fn tried(@ledger.Entry, String, PlainRun, Array[Run], @ledger.Decision?) -> (Answer, Array[(String, @json.Json)])
 
 pub let up_script : String
 
@@ -179,6 +177,12 @@ pub(all) enum FlowVerb {
   List
   Show(flow~ : String)
 }
+
+pub struct PlainRun {
+  // private fields
+}
+pub fn PlainRun::inversions(Self) -> Int32
+pub fn PlainRun::new(@ledger.Entry, Run) -> Self
 
 #derive(Eq, @debug.Debug)
 pub(all) enum Refusal {

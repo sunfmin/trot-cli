@@ -130,8 +130,9 @@ test "a trial cut off, or whose product did not run, is refused with why" {
       (cut, "locator.click: Timeout"),
       (@core.Run::NotUp(log="EADDRINUSE"), "EADDRINUSE"),
     ] {
-    assert_eq(@core.inversions(entry, run.0), 0)
-    let (answer, writes) = @core.tried(entry, "", [run.0], None)
+    let plain = @core.PlainRun::new(entry, run.0)
+    assert_eq(plain.inversions(), 0)
+    let (answer, writes) = @core.tried(entry, "", plain, [], None)
     assert_eq((codes(answer), writes), (["trial_failed"], []))
     guard answer is Refused(faults=[fault], ..) else { fail("not one fault") }
     assert_true(fault.message.contains(run.1), msg=fault.message)
