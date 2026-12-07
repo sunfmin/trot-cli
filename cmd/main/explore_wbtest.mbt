@@ -239,7 +239,14 @@ async test "explore begin: a repository's first flow, and every field it lacks" 
     exe,
   )
   let again = done(dir, begin, exe)
+  let (zeroth, _) = on(dir, [..begin, "--order", "0"], exe)
+  let first = done(dir, [..begin, "--order", "1"], exe)
   @fs.remove(dir, recursive=true)
+  assert_eq(zeroth, 2)
+  guard (@json.from_json(first) : @core.Answer) is Flow(entry=placed) else {
+    fail(first.stringify())
+  }
+  assert_eq(placed.flow.order, Some(1))
   assert_eq(code, 2)
   for field in ["title", "description", "script", "steps"] {
     assert_true(

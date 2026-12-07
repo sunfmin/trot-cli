@@ -65,6 +65,7 @@ test "a request is its command under `command`, its verb under `verb`" {
           steps: Some([
             { name: "n", description: "d", screen: "cart", state: "empty", },
           ]),
+          order: Some(3),
         }),
         dir=".",
       ),

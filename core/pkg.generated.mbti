@@ -31,6 +31,8 @@ pub fn fix_done(@ledger.Entry, @ledger.Finding, String, Run, String) -> (Answer,
 
 pub fn fixing(Request, @ledger.Tree, @ledger.Ledger, FixedArray[@ledger.File]) -> Result[(@ledger.Entry, @ledger.Finding), Answer]
 
+pub fn flow_order(String) -> Result[Int32, String]
+
 pub fn handed(Array[Picture], Array[FlowStep], @json.Json?) -> Handed
 
 pub fn import_flows(String, @ledger.Ledger, String, String?, @ledger.Engine) -> (Answer, Array[(String, @json.Json)])
@@ -224,6 +226,7 @@ pub(all) struct FlowEdit {
   engine : @ledger.Engine?
   script : String?
   steps : FixedArray[@ledger.Step]?
+  order : Int32?
 }
 pub impl @json.FromJson for FlowEdit
 pub impl @json.ToJson for FlowEdit
