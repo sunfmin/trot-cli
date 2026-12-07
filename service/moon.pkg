@@ -3,5 +3,14 @@
 import {
   "trot-cli/core",
   "trot-cli/ledger",
+  "moonbitlang/core/async",
   "moonbitlang/core/async/fs",
+  "moonbitlang/core/async/process",
+  "moonbitlang/core/async/socket",
+  "moonbitlang/core/encoding/utf8",
+  "moonbitlang/core/env",
 }
+
+options(
+  "native-stub": [ "group.c" ],
+)

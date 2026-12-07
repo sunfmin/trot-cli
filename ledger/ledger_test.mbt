@@ -134,3 +134,37 @@ test "flows and findings are in their names' order" {
     "b", "cart-total",
   ])
 }
+
+///|
+test "a flow's replay record is read, and schema-checked" {
+  let record =
+    #|{"kind": "trot-cli.replay", "version": 1, "commit": "c1", "verdict": "red", "findings": [{"id": "a", "result": "failed", "commit": "c1"}]}
+  let with_record = (text : String) => {
+    let base = tree(flow, [])
+    let files = Array::from_fixed_array(base.files)
+    files.push({ path: "qa/flows/checkout/replay.json", text: Some(text), })
+    @ledger.Tree::{ exists: true, files: FixedArray::from_array(files), }
+  }
+  let read = @ledger.read(with_record(record))
+  assert_eq(read.problems.length(), 0)
+  assert_eq(
+    read.entries[0].replay,
+    Some({
+      commit: "c1",
+      verdict: Red,
+      findings: [{ id: "a", outcome: Failed, commit: "c1", }],
+    }),
+  )
+  assert_eq(
+    problems(with_record(record.replace(old="\"red\"", new="\"pink\""))),
+    [
+      (
+        "schema", "`qa/flows/checkout/replay.json`: `verdict` `pink` is none of `green`, `red`, `cutoff`, `setup-failed`",
+      ),
+    ],
+  )
+  assert_true(@ledger.is_replay_record("qa/flows/checkout/replay.json"))
+  assert_false(
+    @ledger.is_replay_record("qa/flows/checkout/findings/replay.json"),
+  )
+}

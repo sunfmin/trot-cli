@@ -1,0 +1,1 @@
+{"kind": "trot-cli.finding", "version": 1, "id": "title-shown", "type": "baseline", "should_hold": "The shop names itself in its heading", "seen": "The heading reads Shop", "repro": ["open the shop"], "history": [{"status": "open", "at": "2026-12-07", "issue": null, "reason": null}]}

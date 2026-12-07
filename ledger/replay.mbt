@@ -1,0 +1,173 @@
+///|
+/// The file of a flow's directory that records its last replay.
+pub let replay_file : String = "replay.json"
+
+///|
+/// How a replay ended.
+#derive(Eq, Debug)
+pub(all) enum Verdict {
+  Green
+  Red
+  Cutoff
+  SetupFailed
+}
+
+///|
+/// Every verdict, in the order the manual lists them.
+pub fn Verdict::all() -> Array[Verdict] {
+  [Green, Red, Cutoff, SetupFailed]
+}
+
+///|
+pub impl @help.Table for Verdict with fn code(self) {
+  match self {
+    Green => "green"
+    Red => "red"
+    Cutoff => "cutoff"
+    SetupFailed => "setup-failed"
+  }
+}
+
+///|
+pub impl @help.Table for Verdict with fn help(self) {
+  match self {
+    Green => "Every assertion held."
+    Red =>
+      "An assertion did not hold: each finding it names answers what it expected and what it got."
+    Cutoff =>
+      "An action failed before the assertions after it (a click, a navigation, the script not loading): the flow no longer walks, and what failed is answered."
+    SetupFailed =>
+      "The product did not come up (or Playwright could not run), so nothing was asserted: the tail of its log is answered."
+  }
+}
+
+///|
+/// What a replay saw of a finding: its assertion held, or did not.
+#derive(Eq, Debug)
+pub(all) enum Outcome {
+  Passed
+  Failed
+}
+
+///|
+/// Every outcome, in the order the manual lists them.
+pub fn Outcome::all() -> Array[Outcome] {
+  [Passed, Failed]
+}
+
+///|
+pub impl @help.Table for Outcome with fn code(self) {
+  match self {
+    Passed => "passed"
+    Failed => "failed"
+  }
+}
+
+///|
+pub impl @help.Table for Outcome with fn help(self) {
+  match self {
+    Passed => "Its assertion held: the defect is gone, the baseline holds."
+    Failed =>
+      "Its assertion did not hold: the defect is there, the baseline broke."
+  }
+}
+
+///|
+/// A finding's last result: what the last replay that asserted it saw, on
+/// which commit.
+#derive(Eq, Debug)
+pub(all) struct Seen {
+  id : String
+  outcome : Outcome
+  commit : String
+}
+
+///|
+/// A flow's last replay, `qa/flows/<flow>/replay.json`: its verdict, the
+/// commit it ran on, and each finding's last result. A finding the replay
+/// did not assert keeps the result an earlier one saw.
+#derive(Eq, Debug)
+pub(all) struct Replay {
+  commit : String
+  verdict : Verdict
+  findings : FixedArray[Seen]
+}
+
+///|
+/// The result `replay` holds for the finding `id`.
+pub fn Replay::seen(self : Replay, id : String) -> Seen? {
+  self.findings.iter().find_first(seen => seen.id == id)
+}
+
+///|
+fn seen_from(json : Json, faults : Array[String]) -> Seen {
+  guard Fields::new(json, "a finding of `findings`", faults) is Some(fields) else {
+    return { id: "", outcome: Passed, commit: "", }
+  }
+  let seen = {
+    id: fields.name("id"),
+    outcome: fields.code("result", Outcome::all(), Passed),
+    commit: fields.text("commit"),
+  }
+  fields.finish()
+  seen
+}
+
+///|
+/// A flow's last replay from its JSON; what is wrong with it, in `faults`.
+fn replay_from(json : Json, faults : Array[String]) -> Replay {
+  guard Fields::new(json, "the file", faults) is Some(fields) else {
+    return { commit: "", verdict: Green, findings: [], }
+  }
+  fields.header("replay")
+  let replay = {
+    commit: fields.text("commit"),
+    verdict: fields.code("verdict", Verdict::all(), Green),
+    findings: FixedArray::from_array(
+      fields.array("findings").map(seen => seen_from(seen, faults)),
+    ),
+  }
+  fields.finish()
+  replay
+}
+
+///|
+pub impl ToJson for Verdict with fn to_json(self) {
+  Json::string(@help.Table::code(self))
+}
+
+///|
+pub impl ToJson for Outcome with fn to_json(self) {
+  Json::string(@help.Table::code(self))
+}
+
+///|
+pub impl ToJson for Seen with fn to_json(self) {
+  {
+    "id": Json::string(self.id),
+    "result": ToJson::to_json(self.outcome),
+    "commit": Json::string(self.commit),
+  }
+}
+
+///|
+/// A flow's last replay as its file holds it.
+pub impl ToJson for Replay with fn to_json(self) {
+  let object = header("replay")
+  object["commit"] = Json::string(self.commit)
+  object["verdict"] = ToJson::to_json(self.verdict)
+  object["findings"] = ToJson::to_json(self.findings)
+  Json::object(object)
+}
+
+///|
+pub impl @json.FromJson for Replay with fn from_json(json, path) {
+  strictly(json, path, replay_from)
+}
+
+///|
+/// Whether `path`, from the repository's root, is a flow's replay record:
+/// the one file a replay writes, so not a change that makes a tree dirty.
+pub fn is_replay_record(path : String) -> Bool {
+  flow_parts(path) is Some([_, file]) && file == replay_file
+}

@@ -1,0 +1,280 @@
+///|
+/// Starts `qa/up.sh <port>` in `dir`, in a process group of its own, its
+/// output to `log`: the group's id, or a negative errno.
+#borrow(dir, port, log)
+extern "c" fn spawn_group(dir : Bytes, port : Bytes, log : Bytes) -> Int32 = "trot_spawn_group"
+
+///|
+/// Sends `signal` to every process of the group; 0 checks it has one.
+/// Answers 0, or the errno.
+extern "c" fn kill_group(group : Int32, signal : Int32) -> Int32 = "trot_kill_group"
+
+///|
+/// Reaps the group's leader if it has ended: 1 when it has, 0 while it runs.
+extern "c" fn reap(pid : Int32) -> Int32 = "trot_reap"
+
+///|
+let sigterm : Int32 = 15
+
+///|
+let sigkill : Int32 = 9
+
+///|
+/// `text` as C reads a string: UTF-8, NUL-terminated.
+fn c_string(text : String) -> Bytes {
+  let bytes = @utf8.encode(text)
+  Bytes::makei(bytes.length() + 1, i => {
+    if i < bytes.length() {
+      bytes[i]
+    } else {
+      0
+    }
+  })
+}
+
+///|
+/// Stops the group: SIGTERM, then SIGKILL to what is left after a grace of
+/// five seconds, until no process of it is left (two seconds more at most).
+async fn stop(group : Int32) -> Unit {
+  for signal in [sigterm, sigkill] {
+    ignore(kill_group(group, signal))
+    for _ in 0..<50 {
+      ignore(reap(group))
+      if kill_group(group, 0) != 0 {
+        return
+      }
+      @async.sleep(100)
+    }
+  }
+}
+
+///|
+/// A port of 127.0.0.1 nothing listens on: the system's pick.
+async fn free_port() -> Int32 {
+  let server = @socket.TcpServer(@socket.Addr::parse("127.0.0.1:0"))
+  let port = server.local_addr().port.to_int()
+  server.close()
+  port
+}
+
+///|
+/// Whether the product at `port` answers HTTP: a request to `/` gets any
+/// answer within a second.
+async fn answers(port : Int32) -> Bool {
+  try (
+    @async.with_timeout_opt(1000, () => {
+      let tcp = @socket.Tcp::connect(@socket.Addr::parse("127.0.0.1:\{port}"))
+      defer tcp.close()
+      tcp.write(b"GET / HTTP/1.0\r\nHost: 127.0.0.1\r\n\r\n")
+      tcp.read() is Some(_)
+    })
+    is Some(true)
+  ) catch {
+    _ => false
+  }
+}
+
+///|
+/// How waiting for the product ended.
+priv enum Waited {
+  Up
+  Exited
+  TimedOut
+}
+
+///|
+/// Waits until the product of `group` answers at `port`, its leader ends,
+/// or `seconds` pass.
+async fn wait_up(group : Int32, port : Int32, seconds : Int32) -> Waited {
+  let deadline = @async.now() + seconds.to_int64() * 1000
+  while @async.now() < deadline {
+    if reap(group) == 1 {
+      return Exited
+    }
+    if answers(port) {
+      return Up
+    }
+    @async.sleep(200)
+  }
+  TimedOut
+}
+
+///|
+/// The text of `path`, or empty.
+async fn log_text(path : String) -> String {
+  text(path).unwrap_or("")
+}
+
+///|
+/// How many lines of a log a replay answers.
+let log_lines : Int32 = 30
+
+///|
+/// Runs `scripts` of the product at `dir` with its own Playwright against
+/// the product `qa/up.sh` starts, waiting `up_timeout` seconds at most for
+/// it, and stops the product's process group after, whatever happens; its
+/// logs, config and report go under `cache`.
+async fn run(
+  dir : String,
+  scripts : Array[String],
+  up_timeout : Int32,
+  cache : String,
+) -> @core.Run {
+  match up(dir) {
+    Ready => ()
+    Missing =>
+      return NotUp(
+        log="`\{@core.up_script}` is missing: `trot-cli doctor` says what to write",
+      )
+    NotExecutable => return NotUp(log="`\{@core.up_script}` is not executable")
+  }
+  let playwright = "\{dir}/node_modules/.bin/playwright"
+  if !(@fs.exists(playwright) catch { _ => false }) {
+    return Ran(
+      report=None,
+      output="`node_modules/.bin/playwright` is not in the product: `trot-cli doctor` says what to install",
+    )
+  }
+  let port = free_port()
+  let up_log = "\{cache}/up.log"
+  let group = spawn_group(
+    c_string(dir),
+    c_string(port.to_string()),
+    c_string(up_log),
+  )
+  if group < 0 {
+    return NotUp(log="`\{@core.up_script}` could not start: errno \{-group}")
+  }
+  let mut waited = TimedOut
+  let mut ran : @core.Run? = None
+  @async.with_task_group(tasks => {
+    tasks.add_defer(() => @async.protect_from_cancel(() => stop(group)))
+    waited = wait_up(group, port, up_timeout)
+    guard waited is Up else { return }
+    let report = "\{cache}/report.json"
+    let config = "\{cache}/playwright.config.mjs"
+    @fs.write_text(
+      config,
+      @core.playwright_config(
+        @fs.realpath(dir),
+        scripts,
+        port,
+        report~,
+        results="\{cache}/results",
+      ),
+    )
+    let output = "\{cache}/playwright.log"
+    ignore(
+      @process.run(
+        playwright,
+        ["test", "--config", config],
+        cwd=dir,
+        stdin=Empty,
+        stdout=ToFile(output),
+        stderr=DuplicateStdout,
+        accepted_exit_code=_ => true,
+      ),
+    )
+    ran = Some(
+      Ran(report=text(report), output=@core.tail(log_text(output), log_lines)),
+    )
+  })
+  match ran {
+    Some(ran) => ran
+    None => {
+      let why = match waited {
+        Exited =>
+          "`\{@core.up_script} \{port}` ended before 127.0.0.1:\{port} answered"
+        _ =>
+          "127.0.0.1:\{port} did not answer within \{up_timeout}s of `\{@core.up_script} \{port}`"
+      }
+      NotUp(
+        log="\{why}; the tail of its log, \{up_log}:\n\{@core.tail(log_text(up_log), log_lines)}",
+      )
+    }
+  }
+}
+
+///|
+/// What `git` answers `args` in `dir`: its exit code and stdout.
+async fn git(dir : String, args : Array[String]) -> (Int32, String) {
+  let ran = @process.run(
+    "git",
+    ["-C", dir, ..args],
+    stdin=Empty,
+    stdout=Collect,
+    stderr=Collect,
+    accepted_exit_code=_ => true,
+  )
+  (ran.exit_code, ran.stdout_text())
+}
+
+///|
+/// Where a replay's run artifacts go: `~/.cache/trot-cli/replays/`, one
+/// directory per run.
+async fn cache_dir(commit : String) -> String {
+  let home = @env.get_env_var("HOME").unwrap_or("/tmp")
+  let dir = "\{home}/.cache/trot-cli/replays/\{commit.clamped_view(end=12)}-\{@async.now()}"
+  @fs.mkdir(dir, recursive=true, allow_existing=true)
+  dir
+}
+
+///|
+/// Writes `record` as the replay record of `flow`, whole: beside the file,
+/// then renamed over it.
+async fn write_record(
+  dir : String,
+  flow : String,
+  record : @ledger.Replay,
+) -> Unit {
+  let path = "\{dir}/\{@ledger.flows_dir}/\{flow}/\{@ledger.replay_file}"
+  let beside = "\{path}.writing"
+  @fs.write_text(beside, ToJson::to_json(record).stringify(indent=2) + "\n")
+  @fs.rename(beside, path, replace=true)
+}
+
+///|
+/// Answers `replay`: refuses a ledger that breaks a rule and a tree that is
+/// not one commit, runs the flows, and records each one's verdict in its
+/// directory.
+async fn replay(
+  request : @core.Request,
+  tree : @ledger.Tree,
+  ledger : @ledger.Ledger,
+  scripts : FixedArray[@ledger.File],
+  up_timeout : Int32,
+) -> @core.Answer {
+  let dir = request.dir()
+  let entries = match @core.plan(request, tree, ledger, scripts) {
+    Ok(entries) => entries
+    Err(refused) => return refused
+  }
+  let (code, head) = git(dir, ["rev-parse", "--verify", "HEAD"])
+  if code != 0 {
+    return @core.not_committed(dir, "is not a git repository with a commit")
+  }
+  let commit = head.trim().to_owned()
+  let (_, status) = git(dir, [
+    "status", "--porcelain", "-z", "--untracked-files=all",
+  ])
+  let dirty = @core.dirty(status)
+  if dirty.length() > 0 {
+    let paths = dirty.map(path => "`\{path}`").join(", ")
+    return @core.not_committed(dir, "has changes not committed: \{paths}")
+  }
+  let run = if entries.is_empty() {
+    @core.Run::Ran(report=Some("{}"), output="")
+  } else {
+    run(
+      dir,
+      entries.map(entry => entry.flow.script),
+      up_timeout,
+      cache_dir(commit),
+    )
+  }
+  let (answer, records) = @core.replayed(commit, entries, run)
+  for record in records {
+    write_record(dir, record.0, record.1)
+  }
+  answer
+}

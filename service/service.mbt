@@ -2,13 +2,16 @@
 /// Answers every command: the one function the binary carries a `Request`
 /// to. It reads the product's repository at the request's `dir` on this
 /// machine (the ledger under `qa/`, each flow's script, and for `doctor`
-/// `qa/up.sh`, package.json and node_modules), and asks the core. It writes
-/// nothing.
+/// `qa/up.sh`, package.json and node_modules), and asks the core. Only
+/// `replay` acts: it runs the product and its flows, and writes each flow's
+/// replay record.
 pub async fn handle(request : @core.Request) -> @core.Answer {
   let dir = request.dir()
   let tree = tree(dir)
   let ledger = @ledger.read(tree)
   match request {
+    Replay(up_timeout~, ..) =>
+      replay(request, tree, ledger, scripts(dir, ledger), up_timeout.get())
     Doctor(_) => {
       let installed = []
       for name in @core.needed(ledger) {
@@ -25,16 +28,7 @@ pub async fn handle(request : @core.Request) -> @core.Answer {
         FixedArray::from_array(installed),
       )
     }
-    _ => {
-      let scripts = []
-      for entry in ledger.entries {
-        scripts.push(@ledger.File::{
-          path: entry.flow.script,
-          text: text("\{dir}/\{entry.flow.script}"),
-        })
-      }
-      @core.answer(request, tree, ledger, FixedArray::from_array(scripts))
-    }
+    _ => @core.answer(request, tree, ledger, scripts(dir, ledger))
   }
 }
 
@@ -112,4 +106,20 @@ async fn walk(dir : String, sub : String, files : Array[@ledger.File]) -> Unit {
       }
     }
   }
+}
+
+///|
+/// Each flow's script, its text when it is a file of the repository.
+async fn scripts(
+  dir : String,
+  ledger : @ledger.Ledger,
+) -> FixedArray[@ledger.File] {
+  let scripts = []
+  for entry in ledger.entries {
+    scripts.push(@ledger.File::{
+      path: entry.flow.script,
+      text: text("\{dir}/\{entry.flow.script}"),
+    })
+  }
+  FixedArray::from_array(scripts)
 }

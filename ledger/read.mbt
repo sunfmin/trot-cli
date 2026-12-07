@@ -520,10 +520,17 @@ pub fn read(tree : Tree) -> Ledger {
         decisions.push(decision)
       }
     }
+    let record = "\{flows_dir}/\{dir}/\{replay_file}"
+    let replay = if tree.has(record) {
+      read_file(tree, record, problems, replay_from, _ => None)
+    } else {
+      None
+    }
     entries.push({
       flow,
       findings: FixedArray::from_array(findings),
       decisions: FixedArray::from_array(decisions),
+      replay,
     })
   }
   {

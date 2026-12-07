@@ -31,3 +31,21 @@ says = "**Simulators** are leased from agent-xcode's pool, never booted by trot-
 source = "docs/adr/0001-flow-regression-qa-in-one-worktree.md:8"
 kept = "trot-cli runs no iOS flow yet: the change that adds iOS replay leases its simulator and gives this its test."
 kept_until = "2027-03-01"
+
+[[promise]]
+name = "replay-only-on-a-commit"
+says = "**A replay runs only on a commit**: a tree with changes is refused, `not_committed`, but for a flow's replay record, which a replay itself writes."
+source = "docs/adr/0002-replay-of-web-flows.md:5"
+check = ["test replay: a tree with changes not committed is refused", "test a tree is dirty by every change but a replay record"]
+
+[[promise]]
+name = "product-group-always-stopped"
+says = "**The product's group is always stopped**: `qa/up.sh <port>` starts in a process group of its own, and trot-cli stops that whole group (SIGTERM, then SIGKILL after a grace) whenever the replay ends: done, failed, or interrupted."
+source = "docs/adr/0002-replay-of-web-flows.md:6"
+check = ["test replay: a product that never answers ends setup-failed within the bound, its group gone", "test replay: an interrupt stops the product's group too"]
+
+[[promise]]
+name = "product-up-within-a-bound"
+says = "**The product answers within a bound** of `--up-timeout` seconds (default 60) at 127.0.0.1:<port>, or the replay ends `setup-failed` with its log's tail."
+source = "docs/adr/0002-replay-of-web-flows.md:7"
+check = ["test replay: a product that never answers ends setup-failed within the bound, its group gone"]

@@ -1,0 +1,6 @@
+{
+  "mark": "not",
+  "sentence": "The product's own Playwright config with the base URL in an environment variable: every product has to wire it, and a reporter of its own changes what trot-cli reads.",
+  "source": "docs/adr/0002-replay-of-web-flows.md:16",
+  "why": "context or a rejected option, not a promise the tool makes"
+}
