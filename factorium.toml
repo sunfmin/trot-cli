@@ -2,9 +2,9 @@
 # (`tide-cli help gate`).
 [gate]
 fast = "./gate.sh"
-# About twice what `./gate.sh` takes from an empty _build on a quiet host:
-# time it, and set it so.
-fast_limit = 600
+# About twice what `./gate.sh` takes from an empty _build: 13s, timed on
+# 2026-12-07 through `factorium worker exclusive` on a loaded host.
+fast_limit = 30
 # Records a command rewrites whole: on a merge conflict take either side and
 # run it again.
 regenerated = [".slimfit/baseline.json", ".docfit/baseline.json"]
@@ -15,3 +15,11 @@ regenerated = [".slimfit/baseline.json", ".docfit/baseline.json"]
 tasks = "tide-cli --version && slimfit --version && truefit --version && docfit --version && slimfit next --all --sample 5 && truefit next --all && docfit next --all && tide-cli next --all"
 every = 86400
 limit = 600
+
+# A release: packaging/release.sh builds trot-cli for macOS arm64 and runs the
+# tap's release workflow, which signs, notarizes and publishes the formula
+# (tide-cli's ADR 0006).
+[cut]
+steps = ["packaging/release.sh cut $FACTORIUM_VERSION"]
+formula = "sunfmin/tap/trot-cli"
+limit = 2700
