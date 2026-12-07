@@ -95,7 +95,7 @@ async fn commit(dir : String) -> Unit {
 }
 
 ///|
-async test "explore: a flow explored and recorded passes its trial, then replays" {
+async test "explore: a flow explored and recorded passes its trial and then replays" {
   let exe = binary()
   let dir = exploring(cart_spec, exe)
   commit(dir)
@@ -152,7 +152,7 @@ async test "explore done: a finding the script does not name is refused" {
 }
 
 ///|
-async test "explore done: a finding named with no assertion, and an assertion naming no finding, are refused" {
+async test "explore done: a finding named with no assertion and an assertion naming no finding are refused" {
   let faults = refused_trial(
     cart_spec.replace(
       old="test('[finding:count-shown] the cart",
@@ -189,7 +189,7 @@ async test "explore done: a defect green and a baseline red fail the trial" {
 }
 
 ///|
-async test "check: untried, a script changed since its trial run" {
+async test "check: untried for a script changed since its trial run" {
   breaks(
     [("e2e/checkout.spec.ts", Some(checkout_spec + "// changed\n"))],
     "untried",

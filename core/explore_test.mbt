@@ -119,7 +119,7 @@ test "a flow cut off in its last replay is done only with why, kept as a decisio
 }
 
 ///|
-test "a trial cut off, or whose product did not run, is refused with why" {
+test "a trial cut off or whose product did not run is refused with why" {
   let cut : @core.Run = Ran(
     report=Some(report([("[finding:cart-total] the total follows", broke)])),
     output="",

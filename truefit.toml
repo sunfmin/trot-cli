@@ -54,13 +54,13 @@ check = ["test replay: a product that never answers ends setup-failed within the
 name = "only-a-tried-script-replayed"
 says = "**Only a script that passed its trial is replayed**: `explore done` keeps the fingerprint of the script's text in the flow's trial record, and a web flow whose script has another is refused by `replay` and by `check`, `untried`."
 source = "docs/adr/0003-exploring-and-the-trial-run.md:5"
-check = ["test explore: a flow explored and recorded passes its trial, then replays", "test check: untried, a script changed since its trial run"]
+check = ["test explore: a flow explored and recorded passes its trial and then replays", "test check: untried for a script changed since its trial run"]
 
 [[promise]]
 name = "trial-ends-as-the-findings-say"
 says = "**The trial ends as the findings say**: each defect not fixed is red, every other finding green, nothing cut off; every defect and baseline not withdrawn is asserted, and every assertion is in a test whose title names one."
 source = "docs/adr/0003-exploring-and-the-trial-run.md:6"
-check = ["test explore done: a defect green and a baseline red fail the trial", "test explore done: a finding named with no assertion, and an assertion naming no finding, are refused", "test a trial cut off, or whose product did not run, is refused with why"]
+check = ["test explore done: a defect green and a baseline red fail the trial", "test explore done: a finding named with no assertion and an assertion naming no finding are refused", "test a trial cut off or whose product did not run is refused with why"]
 
 [[promise]]
 name = "every-assertion-seen-red"

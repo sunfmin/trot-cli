@@ -1,0 +1,6 @@
+{
+  "mark": "not",
+  "sentence": "A test as the unit, only one `expect` of it inverted: the others could be caught or not awaited, and guard nothing.",
+  "source": "docs/adr/0003-exploring-and-the-trial-run.md:17",
+  "why": "context, a mechanism or a rejected option, not a promise the tool makes"
+}
