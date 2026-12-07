@@ -215,9 +215,10 @@ fn replay_writes(
   commit : String,
   today : String,
   also? : String,
+  handed? : Handed,
 ) -> (FlowReplay, Array[Write], Array[@ledger.Finding]) {
   let flow = entry.flow.name
-  let (replay, record) = flow_replay(entry, report, commit)
+  let (replay, record) = flow_replay(entry, report, commit, handed?)
   let writes = [
     (@ledger.flow_path(flow, @ledger.replay_file), ToJson::to_json(record)),
   ]

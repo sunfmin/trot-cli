@@ -57,11 +57,6 @@ pub impl ToJson for Rule with fn to_json(self) {
 }
 
 ///|
-pub impl ToJson for Step with fn to_json(self) {
-  { "screen": Json::string(self.screen), "state": Json::string(self.state) }
-}
-
-///|
 pub impl @json.FromJson for Step with fn from_json(json, path) {
   strictly(json, path, step_from)
 }
@@ -71,9 +66,14 @@ pub impl @json.FromJson for Step with fn from_json(json, path) {
 pub impl ToJson for Flow with fn to_json(self) {
   let object = header("flow")
   object["name"] = Json::string(self.name)
+  object["title"] = Json::string(self.title)
   object["description"] = Json::string(self.description)
+  object["order"] = match self.order {
+    Some(order) => Json::number(order.to_double())
+    None => Json::null()
+  }
   object["engine"] = ToJson::to_json(self.engine)
-  object["script"] = Json::string(self.script)
+  object["script"] = optional(self.script)
   object["steps"] = ToJson::to_json(self.steps)
   Json::object(object)
 }

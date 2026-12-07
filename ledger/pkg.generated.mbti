@@ -12,15 +12,23 @@ pub fn check(Tree, Ledger, FixedArray[File]) -> Array[Problem]
 
 pub let definition_file : String
 
+pub fn file_text(@json.Json) -> String
+
 pub fn flow_path(String, String) -> String
 
 pub let flows_dir : String
 
+pub let flows_file : String
+
 pub let format_version : Int32
+
+pub fn import_flows(String, Engine) -> Result[Array[Flow], Array[String]]
 
 pub fn is_replay_record(String) -> Bool
 
 pub fn named_findings(String) -> Array[String]
+
+pub fn named_steps(String) -> Array[String]
 
 pub fn open_defects(Ledger) -> Array[Problem]
 
@@ -29,6 +37,10 @@ pub let qa_dir : String
 pub fn read(Tree) -> Ledger
 
 pub let replay_file : String
+
+pub fn stale_flows_file(Tree, Ledger) -> Problem?
+
+pub fn titles_twice(Ledger) -> Array[Problem]
 
 pub let trial_file : String
 
@@ -99,9 +111,11 @@ pub impl @json.ToJson for Finding
 #derive(Eq, @debug.Debug)
 pub(all) struct Flow {
   name : String
+  title : String
   description : String
+  order : Int32?
   engine : Engine
-  script : String
+  script : String?
   steps : FixedArray[Step]
 }
 pub impl @json.FromJson for Flow
@@ -123,6 +137,8 @@ pub(all) struct Ledger {
   problems : FixedArray[Problem]
 }
 pub fn Ledger::entry(Self, String) -> Entry?
+pub fn Ledger::lightbox_flows(Self) -> @json.Json
+pub fn Ledger::ordered(Self) -> Array[Flow]
 
 #derive(Eq, @debug.Debug)
 pub(all) enum Outcome {
@@ -132,6 +148,13 @@ pub(all) enum Outcome {
 pub fn Outcome::all() -> Array[Self]
 pub impl @json.ToJson for Outcome
 pub impl @help.Table for Outcome
+
+#derive(Eq, @debug.Debug, @json.ToJson)
+pub(all) struct Pictured {
+  step : String
+  path : String
+  version : Int32
+}
 
 #derive(Eq, @debug.Debug)
 pub(all) struct Problem {
@@ -146,6 +169,7 @@ pub(all) struct Replay {
   commit : String
   verdict : Verdict
   findings : FixedArray[Seen]
+  pictures : FixedArray[Pictured]
 }
 pub fn Replay::seen(Self, String) -> Seen?
 pub impl @json.FromJson for Replay
@@ -162,8 +186,11 @@ pub(all) enum Rule {
   ScriptMissing
   FindingUnnamed
   FindingUnregistered
+  StepUnnamed
   Untried
   StrayFile
+  TitleTwice
+  FlowsFile
   OpenDefect
 }
 pub fn Rule::all() -> Array[Self]
@@ -200,18 +227,20 @@ pub fn Status::all() -> Array[Self]
 pub impl @json.ToJson for Status
 pub impl @help.Table for Status
 
-#derive(Eq, @debug.Debug)
+#derive(Eq, @debug.Debug, @json.ToJson)
 pub(all) struct Step {
+  name : String
+  description : String
   screen : String
   state : String
 }
 pub impl @json.FromJson for Step
-pub impl @json.ToJson for Step
 
 #derive(@debug.Debug)
 pub(all) struct Tree {
   exists : Bool
   files : FixedArray[File]
+  flows_file : String?
 }
 
 #derive(Eq, @debug.Debug)

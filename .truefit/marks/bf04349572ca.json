@@ -1,0 +1,6 @@
+{
+  "mark": "not",
+  "sentence": "The worker of trot-cli's lightbox issue decided it (2026-12-07), for the owner, within ADR 0001: the issue asked for lightbox.flows.json generated from trot-cli's flows, an import of a hand-written one, one picture per step of a replay in lightbox, and a review of a draft by the owner, and left how open.",
+  "source": "docs/adr/0005-the-handover-to-lightbox.md:3",
+  "why": "who decided it and what was asked: the record's background, no promise of the tool"
+}

@@ -12,6 +12,7 @@ enum Command {
   Finding
   Fix
   Replay
+  Lightbox
   Help
 }
 
@@ -57,13 +58,13 @@ impl @help.Command for Command with fn help(self) {
         "check",
         group=by_the_agent,
         text=(
-          #|Checks the whole ledger, for the product's gate to run: every file in its shape, and the rules between files. Reads the ledger under `qa/` at `--dir` (`.` when not given) and each flow's script, writes nothing.
+          #|Checks the whole ledger, for the product's gate to run: every file in its shape, and the rules between files. Reads the ledger under `qa/` at `--dir` (`.` when not given) and each flow's script, writes nothing. It reads `lightbox.flows.json` too, which must be what `trot-cli lightbox flows` writes.
           #|
           #|A ledger that keeps every rule answers `{"checked": {"flows": 2, "findings": 5, "decisions": 1}}`, exit 0. One that breaks a rule answers it as a refusal, `{"error": "…", "faults": [{"code": "<rule>", "message": "`<file>` …", "fix": "…"}]}`, every rule broken at once, each message opening with the file, exit {const:ledger_exit}. The rules:
           #|
           #|{table:rule}
           #|
-          #|A script names a finding as `[finding:<id>]`, best in the title of the test that asserts it: `test('[finding:cart-total] the total follows the quantity', …)`.
+          #|A script names a finding as `[finding:<id>]`, best in the title of the test that asserts it: `test('[finding:cart-total] the total follows the quantity', …)`; and pictures a step of the flow as `[step:<name>]` (`trot-cli explore --help`).
           #|
           #|`check --open` also names each defect that has not ended, `open_defect`: run it as the last step of an issue, so no defect is left neither fixed, filed nor withdrawn (`trot-cli fix --help`). A product's gate may run it too.
         ),
@@ -79,9 +80,13 @@ impl @help.Command for Command with fn help(self) {
         "flow",
         group=by_the_agent,
         text=(
-            #|Lists the ledger's flows, or shows one whole.
+            #|Lists the ledger's flows, shows one whole, or imports them from lightbox's flow file.
             #|
             #|`flow list` answers `{"flows": [<flow>, …]}`, each as its `flow.json` holds it, sorted by name. `flow show <flow>` answers `{"flow": <flow>, "findings": [<finding>, …], "decisions": [<decision>, …], "replay": <its last replay's record, or null>, "trial": <the trial its script passed, or null>}`; a flow the ledger has not is refused `no_flow`, exit 4.
+            #|
+            #|`flow import lightbox.flows.json` is run once per product, for one whose flow file was written by hand: it defines each flow of the file, in its order, as `qa/flows/<flow>/flow.json`, and answers them as `flow list` does. A flow's `title` is its name in the file, and its name that title in lowercase, `-` between its words; its engine is `--engine`, and it has no script until it is explored (`explore begin --flow <flow> --script <path>`): `check` takes it so, and `replay` leaves it out. The path is from the repository's root. A file that is not lightbox's flow file is refused `bad_flows`, exit 2, and one with a flow the ledger has, `flow_exists`, exit 7; neither writes anything. Then run `trot-cli lightbox flows`: from then on the file is generated.
+            #|
+            #|`list` and `show`:
             #|
           ) +
           reads_ledger,
@@ -89,11 +94,18 @@ impl @help.Command for Command with fn help(self) {
           @help.Arg::positional("verb", help="What to do.", values=[
             ("list", "Every flow's definition."),
             ("show", "One flow, its findings and its decisions."),
+            ("import", "Define the flows of a hand-written flow file."),
           ]),
           @help.Arg::positional(
             "flow",
-            help="The flow `show` shows: its name.",
+            help="`show`: the flow's name; `import`: the file's path.",
             required=false,
+          ),
+          @help.Arg::option(
+            "engine",
+            help="`import`: what will drive the flows' scripts; `playwright` when not given.",
+            value_name="ENGINE",
+            values=values(@ledger.Engine::all()),
           ),
         ],
       )
@@ -106,10 +118,11 @@ impl @help.Command for Command with fn help(self) {
           #|
           #|You drive the product yourself (for the web, the Playwright CLI against `qa/up.sh <port>`); trot-cli holds what you record to its rules. The order:
           #|
-          #|1. `explore begin --flow checkout --description "A shopper buys what is in the cart" --script e2e/checkout.spec.ts --steps "cart: two items"` writes the flow's `flow.json`. A new flow takes all three; on a flow the ledger has, each option given replaces that field, and none changes nothing. It answers the flow as `flow show` does: its findings to reconcile, its last replay.
+          #|1. `explore begin --flow checkout --title "Check out" --description "A shopper buys what is in the cart" --script e2e/checkout.spec.ts --steps "cart: two items | Open the cart | Each item with its price, and the total"` writes the flow's `flow.json`. A new flow takes all four; on a flow the ledger has, each option given replaces that field, and none changes nothing. It answers the flow as `flow show` does: its findings to reconcile, its last replay.
           #|2. Register what you see with `trot-cli finding add`: each defect, each baseline worth keeping, each suggestion.
-          #|3. Write the script: each defect and baseline asserted with `expect`, imported from `@playwright/test`, in a test whose title names it as `[finding:<id>]`. Assert what should hold: a defect's test fails until the defect is fixed. One finding per test is best, the defect's `expect` last: an `expect` after one that fails is not reached, so not tried.
-          #|4. `explore done --flow checkout` tries the script; commit the script and `qa/` when it passes, then `trot-cli replay` runs it.
+          #|3. Write the script: each defect and baseline asserted with `expect`, imported from `@playwright/test`, in a test whose title names it as `[finding:<id>]`. Assert what should hold: a defect's test fails until the defect is fixed. One finding per test is best, the defect's `expect` last: an `expect` after one that fails is not reached, so not tried. Where the script is at a step of the flow, picture it: `await test.info().attach('[step:Open the cart]', { body: await page.screenshot(), contentType: 'image/png' });`. Name every step so, its name written as it is (double quotes around one with an `'`, never `\'`); of several pictures of a step, the first counts.
+          #|4. `trot-cli lightbox flows` writes the flow list for lightbox.
+          #|5. `explore done --flow checkout` tries the script; commit the script, `qa/` and `lightbox.flows.json` when it passes, then `trot-cli replay` runs it.
           #|
           #|## The trial run
           #|
@@ -120,11 +133,14 @@ impl @help.Command for Command with fn help(self) {
           #|## After a cutoff
           #|
           #|A flow whose last replay ended `cutoff` no longer walks: explore it again. Go through its old findings: assert each that still stands in the new script, `finding update` what reads otherwise now, `finding withdraw` what is gone. Decide whether the product was revamped or broke, and give `done` that as `--cutoff` with your `--basis`: it is kept as the flow's decision `cutoff-<commit>`, which the owner may overrule. Without it `done` is refused `cutoff_undecided`, exit 8.
+          #|
+          #|Decide it yourself when you can. When you cannot go on without the owner, `explore review --flow checkout` shows them the draft: it runs the script as it is, tried or not, hands a picture of each step it reached to `lightbox review`, and waits until the owner submits the review, `--timeout` at most. It answers `{"review": <what lightbox answered, {"feedback": […], "summaries": […]}>}`, and lightbox's line naming the page it waits on goes to stderr. What lightbox refuses, its wait timed out among it (the message names the review, which stays open: `lightbox feedback <review>` prints it once submitted), and a run that pictured no step are refused `lightbox`, exit 11. It writes nothing to the ledger.
         ),
         args=[
           @help.Arg::positional("verb", help="What to do.", values=[
             ("begin", "Define a new flow, or begin on one again."),
             ("done", "Try the flow's script, and record that it passed."),
+            ("review", "Show the owner the draft's pictures, and wait."),
           ]),
           @help.Arg::option(
             "flow",
@@ -132,8 +148,13 @@ impl @help.Command for Command with fn help(self) {
             value_name="FLOW",
           ),
           @help.Arg::option(
+            "title",
+            help="`begin`: the flow's name in the product's own words, one line, as lightbox shows it.",
+            value_name="TEXT",
+          ),
+          @help.Arg::option(
             "description",
-            help="`begin`: what the user does in the flow.",
+            help="`begin`: what the user does in the flow, one line.",
             value_name="TEXT",
           ),
           @help.Arg::option(
@@ -149,7 +170,7 @@ impl @help.Command for Command with fn help(self) {
           ),
           @help.Arg::option(
             "steps",
-            help="`begin`: the flow's steps, one per line, each `<screen>: <state>`.",
+            help="`begin`: the flow's steps, one per line, each `<screen>: <state> | <name> | <description>`: the screen and its state as the product's render tests name them for lightbox, the step's name and one line on it.",
             value_name="STEPS",
           ),
           @help.Arg::option(
@@ -162,6 +183,11 @@ impl @help.Command for Command with fn help(self) {
             "basis",
             help="`done`: what `--cutoff` is decided by, such as the commit that redesigned the screen.",
             value_name="TEXT",
+          ),
+          @help.Arg::option(
+            "timeout",
+            help="`review`: how long to wait for the owner, such as `90s`, `30m` or `2h`; `30m` when not given.",
+            value_name="TIME",
           ),
           up_timeout_arg,
         ],
@@ -272,7 +298,7 @@ impl @help.Command for Command with fn help(self) {
           #|
           #|It refuses a ledger that breaks a rule `check` names (exit {const:ledger_exit}), a script that did not pass its trial run or was changed since (`untried`) among them, a flow the ledger has not (`no_flow`), one that is not a `playwright` flow (`not_web`), and a repository with changes not committed or no commit (`not_committed`): a replay is of a commit. Then it picks a free port, runs `qa/up.sh <port>` in a process group of its own, waits until http://127.0.0.1:<port> answers (`--up-timeout` seconds at most), runs the flows' scripts with the product's own Playwright (`node_modules/.bin/playwright`) and a config of trot-cli's own (the repository its test directory, the base URL the product, a JSON report; the product's `playwright.config` is not read), and stops the whole process group, also on an error or an interrupt. Its logs, config and report go under `~/.cache/trot-cli/replays/`.
           #|
-          #|Answers `{"commit": "<sha>", "replays": [{"flow": "checkout", "verdict": "red", "findings": [{"id": "cart-total", "type": "defect", "result": "failed", "since_last": "regressed", "expected": "\"$20\"", "actual": "\"$10\"", "message": "Error: expect(locator).toHaveText(expected) failed"}], "failures": [], "cutoff": null, "log": null}]}`, exit 0 whatever the verdicts: red is a result. `failures` are the failed assertions of tests that name no finding, `{"test", "message"}`; `cutoff` the action that failed, `{"test", "message"}`; `log` the tail of the log that says why for `setup-failed`. A verdict is one of:
+          #|Answers `{"commit": "<sha>", "replays": [{"flow": "checkout", "verdict": "red", "findings": [{"id": "cart-total", "type": "defect", "result": "failed", "since_last": "regressed", "expected": "\"$20\"", "actual": "\"$10\"", "message": "Error: expect(locator).toHaveText(expected) failed"}], "failures": [], "cutoff": null, "log": null}], "lightbox": null}`, exit 0 whatever the verdicts: red is a result. `failures` are the failed assertions of tests that name no finding, `{"test", "message"}`; `cutoff` the action that failed, `{"test", "message"}`; `log` the tail of the log that says why for `setup-failed`. A verdict is one of:
           #|
           #|{table:verdict}
           #|
@@ -285,6 +311,10 @@ impl @help.Command for Command with fn help(self) {
           #|{table:since_last}
           #|
           #|It writes each flow's replay record, `qa/flows/<flow>/replay.json` (`trot-cli help ledger`): its verdict, the commit, each finding's last result and the last commit that saw it red. Commit it with the change it judged; it is the one change a replay leaves that does not refuse the next. A `filed` defect it sees pass gets its `fixed` change written too (`trot-cli fix --help`): commit that before the next replay.
+          #|
+          #|## Pictures for lightbox
+          #|
+          #|`replay --lightbox` ends with `lightbox add --submitter "trot-cli replay"` of one picture per step: the first its script attached as `[step:<name>]`, with a manifest naming the step's screen and state. They wait in `.trot-cli/lightbox/<flow>/<screen>-<state>.png`, the path lightbox knows each by, and are removed once handed over. `lightbox` in the answer is then `{"batch": 12, "pictures": [{"flow": "checkout", "step": "Open the cart", "path": "…", "version": 3, "outcome": "changed"}], "missing": [{"flow": "checkout", "step": "Pay"}]}`, `missing` the steps the replay did not reach, `batch` null when it reached none; each flow's replay record keeps its steps' paths and versions, never a picture. It is refused before it runs while `lightbox.flows.json` is not what `trot-cli lightbox flows` writes (`flows_file`). When lightbox does not take the pictures it is refused `lightbox`, exit 11, the replay records written all the same: `trot-cli flow show <flow>` has the verdict. lightbox reads its own environment (`LIGHTBOX_DB`, `LIGHTBOX_SERVER`), and the repository needs a remote `origin`.
         ),
         args=[
           @help.Arg::option(
@@ -292,7 +322,28 @@ impl @help.Command for Command with fn help(self) {
             help="The flows to replay, by name, comma-separated (`checkout,search`); every web flow of the ledger when not given.",
             value_name="FLOWS",
           ),
+          @help.Arg::flag(
+            "lightbox",
+            help="Hand a picture of each step to lightbox.",
+          ),
           up_timeout_arg,
+        ],
+      )
+    Lightbox =>
+      @help.CommandHelp::new(
+        "lightbox",
+        group=by_the_agent,
+        text=(
+          #|Writes the app's flow list for lightbox: `lightbox flows` writes `lightbox.flows.json` at the repository's root from the ledger's flows, which are the list's one home.
+          #|
+          #|Each flow is listed by its `title`, with its description and its steps, in the order of the flows' `order`, then by name; a flow without a script is listed too. Run it after a flow's definition changed and commit the file; never edit it: `trot-cli check` refuses one that differs from what this writes (`flows_file`). lightbox takes no field it does not know, so the file itself cannot say it is generated. A product whose file was written by hand imports it first (`trot-cli flow --help`): this overwrites it.
+          #|
+          #|Answers the flows in the file's order, `{"flows": [<flow>, …]}`, each as its `flow.json` holds it. Refused: a ledger whose files do not read, or with a title twice (`title_twice`), exit {const:ledger_exit}; one without flows (`no_flow`), exit 4. The pictures go with `trot-cli replay --lightbox`.
+        ),
+        args=[
+          @help.Arg::positional("verb", help="What to do.", values=[
+            ("flows", "Write `lightbox.flows.json`."),
+          ]),
         ],
       )
     Help =>
@@ -335,7 +386,7 @@ let ledger_topic : @help.Topic = @help.Topic::new(
     #|
     #|Every file opens with its `kind`, `trot-cli.flow`, `trot-cli.finding` or `trot-cli.decision`, and the format's `version`, {const:format_version}. A field it does not know, a field missing, empty or of the wrong type is refused, never ignored.
     #|
-    #|A flow: `{"kind": "trot-cli.flow", "version": 1, "name": "checkout", "description": "A shopper buys what is in the cart", "engine": "playwright", "script": "e2e/checkout.spec.ts", "steps": [{"screen": "cart", "state": "two items"}, {"screen": "payment", "state": "card entered"}]}`. `script`, from the repository's root, replays the flow; `steps` has at least one. `engine` is one of:
+    #|A flow: `{"kind": "trot-cli.flow", "version": 1, "name": "checkout", "title": "Check out", "description": "A shopper buys what is in the cart", "order": 1, "engine": "playwright", "script": "e2e/checkout.spec.ts", "steps": [{"name": "Open the cart", "description": "Each item with its price, and the total", "screen": "cart", "state": "two items"}]}`. `title`, `description` and a step's fields are one line each. `title` is the flow's name in the product's words, no other flow's; `order` its place in lightbox's list, from 1, `null` or left out to come after those with one, by name. `script`, from the repository's root, replays the flow, `null` or left out until the flow is explored. `steps` has at least one, each `name` once; its `screen` and `state` are a screen state as lightbox's manifests name it, the one a render test of that screen names too. `engine` is one of:
     #|
     #|{table:engine}
     #|
@@ -353,7 +404,7 @@ let ledger_topic : @help.Topic = @help.Topic::new(
     #|
     #|A defect ends `fixed` (its replay red before the fix, green after: `fix done`), `filed` (its issue recorded: `fix filed`) or `withdrawn` (its reason given: `finding withdraw`); `check --open` names each that has not.
     #|
-    #|A replay record, `qa/flows/<flow>/replay.json`, written by `replay`: `{"kind": "trot-cli.replay", "version": 1, "commit": "<sha>", "verdict": "red", "findings": [{"id": "cart-total", "result": "failed", "commit": "<sha>", "red": "<sha>"}]}`. `commit` and `verdict` are the flow's last replay's; each finding's `result` and `commit` are those of the last replay that asserted it, and `red` the commit of the last replay that saw it fail (`null` or left out when none did), kept after it passes: the red `fix done` proves a fix against.
+    #|A replay record, `qa/flows/<flow>/replay.json`, written by `replay`: `{"kind": "trot-cli.replay", "version": 1, "commit": "<sha>", "verdict": "red", "findings": [{"id": "cart-total", "result": "failed", "commit": "<sha>", "red": "<sha>"}], "pictures": [{"step": "Open the cart", "path": ".trot-cli/lightbox/checkout/cart-two-items.png", "version": 3}]}`. `commit` and `verdict` are the flow's last replay's; each finding's `result` and `commit` are those of the last replay that asserted it, and `red` the commit of the last replay that saw it fail (`null` or left out when none did), kept after it passes: the red `fix done` proves a fix against. `pictures` are the path and version in lightbox of each step's last picture handed there.
     #|
     #|A trial, `qa/flows/<flow>/trial.json`: `{"kind": "trot-cli.trial", "version": 1, "script": "fnv1a64:<hash>"}`, the fingerprint of the script's text as it passed.
     #|
@@ -369,7 +420,7 @@ fn manual() -> @help.Help[Command] {
     text=(
       #|`trot-cli` explores a product's flows (web through Playwright, iOS through Appium and XCUITest), records each as a replayable flow with its findings, and replays them before a release, for an AI agent working one issue in one git worktree. It keeps the flows, findings and decisions in the product's repository under `qa/` (`trot-cli help ledger`), and hands its screenshots and the app's flow list to lightbox.
       #|
-      #|Every command answers one JSON object on stdout. A refusal is `{"error": "…", "faults": [{"code": "…", "message": "…", "fix": "…"}]}`, its exit code the first fault's: 2 for `usage`, 4 for `no_flow` and `no_finding`, 5 for `not_committed`, 6 for `not_web`, 7 for `finding_exists` and `not_open`, 8 for `cutoff_undecided`, 9 for a trial run that did not pass (`trial_failed`, `not_asserted`, `assertion_unnamed`, `never_red`), 10 for a fix not proved (`no_red`, `still_red`), and {const:ledger_exit} for each rule the ledger breaks, which is also how `check` answers what it finds. Each code is one of:
+      #|Every command answers one JSON object on stdout. A refusal is `{"error": "…", "faults": [{"code": "…", "message": "…", "fix": "…"}]}`, its exit code the first fault's: 2 for `usage` and `bad_flows`, 4 for `no_flow` and `no_finding`, 5 for `not_committed`, 6 for `not_web` and `no_script`, 7 for `finding_exists`, `flow_exists` and `not_open`, 8 for `cutoff_undecided`, 9 for a trial run that did not pass (`trial_failed`, `not_asserted`, `assertion_unnamed`, `never_red`), 10 for a fix not proved (`no_red`, `still_red`), 11 for `lightbox`, and {const:ledger_exit} for each rule the ledger breaks, which is also how `check` answers what it finds. Each code is one of:
       #|
       #|{table:refusal}
       #|
@@ -383,7 +434,17 @@ fn manual() -> @help.Help[Command] {
         default=".",
       ),
     ],
-    commands=[Doctor, Check, Flow, Explore, Finding, Fix, Replay, Help],
+    commands=[
+      Doctor,
+      Check,
+      Flow,
+      Explore,
+      Finding,
+      Fix,
+      Replay,
+      Lightbox,
+      Help,
+    ],
   )
   .topic(ledger_topic)
   .table("refusal", @core.Refusal::all())
@@ -495,20 +556,27 @@ fn explore(
     return Err("`explore` takes `--flow`, the flow it is about")
   }
   if value(args, "verb") == "begin" {
-    if misplaced(args, "explore begin", ["cutoff", "basis"]) is Some(why) {
+    if misplaced(args, "explore begin", ["cutoff", "basis", "timeout"])
+      is Some(why) {
       return Err(why)
     }
     let steps = []
     for line in lines(args, "steps").unwrap_or([]) {
-      guard line.split_once(":") is Some((screen, state)) else {
-        return Err("a step of `--steps` is `<screen>: <state>`, not `\{line}`")
+      guard line.split("|").to_array() is [place, name, description] &&
+        place.split_once(":") is Some((screen, state)) else {
+        return Err(
+          "a step of `--steps` is `<screen>: <state> | <name> | <description>`, not `\{line}`",
+        )
       }
       steps.push(@ledger.Step::{
+        name: name.trim().to_owned(),
+        description: description.trim().to_owned(),
         screen: screen.trim().to_owned(),
         state: state.trim().to_owned(),
       })
     }
     let edit : @core.FlowEdit = {
+      title: given(args, "title"),
       description: given(args, "description"),
       engine: coded(args, "engine", @ledger.Engine::all()),
       script: given(args, "script"),
@@ -520,7 +588,18 @@ fn explore(
     }
     return Ok(Begin(flow~, edit~))
   }
-  let others = ["description", "engine", "script", "steps"]
+  let others = ["title", "description", "engine", "script", "steps"]
+  if value(args, "verb") == "review" {
+    if misplaced(args, "explore review", [..others, "cutoff", "basis"])
+      is Some(why) {
+      return Err(why)
+    }
+    let timeout = given(args, "timeout").unwrap_or("30m")
+    return @core.up_timeout(value(args, "up-timeout")).map(up_timeout => {
+      Review(flow~, timeout~, up_timeout~)
+    })
+  }
+  let others = [..others, "timeout"]
   if misplaced(args, "explore done", others) is Some(why) {
     return Err(why)
   }
@@ -619,13 +698,26 @@ fn request(
     Doctor => Ok(Doctor(dir~))
     Check => Ok(Check(dir~, open=args.flags.get("open") == Some(true)))
     Fix => fix(args, flow).map(verb => Fix(verb~, dir~))
-    Flow =>
-      match (value(args, "verb"), flow) {
+    Lightbox => Ok(LightboxFlows(dir~))
+    Flow => {
+      let verb = value(args, "verb")
+      let engine = coded(args, "engine", @ledger.Engine::all())
+      if verb != "import" && engine is Some(_) {
+        return Err("`flow \{verb}` takes no `--engine`")
+      }
+      match (verb, flow) {
+        ("import", "") =>
+          Err("`flow import` takes the file, `\{@ledger.flows_file}`")
+        ("import", file) =>
+          Ok(
+            Flow(verb=Import(file~, engine=engine.unwrap_or(Playwright)), dir~),
+          )
         ("list", "") => Ok(Flow(verb=List, dir~))
         ("list", _) => Err("`flow list` takes no flow")
         ("show", "") => Err("`flow show` takes the flow to show")
         (_, flow) => Ok(Flow(verb=Show(flow~), dir~))
       }
+    }
     Explore => explore(args, flow).map(verb => Explore(verb~, dir~))
     Finding => finding(args, flow).map(verb => Finding(verb~, dir~))
     Replay => {
@@ -639,7 +731,14 @@ fn request(
       }
       match @core.up_timeout(value(args, "up-timeout")) {
         Ok(up_timeout) =>
-          Ok(Replay(flows=FixedArray::from_array(flows), up_timeout~, dir~))
+          Ok(
+            Replay(
+              flows=FixedArray::from_array(flows),
+              up_timeout~,
+              lightbox=args.flags.get("lightbox") == Some(true),
+              dir~,
+            ),
+          )
         Err(why) => Err(why)
       }
     }

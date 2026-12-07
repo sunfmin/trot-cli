@@ -52,6 +52,16 @@ pub impl ToJson for Request with fn to_json(self) {
         "flow": ToJson::to_json(flow),
         "dir": ToJson::to_json(dir),
       }
+    Flow(verb=Import(file~, engine~), dir~) =>
+      {
+        "command": "flow",
+        "verb": "import",
+        "file": ToJson::to_json(file),
+        "engine": ToJson::to_json(engine),
+        "dir": ToJson::to_json(dir),
+      }
+    LightboxFlows(dir~) =>
+      { "command": "lightbox", "verb": "flows", "dir": ToJson::to_json(dir) }
     Finding(verb=List(flow~, kind~, open~), dir~) =>
       verb_json("finding", "list", flow, dir, {
         "kind": optional_json(kind),
@@ -83,11 +93,17 @@ pub impl ToJson for Request with fn to_json(self) {
         "basis": optional_json(cutoff.map(c => c.1)),
         "up_timeout": ToJson::to_json(up_timeout.get()),
       })
-    Replay(flows~, up_timeout~, dir~) =>
+    Explore(verb=Review(flow~, timeout~, up_timeout~), dir~) =>
+      verb_json("explore", "review", Some(flow), dir, {
+        "timeout": ToJson::to_json(timeout),
+        "up_timeout": ToJson::to_json(up_timeout.get()),
+      })
+    Replay(flows~, up_timeout~, lightbox~, dir~) =>
       {
         "command": "replay",
         "flows": ToJson::to_json(flows),
         "up_timeout": ToJson::to_json(up_timeout.get()),
+        "lightbox": ToJson::to_json(lightbox),
         "dir": ToJson::to_json(dir),
       }
   }
@@ -122,6 +138,7 @@ fn up_timeout_from(
 ///|
 pub impl ToJson for FlowEdit with fn to_json(self) {
   {
+    "title": optional_json(self.title),
     "description": optional_json(self.description),
     "engine": optional_json(self.engine),
     "script": optional_json(self.script),
@@ -133,6 +150,7 @@ pub impl ToJson for FlowEdit with fn to_json(self) {
 pub impl @json.FromJson for FlowEdit with fn from_json(json, path) {
   guard json is Object(object) else { raise path.error("not a flow's fields") }
   {
+    title: optional_from(object.get("title"), path),
     description: optional_from(object.get("description"), path),
     engine: optional_code(object.get("engine"), @ledger.Engine::all(), path),
     script: optional_from(object.get("script"), path),
@@ -205,6 +223,15 @@ pub impl @json.FromJson for Request with fn from_json(json, path) {
         Some(String(flow)) => Flow(verb=Show(flow~), dir~)
         _ => raise path.error("`flow show` names its `flow`")
       }
+    ("flow", "import") =>
+      Flow(
+        verb=Import(
+          file=required(object, "file", path),
+          engine=code_from(object.get("engine"), @ledger.Engine::all(), path),
+        ),
+        dir~,
+      )
+    ("lightbox", "flows") => LightboxFlows(dir~)
     ("finding", "list") => {
       let flow = optional_from(object.get("flow"), path)
       let kind = optional_code(object.get("kind"), @ledger.Kind::all(), path)
@@ -244,10 +271,20 @@ pub impl @json.FromJson for Request with fn from_json(json, path) {
         dir~,
       )
     }
+    ("explore", "review") =>
+      Explore(
+        verb=Review(
+          flow=required(object, "flow", path),
+          timeout=required(object, "timeout", path),
+          up_timeout=up_timeout_from(object, path),
+        ),
+        dir~,
+      )
     ("replay", "") =>
       Replay(
         flows=required(object, "flows", path),
         up_timeout=up_timeout_from(object, path),
+        lightbox=object.get("lightbox") is Some(True),
         dir~,
       )
     _ => raise path.error("no command `\{command}` with verb `\{verb}`")
@@ -353,8 +390,14 @@ pub impl ToJson for Answer with fn to_json(self) {
         "replay": ToJson::to_json(replay),
       }
     Tried(trial~) => { "trial": ToJson::to_json(trial) }
-    Replayed(commit~, replays~) =>
-      { "commit": ToJson::to_json(commit), "replays": ToJson::to_json(replays) }
+    Reviewed(review~) =>
+      { "review": @json.parse(review) catch { _ => Json::string(review) } }
+    Replayed(commit~, replays~, lightbox~) =>
+      {
+        "commit": ToJson::to_json(commit),
+        "replays": ToJson::to_json(replays),
+        "lightbox": optional_json(lightbox),
+      }
     Refused(error~, faults~) =>
       { "error": ToJson::to_json(error), "faults": ToJson::to_json(faults) }
   }
@@ -408,7 +451,13 @@ pub impl @json.FromJson for Answer with fn from_json(json, path) {
     )
   } else if object.get("replays") is Some(replays) &&
     object.get("commit") is Some(String(commit)) {
-    Replayed(commit~, replays=@json.from_json(replays, path~))
+    Replayed(
+      commit~,
+      replays=@json.from_json(replays, path~),
+      lightbox=optional_from(object.get("lightbox"), path),
+    )
+  } else if object.get("review") is Some(review) {
+    Reviewed(review=review.stringify())
   } else if object.get("flows") is Some(flows) {
     Flows(flows=@json.from_json(flows, path~))
   } else if object.get("findings") is Some(findings) {

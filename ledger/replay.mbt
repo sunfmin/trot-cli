@@ -85,14 +85,26 @@ pub(all) struct Seen {
 }
 
 ///|
+/// The last picture of a step lightbox was handed: its path and version
+/// there. The picture itself is lightbox's alone.
+#derive(Eq, Debug, ToJson)
+pub(all) struct Pictured {
+  step : String
+  path : String
+  version : Int32
+}
+
+///|
 /// A flow's last replay, `qa/flows/<flow>/replay.json`: its verdict, the
-/// commit it ran on, and each finding's last result. A finding the replay
-/// did not assert keeps the result an earlier one saw.
+/// commit it ran on, each finding's last result and each step's last picture
+/// in lightbox. A finding the replay did not assert keeps the result an
+/// earlier one saw, and a step it handed no picture of, its last.
 #derive(Eq, Debug)
 pub(all) struct Replay {
   commit : String
   verdict : Verdict
   findings : FixedArray[Seen]
+  pictures : FixedArray[Pictured]
 }
 
 ///|
@@ -123,10 +135,25 @@ fn seen_from(json : Json, faults : Array[String]) -> Seen {
 }
 
 ///|
+fn pictured_from(json : Json, faults : Array[String]) -> Pictured {
+  guard Fields::new(json, "a picture of `pictures`", faults) is Some(fields) else {
+    return { step: "", path: "", version: 0, }
+  }
+  let step = fields.line("step")
+  let path = fields.text("path")
+  let version = fields.optional_count("version")
+  if version is None && faults.is_empty() {
+    faults.push("a picture has no `version`")
+  }
+  fields.finish()
+  { step, path, version: version.unwrap_or(0), }
+}
+
+///|
 /// A flow's last replay from its JSON; what is wrong with it, in `faults`.
 fn replay_from(json : Json, faults : Array[String]) -> Replay {
   guard Fields::new(json, "the file", faults) is Some(fields) else {
-    return { commit: "", verdict: Green, findings: [], }
+    return { commit: "", verdict: Green, findings: [], pictures: [], }
   }
   fields.header("replay")
   let replay = {
@@ -135,6 +162,14 @@ fn replay_from(json : Json, faults : Array[String]) -> Replay {
     findings: FixedArray::from_array(
       fields.array("findings").map(seen => seen_from(seen, faults)),
     ),
+    // Left out by a record written before there were pictures.
+    pictures: if fields.0.contains("pictures") {
+      FixedArray::from_array(
+        fields.array("pictures").map(p => pictured_from(p, faults)),
+      )
+    } else {
+      []
+    },
   }
   fields.finish()
   replay
@@ -167,6 +202,7 @@ pub impl ToJson for Replay with fn to_json(self) {
   object["commit"] = Json::string(self.commit)
   object["verdict"] = ToJson::to_json(self.verdict)
   object["findings"] = ToJson::to_json(self.findings)
+  object["pictures"] = ToJson::to_json(self.pictures)
   Json::object(object)
 }
 

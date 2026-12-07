@@ -11,12 +11,12 @@ fn tree(flow : String, findings : Array[(String, String)]) -> @ledger.Tree {
       text: Some(finding.1),
     })
   }
-  { exists: true, files: FixedArray::from_array(files), }
+  { exists: true, files: FixedArray::from_array(files), flows_file: None, }
 }
 
 ///|
 let flow : String =
-  #|{"kind": "trot-cli.flow", "version": 1, "name": "checkout", "description": "d", "engine": "appium", "script": "e2e/checkout.ts", "steps": [{"screen": "cart", "state": "empty"}]}
+  #|{"kind": "trot-cli.flow", "version": 1, "name": "checkout", "title": "Check out", "description": "d", "engine": "appium", "script": "e2e/checkout.ts", "steps": [{"name": "Open", "description": "d", "screen": "cart", "state": "empty"}]}
 
 ///|
 /// A finding of id `id` whose history is `history`, as JSON.
@@ -143,7 +143,11 @@ test "a flow's replay record is read, and schema-checked" {
     let base = tree(flow, [])
     let files = Array::from_fixed_array(base.files)
     files.push({ path: "qa/flows/checkout/replay.json", text: Some(text), })
-    @ledger.Tree::{ exists: true, files: FixedArray::from_array(files), }
+    @ledger.Tree::{
+      exists: true,
+      files: FixedArray::from_array(files),
+      flows_file: None,
+    }
   }
   let read = @ledger.read(with_record(record))
   assert_eq(read.problems.length(), 0)
@@ -152,6 +156,7 @@ test "a flow's replay record is read, and schema-checked" {
     Some({
       commit: "c1",
       verdict: Red,
+      pictures: [],
       findings: [{ id: "a", outcome: Failed, commit: "c1", red: None, }],
     }),
   )

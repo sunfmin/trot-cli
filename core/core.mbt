@@ -15,6 +15,9 @@ pub(all) enum FlowVerb {
   List
   /// `trot-cli flow show <flow>`.
   Show(flow~ : String)
+  /// `trot-cli flow import <file>`: a hand-written `lightbox.flows.json`, its
+  /// path from the repository's root, its flows driven by `engine`.
+  Import(file~ : String, engine~ : @ledger.Engine)
 }
 
 ///|
@@ -47,8 +50,16 @@ pub(all) enum Request {
   /// `trot-cli explore <verb>`.
   Explore(verb~ : ExploreVerb, dir~ : String)
   /// `trot-cli replay`: the web flows named, every one when `flows` is
-  /// empty, waiting `up_timeout` seconds at most for the product to answer.
-  Replay(flows~ : FixedArray[String], up_timeout~ : UpTimeout, dir~ : String)
+  /// empty, waiting `up_timeout` seconds at most for the product to answer;
+  /// with `lightbox`, each step's picture is handed to lightbox.
+  Replay(
+    flows~ : FixedArray[String],
+    up_timeout~ : UpTimeout,
+    lightbox~ : Bool,
+    dir~ : String,
+  )
+  /// `trot-cli lightbox flows`.
+  LightboxFlows(dir~ : String)
   /// `trot-cli fix <verb>`.
   Fix(verb~ : FixVerb, dir~ : String)
 }
@@ -63,6 +74,7 @@ pub fn Request::dir(self : Request) -> String {
     | Flow(dir~, ..)
     | Finding(dir~, ..)
     | Explore(dir~, ..)
+    | LightboxFlows(dir~)
     | Replay(dir~, ..) => dir
   }
 }
@@ -89,6 +101,14 @@ pub(all) enum Refusal {
   NotCommitted
   /// A flow named to run is not a web flow.
   NotWeb
+  /// A flow named to run has no script yet.
+  NoScript
+  /// A flow to import is one the ledger has.
+  FlowExists
+  /// The file to import is not lightbox's flow file.
+  BadFlows
+  /// lightbox did not take what it was handed.
+  Lightbox
   /// The flow has no finding of the id given.
   NoFinding
   /// The flow has another finding of the id given.
@@ -122,6 +142,10 @@ pub fn Refusal::all() -> Array[Refusal] {
     [
       NotCommitted,
       NotWeb,
+      NoScript,
+      FlowExists,
+      BadFlows,
+      Lightbox,
       NoFinding,
       FindingExists,
       CutoffUndecided,
@@ -144,6 +168,10 @@ pub impl @help.Table for Refusal with fn code(self) {
     NoFlow => "no_flow"
     NotCommitted => "not_committed"
     NotWeb => "not_web"
+    NoScript => "no_script"
+    FlowExists => "flow_exists"
+    BadFlows => "bad_flows"
+    Lightbox => "lightbox"
     NoFinding => "no_finding"
     FindingExists => "finding_exists"
     CutoffUndecided => "cutoff_undecided"
@@ -169,6 +197,14 @@ pub impl @help.Table for Refusal with fn help(self) {
       "The repository at `--dir` has changes not committed (a replay record aside), or is not a git repository with a commit: a replay is of a commit, which its record names."
     NotWeb =>
       "A flow named to run is not a web flow: `replay` and `explore done` run the flows whose engine is `playwright`."
+    NoScript =>
+      "A flow named to run has no script: it was imported and not explored yet (`trot-cli explore --help`)."
+    FlowExists =>
+      "`flow import` would define a flow the ledger has: a file is imported once, and from then on generated."
+    BadFlows =>
+      "The file given to `flow import` is not there, or not a flow file as `lightbox add --help` describes it."
+    Lightbox =>
+      "lightbox did not run, refused what it was handed, or waited its time for the owner, its own message and fix answered; or the run pictured no step to hand it."
     NoFinding =>
       "The flow has no finding of that id: `trot-cli finding list` lists those it has."
     FindingExists =>
@@ -220,7 +256,8 @@ pub(all) enum Answer {
   Flow(entry~ : @ledger.Entry)
   /// `check`'s answer when the ledger keeps every rule: what it checked.
   Checked(flows~ : Int32, findings~ : Int32, decisions~ : Int32)
-  /// `flow list`'s answer: every flow's definition.
+  /// `flow list`'s answer: every flow's definition; `flow import`'s, those
+  /// it defined; `lightbox flows`', those of the file, in its order.
   Flows(flows~ : FixedArray[@ledger.Flow])
   /// `doctor`'s answer: each finding with its fix.
   Doctor(findings~ : FixedArray[Finding])
@@ -233,8 +270,16 @@ pub(all) enum Answer {
   Fixed(finding~ : FlowFinding, replay~ : FlowReplay)
   /// `explore done`'s answer: the trial run its script passed.
   Tried(trial~ : FlowReplay)
-  /// `replay`'s answer: the commit it ran on, and each flow's replay.
-  Replayed(commit~ : String, replays~ : FixedArray[FlowReplay])
+  /// `explore review`'s answer: the owner's feedback, the JSON lightbox
+  /// answered as text: `moon prove` cannot read a `Json` here either.
+  Reviewed(review~ : String)
+  /// `replay`'s answer: the commit it ran on, each flow's replay, and with
+  /// `--lightbox` what lightbox was handed.
+  Replayed(
+    commit~ : String,
+    replays~ : FixedArray[FlowReplay],
+    lightbox~ : Handed?,
+  )
   /// A refusal, naming every fault at once.
   Refused(error~ : String, faults~ : FixedArray[Fault])
 }
@@ -271,16 +316,17 @@ pub fn Refusal::exit_code(
   proof_ensure: result => 0 <= result.code && result.code <= 125,
 } {
   match self {
-    Usage => ExitCode::new(2)
+    Usage | BadFlows => ExitCode::new(2)
     Ledger(_) => ExitCode::new(3)
     NoFlow => ExitCode::new(4)
     NotCommitted => ExitCode::new(5)
-    NotWeb => ExitCode::new(6)
+    NotWeb | NoScript => ExitCode::new(6)
     NoFinding => ExitCode::new(4)
-    FindingExists | NotOpen => ExitCode::new(7)
+    FindingExists | FlowExists | NotOpen => ExitCode::new(7)
     CutoffUndecided => ExitCode::new(8)
     TrialFailed | NotAsserted | AssertionUnnamed | NeverRed => ExitCode::new(9)
     NoRed | StillRed => ExitCode::new(10)
+    Lightbox => ExitCode::new(11)
   }
 }
 
@@ -364,6 +410,7 @@ pub fn answer(
   let dir = request.dir()
   if request is Check(open~, ..) {
     let problems = @ledger.check(tree, ledger, scripts)
+    problems.push_iter(@ledger.stale_flows_file(tree, ledger).iter())
     if open {
       problems.push_iter(@ledger.open_defects(ledger).iter())
     }
@@ -412,7 +459,13 @@ pub fn answer(
       }
       Findings(findings=FixedArray::from_array(found))
     }
-    Doctor(_) | Check(..) | Finding(..) | Explore(..) | Replay(..) | Fix(..) =>
-      Doctor(findings=[])
+    Doctor(_)
+    | Check(..)
+    | Flow(..)
+    | Finding(..)
+    | Explore(..)
+    | Replay(..)
+    | LightboxFlows(..)
+    | Fix(..) => Doctor(findings=[])
   }
 }

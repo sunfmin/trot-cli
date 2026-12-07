@@ -38,6 +38,31 @@ fn Fields::text(self : Fields, key : String) -> String {
 }
 
 ///|
+/// A text of one line.
+fn Fields::line(self : Fields, key : String) -> String {
+  let line = self.text(key)
+  if line.contains("\n") {
+    self.2.push("`\{key}` is more than one line")
+  }
+  line
+}
+
+///|
+/// A whole number of 1 or more that may be `null` or left out.
+fn Fields::optional_count(self : Fields, key : String) -> Int32? {
+  self.1.push(key)
+  match self.0.get(key) {
+    None | Some(Null) => None
+    Some(Number(n, ..)) if n >= 1 && n.to_int().to_double() == n =>
+      Some(n.to_int())
+    Some(_) => {
+      self.2.push("`\{key}` is not a whole number of 1 or more")
+      None
+    }
+  }
+}
+
+///|
 /// A text that may be `null` or left out.
 fn Fields::optional_text(self : Fields, key : String) -> String? {
   match self.0.get(key) {
@@ -130,17 +155,22 @@ fn[T : @help.Table] Fields::optional_code(
 ///|
 /// The file's `kind` and `version`: `trot-cli.<kind>`, at this format.
 fn Fields::header(self : Fields, kind : String) -> Unit {
-  let want = "trot-cli.\{kind}"
+  self.opens("trot-cli.\{kind}", format_version)
+}
+
+///|
+/// The file's `kind` and `version`: `want`, at `format`.
+fn Fields::opens(self : Fields, want : String, format : Int32) -> Unit {
   let have = self.text("kind")
   if have != "" && have != want {
     self.2.push("`kind` is `\{have}`, not `\{want}`")
   }
   self.1.push("version")
   match self.0.get("version") {
-    Some(Number(version, ..)) if version == format_version.to_double() => ()
+    Some(Number(version, ..)) if version == format.to_double() => ()
     Some(Number(version, ..)) =>
       self.2.push(
-        "`version` \{version} is unknown: this trot-cli reads \{format_version}",
+        "`version` \{version} is unknown: this trot-cli reads \{format}",
       )
     _ => self.2.push("`version` is missing, or not a number")
   }
@@ -176,11 +206,34 @@ fn is_name(text : String) -> Bool {
 ///|
 fn step_from(json : Json, faults : Array[String]) -> Step {
   guard Fields::new(json, "a step", faults) is Some(fields) else {
-    return { screen: "", state: "", }
+    return { name: "", description: "", screen: "", state: "", }
   }
-  let step = { screen: fields.text("screen"), state: fields.text("state"), }
+  let step = {
+    name: fields.line("name"),
+    description: fields.line("description"),
+    screen: fields.line("screen"),
+    state: fields.line("state"),
+  }
+  if step.name.contains("]") {
+    faults.push("a step's `name` holds `]`, which ends it in a script")
+  }
   fields.finish()
   step
+}
+
+///|
+/// The steps of a flow, at least one, each name once.
+fn Fields::steps(self : Fields) -> FixedArray[Step] {
+  let steps = self.array("steps").map(step => step_from(step, self.2))
+  if self.0.get("steps") is Some(Array([])) {
+    self.2.push("`steps` is empty: a flow has at least one step")
+  }
+  for i, step in steps {
+    if step.name != "" && steps[:i].iter().any(s => s.name == step.name) {
+      self.2.push("two steps are named `\{step.name}`")
+    }
+  }
+  FixedArray::from_array(steps)
 }
 
 ///|
@@ -189,25 +242,24 @@ fn flow_from(json : Json, faults : Array[String]) -> Flow {
   guard Fields::new(json, "the file", faults) is Some(fields) else {
     return {
       name: "",
+      title: "",
       description: "",
+      order: None,
       engine: Playwright,
-      script: "",
+      script: None,
       steps: [],
     }
   }
   fields.header("flow")
   let name = fields.name("name")
-  let description = fields.text("description")
+  let title = fields.line("title")
+  let description = fields.line("description")
+  let order = fields.optional_count("order")
   let engine = fields.code("engine", Engine::all(), Playwright)
-  let script = fields.text("script")
-  let steps = FixedArray::from_array(
-    fields.array("steps").map(step => step_from(step, faults)),
-  )
-  if fields.0.get("steps") is Some(Array([])) {
-    faults.push("`steps` is empty: a flow has at least one step")
-  }
+  let script = fields.optional_text("script")
+  let steps = fields.steps()
   fields.finish()
-  { name, description, engine, script, steps, }
+  { name, title, description, order, engine, script, steps, }
 }
 
 ///|
@@ -341,10 +393,16 @@ fn Rule::fix(self : Rule) -> String {
       "name it in the script as `[finding:<id>]` (in the title of the test that asserts it), or withdraw it with its reason"
     FindingUnregistered =>
       "register it with `trot-cli finding add`, or take the name out of the script"
+    StepUnnamed =>
+      "where the script is at the step, picture it: `await test.info().attach('[step:<name>]', { body: await page.screenshot(), contentType: 'image/png' })`"
     Untried =>
       "run `trot-cli explore done --flow <flow>`: it tries the script, and records the one that passed"
     StrayFile =>
       "remove it from the ledger: screenshots belong to lightbox, run artifacts under `~/.cache/trot-cli/`"
+    TitleTwice =>
+      "give one of them another: `trot-cli explore begin --flow <flow> --title <title>`"
+    FlowsFile =>
+      "run `trot-cli lightbox flows` and commit the file; to change a flow, change its `flow.json` (`trot-cli explore begin`), never this file"
     OpenDefect =>
       "end it: fix it and run `trot-cli fix done <id> --flow <flow>`, file it with `trot-cli fix filed <id> --flow <flow> --issue <checkout>#<n>`, or `trot-cli finding withdraw <id> --flow <flow> --why <reason>`"
   }
@@ -596,9 +654,22 @@ pub fn read(tree : Tree) -> Ledger {
 ///|
 /// The finding ids a script names, each as `[finding:<id>]`, in order, once.
 pub fn named_findings(script : String) -> Array[String] {
+  named(script, "finding")
+}
+
+///|
+/// The steps a script, or a picture of its report, names, each as
+/// `[step:<name>]`, in order, once.
+pub fn named_steps(text : String) -> Array[String] {
+  named(text, "step")
+}
+
+///|
+/// What `text` names as `[<what>:<name>]`, in order, once.
+fn named(text : String, what : String) -> Array[String] {
   let names = []
   let mut first = true
-  for piece in script.split("[finding:") {
+  for piece in text.split("[\{what}:") {
     if first {
       first = false
       continue
@@ -635,14 +706,20 @@ pub fn check(
   for entry in ledger.entries {
     let flow = entry.flow
     let definition = "\{flows_dir}/\{flow.name}/\{definition_file}"
-    guard scripts.iter().find_first(file => file.path == flow.script)
+    // A flow not explored yet has no script, and nothing for one to assert.
+    if flow.script is None && entry.findings.is_empty() {
+      continue
+    }
+    let path = flow.script.unwrap_or("")
+    guard scripts.iter().find_first(file => file.path == path)
       is Some({ text: Some(script), .. }) else {
+      let why = if flow.script is None {
+        "names no script, and the flow has findings"
+      } else {
+        "names the script `\{path}`, which is not a file"
+      }
       problems.push(
-        problem(
-          ScriptMissing,
-          definition,
-          "`\{definition}` names the script `\{flow.script}`, which is not a file",
-        ),
+        problem(ScriptMissing, definition, "`\{definition}` \{why}"),
       )
       continue
     }
@@ -657,7 +734,7 @@ pub fn check(
           problem(
             FindingUnnamed,
             file,
-            "`\{file}` is not named in `\{flow.script}` as `[finding:\{finding.id}]`",
+            "`\{file}` is not named in `\{path}` as `[finding:\{finding.id}]`",
           ),
         )
       }
@@ -668,10 +745,24 @@ pub fn check(
         problems.push(
           problem(
             FindingUnregistered,
-            flow.script,
-            "`\{flow.script}` names `[finding:\{name}]`, and `\{flow.name}` has no finding `\{name}`",
+            path,
+            "`\{path}` names `[finding:\{name}]`, and `\{flow.name}` has no finding `\{name}`",
           ),
         )
+      }
+    }
+    if flow.engine == Playwright {
+      let pictured = named_steps(script)
+      for step in flow.steps {
+        if !pictured.contains(step.name) {
+          problems.push(
+            problem(
+              StepUnnamed,
+              path,
+              "`\{path}` does not name the step `\{step.name}` of `\{flow.name}` as `[step:\{step.name}]`",
+            ),
+          )
+        }
       }
     }
     // A script that must change for a problem above is tried after that.
@@ -686,12 +777,13 @@ pub fn check(
       problems.push(
         problem(
           Untried,
-          flow.script,
-          "`\{flow.script}`, the script of `\{flow.name}`, \{why}",
+          path,
+          "`\{path}`, the script of `\{flow.name}`, \{why}",
         ),
       )
     }
   }
+  problems.push_iter(titles_twice(ledger).iter())
   for file in tree.files {
     let file = file.path
     let stray = is_picture(file) ||

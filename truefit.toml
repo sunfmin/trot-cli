@@ -103,3 +103,39 @@ name = "open-defect-not-fixed-by-replay"
 says = "An `open` defect a replay sees pass stays open: only `fix done` proves it."
 source = "docs/adr/0004-every-defect-ends.md:7"
 check = ["test a filed defect turns fixed when a replay sees it green"]
+
+[[promise]]
+name = "flow-file-only-generated"
+says = "**lightbox.flows.json is only generated**: `lightbox flows` writes it, and `check` refuses one that differs from what it would write, a missing one too."
+source = "docs/adr/0005-the-handover-to-lightbox.md:6"
+check = ["test check: flows_file for a lightbox.flows.json edited by hand or missing", "test lightbox flows: writes what check takes and refuses a title twice"]
+
+[[promise]]
+name = "imported-flow-has-no-script"
+says = "**An imported flow has no script**: `flow import` defines every flow of the file or none, and never over a flow the ledger has; `check` takes a flow without a script until it has findings, and `replay` leaves it out."
+source = "docs/adr/0005-the-handover-to-lightbox.md:8"
+check = ["test flow import: imealagent's five flows in order generate its file again"]
+
+[[promise]]
+name = "script-takes-the-picture"
+says = "**The script takes the picture**: at a step it attaches a screenshot named `[step:<name>]` by Playwright's own `attach`, which the report carries; `check` refuses a web flow's script that does not name every step, `step_unnamed`."
+source = "docs/adr/0005-the-handover-to-lightbox.md:9"
+check = ["test check: step_unnamed for a step the script does not picture"]
+
+[[promise]]
+name = "pictures-pass-through"
+says = "**Pictures pass through the worktree**: lightbox knows a picture by its path in the repository, so they wait in .trot-cli/lightbox/, ignored by git, and are removed once handed over; the replay record keeps each one's path and version."
+source = "docs/adr/0005-the-handover-to-lightbox.md:10"
+check = ["test replay --lightbox: one picture per step in lightbox and only its path and version in the ledger", "test a replay hands one picture per step reached and records its path and version"]
+
+[[promise]]
+name = "replay-outlives-lightbox"
+says = "**A replay outlives lightbox's refusal**: the replay records are written, and the command is refused `lightbox` with lightbox's own message and fix."
+source = "docs/adr/0005-the-handover-to-lightbox.md:11"
+check = ["test replay --lightbox: one picture per step in lightbox and only its path and version in the ledger", "test what lightbox refuses is answered with its own message and fix"]
+
+[[promise]]
+name = "owner-asked-by-explore-review"
+says = "**The owner is asked by `explore review`**: it runs the draft as it is, hands what it pictured to `lightbox review`, and answers what the owner said."
+source = "docs/adr/0005-the-handover-to-lightbox.md:12"
+check = ["test explore review: an untried draft's pictures go to lightbox review and its verdict is answered"]

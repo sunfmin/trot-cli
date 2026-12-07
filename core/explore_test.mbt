@@ -93,7 +93,12 @@ test "a finding is updated field by field, and withdrawn once with its reason" {
 ///|
 test "a flow cut off in its last replay is done only with why, kept as a decision" {
   let cut = checkout(
-    Some({ commit: "0123456789abcdef", verdict: Cutoff, findings: [], }),
+    Some({
+      commit: "0123456789abcdef",
+      verdict: Cutoff,
+      findings: [],
+      pictures: [],
+    }),
   )
   guard @core.cutoff_decision(cut, None) is Err(refused) else {
     fail("not refused")

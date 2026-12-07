@@ -6,6 +6,7 @@ let cart_spec : String =
   #|
   #|test('[finding:count-shown] the cart counts the mugs', async ({ page }) => {
   #|  await page.goto('/');
+  #|  await test.info().attach('[step:Open the shop]', { body: await page.screenshot(), contentType: 'image/png' });
   #|  await page.getByRole('button', { name: 'Add' }).click();
   #|  await expect(page.locator('#count')).toHaveText('1');
   #|});
@@ -13,6 +14,7 @@ let cart_spec : String =
   #|test('[finding:total-follows] the total follows the quantity', async ({ page }) => {
   #|  await page.goto('/');
   #|  await page.getByRole('button', { name: 'Add' }).dblclick();
+  #|  await test.info().attach('[step:Fill the cart]', { body: await page.screenshot(), contentType: 'image/png' });
   #|  expect(await page.title()).toBe('Shop');
   #|  await expect(page.locator('#total')).toHaveText('$20', { timeout: 500 });
   #|});
@@ -36,8 +38,8 @@ async fn exploring(spec : String, exe : String) -> String {
     done(
       dir,
       [
-        "explore", "begin", "--flow", "cart", "--description", "A shopper fills the cart",
-        "--script", "e2e/cart.spec.ts", "--steps", "home: the shop open\nhome: two mugs in the cart",
+        "explore", "begin", "--flow", "cart", "--title", "Count the mugs", "--description",
+        "A shopper fills the cart", "--script", "e2e/cart.spec.ts", "--steps", "home: the shop open | Open the shop | A mug and an empty cart\nhome: two mugs in the cart | Fill the cart | Two mugs and their total",
       ],
       exe,
     ),
@@ -161,7 +163,7 @@ async test "explore done: a finding named with no assertion and an assertion nam
   )
   assert_eq(faults.map(f => f.0), ["not_asserted", "assertion_unnamed"])
   assert_true(faults[0].1.contains("`count-shown`"), msg=faults[0].1)
-  assert_true(faults[1].1.contains("e2e/cart.spec.ts:7:"), msg=faults[1].1)
+  assert_true(faults[1].1.contains("e2e/cart.spec.ts:8:"), msg=faults[1].1)
 }
 
 ///|
@@ -173,7 +175,7 @@ async test "explore done: an assertion never seen red is refused" {
     ),
   )
   assert_eq(faults.map(f => f.0), ["never_red"])
-  assert_true(faults[0].1.contains("e2e/cart.spec.ts:12:"), msg=faults[0].1)
+  assert_true(faults[0].1.contains("e2e/cart.spec.ts:14:"), msg=faults[0].1)
 }
 
 ///|
@@ -231,14 +233,15 @@ async test "explore begin: a repository's first flow, and every field it lacks" 
   let made = done(
     dir,
     [
-      ..begin, "--description", "d", "--script", "e2e/cart.spec.ts", "--steps", "home: open",
+      ..begin, "--title", "Cart", "--description", "d", "--script", "e2e/cart.spec.ts",
+      "--steps", "home: open | Open | The shop",
     ],
     exe,
   )
   let again = done(dir, begin, exe)
   @fs.remove(dir, recursive=true)
   assert_eq(code, 2)
-  for field in ["description", "script", "steps"] {
+  for field in ["title", "description", "script", "steps"] {
     assert_true(
       lacks.stringify().contains("`\{field}` is empty"),
       msg=lacks.stringify(),
@@ -247,6 +250,8 @@ async test "explore begin: a repository's first flow, and every field it lacks" 
   guard (@json.from_json(made) : @core.Answer) is Flow(entry~) else {
     fail(made.stringify())
   }
-  assert_eq(entry.flow.steps, [{ screen: "home", state: "open", }])
+  assert_eq(entry.flow.steps, [
+    { name: "Open", description: "The shop", screen: "home", state: "open", },
+  ])
   assert_eq(again, made)
 }

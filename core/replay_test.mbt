@@ -11,10 +11,16 @@ fn checkout(last : @ledger.Replay?) -> @ledger.Entry {
   {
     flow: {
       name: "checkout",
+      title: "Check out",
       description: "d",
+      order: None,
       engine: Playwright,
-      script: "e2e/checkout.spec.ts",
-      steps: [{ screen: "cart", state: "two", }],
+      script: Some("e2e/checkout.spec.ts"),
+      steps: [
+        { name: "Open", description: "d", screen: "cart", state: "two", },
+        { name: "Pay", description: "d", screen: "pay/card", state: "two", },
+        { name: "Back", description: "d", screen: "cart", state: "two", },
+      ],
     },
     findings: [
       {
@@ -76,7 +82,7 @@ fn replay(
     Ran(report=Some(report), output=""),
     "2026-12-09",
   )
-  guard answer is Replayed(commit="c2", replays=[flow]) &&
+  guard answer is Replayed(commit="c2", replays=[flow], ..) &&
     writes is [("qa/flows/checkout/replay.json", record)] else {
     abort("not one replay")
   }
@@ -100,6 +106,7 @@ test "every assertion held: green, each finding passed" {
   assert_eq(record, {
     commit: "c2",
     verdict: Green,
+    pictures: [],
     findings: [
       { id: "cart-total", outcome: Passed, commit: "c2", red: None, },
       { id: "pay-shown", outcome: Passed, commit: "c2", red: None, },
@@ -133,6 +140,7 @@ test "against the last record: fixed and regressed" {
   let last : @ledger.Replay = {
     commit: "c1",
     verdict: Red,
+    pictures: [],
     findings: [
       { id: "cart-total", outcome: Failed, commit: "c1", red: Some("c1"), },
       { id: "pay-shown", outcome: Passed, commit: "c1", red: None, },
@@ -156,6 +164,7 @@ test "an action failed: cutoff, and the findings it kept from running keep their
   let last : @ledger.Replay = {
     commit: "c1",
     verdict: Green,
+    pictures: [],
     findings: [{ id: "cart-total", outcome: Passed, commit: "c1", red: None, }],
   }
   let (flow, record) = replay(
@@ -211,6 +220,7 @@ test "a product that never came up: setup-failed with its log, no result recorde
   let last : @ledger.Replay = {
     commit: "c1",
     verdict: Green,
+    pictures: [],
     findings: [{ id: "cart-total", outcome: Passed, commit: "c1", red: None, }],
   }
   let (answer, writes) = @core.replayed(
@@ -225,6 +235,7 @@ test "a product that never came up: setup-failed with its log, no result recorde
   let record : @ledger.Replay = {
     commit: "c2",
     verdict: SetupFailed,
+    pictures: [],
     findings: last.findings,
   }
   assert_eq(writes, [("qa/flows/checkout/replay.json", ToJson::to_json(record))])
@@ -245,7 +256,11 @@ test "a replay answer reads back" {
     None,
     report([("[finding:cart-total] the total follows", asserted)]),
   )
-  let answer = @core.Answer::Replayed(commit="c2", replays=[flow])
+  let answer = @core.Answer::Replayed(
+    commit="c2",
+    replays=[flow],
+    lightbox=None,
+  )
   let back : @core.Answer = @json.from_json(
     @json.parse(ToJson::to_json(answer).stringify()),
   )

@@ -50,9 +50,12 @@ pub impl @help.Table for Engine with fn help(self) {
 }
 
 ///|
-/// One step of a flow: the screen it is on and the state it is in there.
-#derive(Eq, Debug)
+/// One step of a flow: the screen it is on and the state it is in there, with
+/// its name, the flow's own, and one line on it, in the product's words.
+#derive(Eq, Debug, ToJson)
 pub(all) struct Step {
+  name : String
+  description : String
   screen : String
   state : String
 }
@@ -62,10 +65,16 @@ pub(all) struct Step {
 #derive(Eq, Debug)
 pub(all) struct Flow {
   name : String
+  /// Its name in the product's own words, as lightbox shows it.
+  title : String
   description : String
+  /// Its place among the flows lightbox shows; those without one come after,
+  /// by name.
+  order : Int32?
   engine : Engine
-  /// The executable script that replays it, from the repository's root.
-  script : String
+  /// The executable script that replays it, from the repository's root;
+  /// `None` for a flow imported and not explored yet.
+  script : String?
   steps : FixedArray[Step]
 }
 
@@ -251,8 +260,11 @@ pub(all) enum Rule {
   ScriptMissing
   FindingUnnamed
   FindingUnregistered
+  StepUnnamed
   Untried
   StrayFile
+  TitleTwice
+  FlowsFile
   OpenDefect
 }
 
@@ -269,8 +281,11 @@ pub fn Rule::all() -> Array[Rule] {
     ScriptMissing,
     FindingUnnamed,
     FindingUnregistered,
+    StepUnnamed,
     Untried,
     StrayFile,
+    TitleTwice,
+    FlowsFile,
     OpenDefect,
   ]
 }
@@ -287,8 +302,11 @@ pub impl @help.Table for Rule with fn code(self) {
     ScriptMissing => "script_missing"
     FindingUnnamed => "finding_unnamed"
     FindingUnregistered => "finding_unregistered"
+    StepUnnamed => "step_unnamed"
     Untried => "untried"
     StrayFile => "stray_file"
+    TitleTwice => "title_twice"
+    FlowsFile => "flows_file"
     OpenDefect => "open_defect"
   }
 }
@@ -310,10 +328,15 @@ pub impl @help.Table for Rule with fn help(self) {
       "A defect or baseline, not withdrawn, is not named in its flow's script as `[finding:<id>]`."
     FindingUnregistered =>
       "A flow's script names `[finding:<id>]`, and the flow has no finding of that id."
+    StepUnnamed =>
+      "A web flow's script does not name one of the flow's steps as `[step:<name>]`, so no replay pictures it."
     Untried =>
       "A web flow's script is not the one that passed its trial run: it was never tried, or was changed since."
     StrayFile =>
       "A file the ledger does not hold: a screenshot anywhere under `qa/` (lightbox holds them), or a file of `findings/` or `decisions/` that is not a finding's or decision's JSON."
+    TitleTwice => "Two flows have the same `title`: lightbox tells flows by it."
+    FlowsFile =>
+      "`lightbox.flows.json` is not what `trot-cli lightbox flows` writes from the ledger's flows: it was edited by hand, a flow changed since, or it is missing. A ledger without flows has none."
     OpenDefect =>
       "Only with `check --open`: a defect that has not ended, neither `fixed`, `filed` nor `withdrawn`."
   }
@@ -341,11 +364,13 @@ pub(all) struct File {
 
 ///|
 /// What the service read of the repository: whether `qa/` is there, and
-/// every file under it, the text of each JSON file under `qa/flows/` read.
+/// every file under it, the text of each JSON file under `qa/flows/` read;
+/// and the text of `lightbox.flows.json` at its root, when it is there.
 #derive(Debug)
 pub(all) struct Tree {
   exists : Bool
   files : FixedArray[File]
+  flows_file : String?
 }
 
 ///|

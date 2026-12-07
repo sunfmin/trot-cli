@@ -3,16 +3,40 @@
 /// to. It reads the product's repository at the request's `dir` on this
 /// machine (the ledger under `qa/`, each flow's script, and for `doctor`
 /// `qa/up.sh`, package.json and node_modules), and asks the core. `replay`,
-/// `explore done` and `fix done` run the product and its flows; those,
-/// `explore begin`, `fix filed` and `finding`'s verbs but `list` write the
-/// ledger.
+/// `explore done`, `explore review` and `fix done` run the product and its
+/// flows; `replay`, `explore begin`, `explore done`, `fix`, `flow import` and
+/// `finding`'s verbs but `list` write the ledger, and `lightbox flows`
+/// lightbox's flow file. `replay --lightbox` and `explore review` run
+/// lightbox.
 pub async fn handle(request : @core.Request) -> @core.Answer {
   let dir = request.dir()
   let tree = tree(dir)
   let ledger = @ledger.read(tree)
   match request {
-    Replay(up_timeout~, ..) =>
-      replay(request, tree, ledger, scripts(dir, ledger), up_timeout.get())
+    Replay(up_timeout~, lightbox~, ..) =>
+      replay(
+        request,
+        tree,
+        ledger,
+        scripts(dir, ledger),
+        up_timeout.get(),
+        lightbox,
+      )
+    Explore(verb=Review(timeout~, up_timeout~, ..), ..) =>
+      review(
+        request,
+        tree,
+        ledger,
+        scripts(dir, ledger),
+        timeout,
+        up_timeout.get(),
+      )
+    Flow(verb=Import(file~, engine~), ..) =>
+      write(
+        dir,
+        @core.import_flows(dir, ledger, file, text("\{dir}/\{file}"), engine),
+      )
+    LightboxFlows(_) => write(dir, @core.lightbox_flows(dir, ledger))
     Explore(verb=Done(cutoff~, up_timeout~, ..), ..) =>
       trial(
         request,
@@ -68,7 +92,7 @@ async fn write(
       @fs.mkdir(path.clamped_view(end=at), recursive=true, allow_existing=true)
     }
     let beside = "\{path}.writing"
-    @fs.write_text(beside, file.1.stringify(indent=2) + "\n")
+    @fs.write_text(beside, @ledger.file_text(file.1))
     @fs.rename(beside, path, replace=true)
   }
   answer
@@ -108,18 +132,19 @@ async fn up(dir : String) -> @core.Up {
 
 ///|
 /// The ledger's files under `qa/` at `dir`: every path, and the text of each
-/// JSON file under `qa/flows/`.
+/// JSON file under `qa/flows/`; and lightbox's flow file.
 async fn tree(dir : String) -> @ledger.Tree {
   let qa = "\{dir}/\{@ledger.qa_dir}"
+  let flows_file = text("\{dir}/\{@ledger.flows_file}")
   let exists = try @fs.exists(qa) && @fs.kind(qa) is Directory catch {
     _ => false
   }
   if !exists {
-    return { exists: false, files: [], }
+    return { exists: false, files: [], flows_file, }
   }
   let files = []
   walk(dir, @ledger.qa_dir, files)
-  { exists: true, files: FixedArray::from_array(files), }
+  { exists: true, files: FixedArray::from_array(files), flows_file, }
 }
 
 ///|
@@ -158,10 +183,9 @@ async fn scripts(
 ) -> FixedArray[@ledger.File] {
   let scripts = []
   for entry in ledger.entries {
-    scripts.push(@ledger.File::{
-      path: entry.flow.script,
-      text: text("\{dir}/\{entry.flow.script}"),
-    })
+    if entry.flow.script is Some(path) {
+      scripts.push(@ledger.File::{ path, text: text("\{dir}/\{path}"), })
+    }
   }
   FixedArray::from_array(scripts)
 }

@@ -58,10 +58,13 @@ test "a request is its command under `command`, its verb under `verb`" {
       ),
       @core.Request::Explore(
         verb=Begin(flow="checkout", edit={
+          title: Some("t"),
           description: None,
           engine: Some(Appium),
           script: Some("e2e/a.ts"),
-          steps: Some([{ screen: "cart", state: "empty", }]),
+          steps: Some([
+            { name: "n", description: "d", screen: "cart", state: "empty", },
+          ]),
         }),
         dir=".",
       ),
@@ -76,8 +79,22 @@ test "a request is its command under `command`, its verb under `verb`" {
       @core.Request::Replay(
         flows=["checkout"],
         up_timeout=@core.UpTimeout::new(60),
+        lightbox=true,
         dir=".",
       ),
+      @core.Request::Explore(
+        verb=Review(
+          flow="checkout",
+          timeout="2h",
+          up_timeout=@core.UpTimeout::new(60),
+        ),
+        dir=".",
+      ),
+      @core.Request::Flow(
+        verb=Import(file="lightbox.flows.json", engine=Appium),
+        dir=".",
+      ),
+      @core.Request::LightboxFlows(dir="."),
     ] {
     assert_eq(round_trip(request), request)
   }
@@ -94,10 +111,19 @@ let finding_edit : @core.FindingEdit = {
 ///|
 let flow : @ledger.Flow = {
   name: "checkout",
+  title: "Check out",
+  order: Some(2),
   description: "A shopper buys what is in the cart",
   engine: Playwright,
-  script: "e2e/checkout.spec.ts",
-  steps: [{ screen: "cart", state: "two items", }],
+  script: Some("e2e/checkout.spec.ts"),
+  steps: [
+    {
+      name: "Open the cart",
+      description: "Two items",
+      screen: "cart",
+      state: "two items",
+    },
+  ],
 }
 
 ///|
@@ -152,9 +178,28 @@ test "an answer is its fields alone, and reads back" {
               red: Some("c1"),
             },
           ],
+          pictures: [{ step: "Open the cart", path: "p.png", version: 2, }],
         }),
         trial: Some({ script: "fnv1a64:1", }),
       }),
+      @core.Answer::Reviewed(review="{\"feedback\":[],\"summaries\":[]}"),
+      @core.Answer::Replayed(
+        commit="c1",
+        replays=[],
+        lightbox=Some({
+          batch: Some(3),
+          pictures: [
+            {
+              flow: "checkout",
+              step: "Open the cart",
+              path: "p.png",
+              version: 2,
+              outcome: "changed",
+            },
+          ],
+          missing: [{ flow: "checkout", step: "Pay", }],
+        }),
+      ),
       @core.Answer::Recorded(finding={ flow: "checkout", finding, }),
       @core.Answer::Findings(findings=[{ flow: "checkout", finding, }]),
       @core.Answer::broken(".", [
