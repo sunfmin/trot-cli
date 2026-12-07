@@ -186,7 +186,8 @@ let acted_on : Array[String] = [
 ]
 
 ///|
-/// A node of the tree WebDriverAgent answers, as `elements` reads it.
+/// A node of the tree WebDriverAgent answers, `around` the index of the one
+/// it is in: a list, as `moon prove` cannot read a type that holds itself.
 priv struct Node {
   kind : String
   id : String?
@@ -196,7 +197,7 @@ priv struct Node {
   name : String?
   visible : Bool
   rect : Rect
-  children : Array[Node]
+  around : Int32?
 }
 
 ///|
@@ -211,65 +212,57 @@ fn some_text(object : Map[String, Json], key : String) -> String? {
 }
 
 ///|
-/// The node `json` holds, with those under it.
-fn node(json : Json) -> Node? {
-  guard json is Object(object) else { return None }
+/// A node's `rect`, in whole points.
+fn rect_of(object : Map[String, Json]) -> Rect {
   let side = (key : String) => {
     match object.get("rect") {
-      Some(Object(rect)) =>
-        match rect.get(key) {
-          Some(Number(n, ..)) => n.to_int()
-          _ => 0
-        }
+      Some(Object(rect)) if rect.get(key) is Some(Number(n, ..)) => n.to_int()
       _ => 0
     }
   }
+  { x: side("x"), y: side("y"), width: side("width"), height: side("height"), }
+}
+
+///|
+/// Adds the node `json` holds to `nodes`, then those in it but the keys of a
+/// keyboard.
+fn add_nodes(json : Json, around : Int32?, nodes : Array[Node]) -> Unit {
+  guard json is Object(object) else { return }
   let kind = some_text(object, "type").unwrap_or("Other")
-  Some({
-    kind: kind
-    .strip_prefix("XCUIElementType")
-    .map(kind => kind.to_owned())
-    .unwrap_or(kind),
+  let kind = kind.strip_prefix("XCUIElementType").unwrap_or(kind).to_owned()
+  let at = nodes.length()
+  nodes.push({
+    kind,
     id: some_text(object, "rawIdentifier"),
     label: some_text(object, "label"),
     value: some_text(object, "value"),
     name: some_text(object, "name"),
     visible: object.get("isVisible") is Some(String("1") | True | Number(1, ..)),
-    rect: {
-      x: side("x"),
-      y: side("y"),
-      width: side("width"),
-      height: side("height"),
-    },
-    children: array_of(object, "children").filter_map(node),
+    rect: rect_of(object),
+    around,
   })
+  if kind != "Keyboard" {
+    for child in array_of(object, "children") {
+      add_nodes(child, Some(at), nodes)
+    }
+  }
 }
 
 ///|
-/// How many nodes of the tree under `node`, it among them, `is_it` holds for.
-fn Node::count(self : Node, is_it : (Node) -> Bool) -> Int32 {
-  let mut count = if is_it(self) { 1 } else { 0 }
-  for child in self.children {
-    count += child.count(is_it)
+/// The selector that finds `self` and no other of `nodes`: its accessibility
+/// id, else its kind and label; `None` when neither tells it from another.
+fn Node::selector(self : Node, nodes : Array[Node]) -> String? {
+  let alone = (is_it : (Node) -> Bool) => nodes.filter(is_it).length() == 1
+  match (self.id, self.label) {
+    (Some(id), _) if alone(node => node.name == Some(id)) => Some("~\{id}")
+    (_, Some(label)) if alone(node => {
+        node.kind == self.kind && node.label == Some(label)
+      }) =>
+      Some(
+        "-ios predicate string:type == \"XCUIElementType\{self.kind}\" AND label == \{Json::string(label).stringify()}",
+      )
+    _ => None
   }
-  count
-}
-
-///|
-/// The selector that finds `self` and nothing else under `root`: its
-/// accessibility id, else its kind and label; `None` when neither tells it
-/// from another.
-fn Node::selector(self : Node, root : Node) -> String? {
-  if self.id is Some(id) && root.count(node => node.name == Some(id)) == 1 {
-    return Some("~\{id}")
-  }
-  if self.label is Some(label) &&
-    root.count(node => node.kind == self.kind && node.label == Some(label)) == 1 {
-    return Some(
-      "-ios predicate string:type == \"XCUIElementType\{self.kind}\" AND label == \{Json::string(label).stringify()}",
-    )
-  }
-  None
 }
 
 ///|
@@ -278,54 +271,52 @@ fn Node::selector(self : Node, root : Node) -> String? {
 /// without the application, its windows, a text that repeats the element
 /// around it, and the keys of a keyboard.
 pub fn elements(source : Json) -> FixedArray[Element] {
+  let nodes = []
+  add_nodes(source, None, nodes)
   let found : Array[Element] = []
-  guard node(source) is Some(root) else { return [] }
-  fn walk(node : Node, around : (Int32, String?)?) {
+  // For each node, the element it is or is in.
+  let within : Array[Element?] = []
+  for node in nodes {
+    let around = node.around.bind(at => within[at])
     let frame = node.kind == "Application" || node.kind == "Window"
     let says = node.id is Some(_) ||
       node.label is Some(_) ||
       node.value is Some(_)
     let repeats = node.kind == "StaticText" &&
       node.id is None &&
-      around is Some((_, Some(label))) &&
+      around is Some({ label: Some(label), .. }) &&
       node.label == Some(label)
-    let mut within = around
-    if node.visible &&
-      !frame &&
-      !repeats &&
-      (says || acted_on.contains(node.kind)) {
-      let n = found.length() + 1
-      let find = node.selector(root)
-      let { x, y, width, height, } = node.rect
-      found.push({
-        n,
-        kind: node.kind,
-        id: node.id,
-        label: node.label,
-        value: if node.value == node.label {
-          None
-        } else {
-          node.value
-        },
-        inside: around.map(around => around.0),
-        rect: node.rect,
-        find,
-        tap: if find is None {
-          Some([x + width / 2, y + height / 2])
-        } else {
-          None
-        },
-      })
-      within = Some((n, node.label))
+    if !node.visible ||
+      frame ||
+      repeats ||
+      !(says || acted_on.contains(node.kind)) {
+      within.push(around)
+      continue
     }
-    if node.kind != "Keyboard" {
-      for child in node.children {
-        walk(child, within)
-      }
+    let find = node.selector(nodes)
+    let { x, y, width, height, } = node.rect
+    let element = {
+      n: found.length() + 1,
+      kind: node.kind,
+      id: node.id,
+      label: node.label,
+      value: if node.value == node.label {
+        None
+      } else {
+        node.value
+      },
+      inside: around.map(around => around.n),
+      rect: node.rect,
+      find,
+      tap: if find is None {
+        Some([x + width / 2, y + height / 2])
+      } else {
+        None
+      },
     }
+    found.push(element)
+    within.push(Some(element))
   }
-
-  walk(root, None)
   FixedArray::from_array(found)
 }
 
@@ -365,7 +356,10 @@ pub let boxes_script : String =
 ///|
 /// The width in points of the screen `source` is of: its application's.
 pub fn screen_width(source : Json) -> Int32 {
-  node(source).map(root => root.rect.width).unwrap_or(0)
+  match source {
+    Object(root) => rect_of(root).width
+    _ => 0
+  }
 }
 
 ///|
