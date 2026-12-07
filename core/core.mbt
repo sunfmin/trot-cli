@@ -38,13 +38,20 @@ pub(all) enum Request {
   Flow(verb~ : FlowVerb, dir~ : String)
   /// `trot-cli finding <verb>`.
   Finding(verb~ : FindingVerb, dir~ : String)
+  /// `trot-cli replay`: the web flows named, every one when `flows` is
+  /// empty, waiting `up_timeout` seconds at most for the product to answer.
+  Replay(flows~ : FixedArray[String], up_timeout~ : UpTimeout, dir~ : String)
 }
 
 ///|
 /// The repository a request reads.
 pub fn Request::dir(self : Request) -> String {
   match self {
-    Doctor(dir~) | Check(dir~) | Flow(dir~, ..) | Finding(dir~, ..) => dir
+    Doctor(dir~)
+    | Check(dir~)
+    | Flow(dir~, ..)
+    | Finding(dir~, ..)
+    | Replay(dir~, ..) => dir
   }
 }
 
@@ -66,6 +73,10 @@ pub(all) enum Refusal {
   NoFlow
   /// The ledger breaks one of its rules.
   Ledger(@ledger.Rule)
+  /// The repository has changes not committed, or no commit.
+  NotCommitted
+  /// A flow named to replay is not a web flow.
+  NotWeb
 }
 
 ///|
@@ -75,6 +86,8 @@ pub fn Refusal::all() -> Array[Refusal] {
   for rule in @ledger.Rule::all() {
     all.push(Ledger(rule))
   }
+  all.push(NotCommitted)
+  all.push(NotWeb)
   all
 }
 
@@ -83,6 +96,8 @@ pub impl @help.Table for Refusal with fn code(self) {
   match self {
     Usage => "usage"
     NoFlow => "no_flow"
+    NotCommitted => "not_committed"
+    NotWeb => "not_web"
     Ledger(rule) => @help.Table::code(rule)
   }
 }
@@ -94,6 +109,10 @@ pub impl @help.Table for Refusal with fn help(self) {
       "The arguments do not parse: the message names what is wrong, and the command's `--help` says what it takes."
     NoFlow =>
       "The ledger has no flow of that name: `trot-cli flow list` lists the flows it has."
+    NotCommitted =>
+      "The repository at `--dir` has changes not committed (a replay record aside), or is not a git repository with a commit: a replay is of a commit, which its record names."
+    NotWeb =>
+      "A flow named to replay is not a web flow: `replay` runs the flows whose engine is `playwright`."
     Ledger(rule) => @help.Table::help(rule)
   }
 }
@@ -131,6 +150,8 @@ pub(all) enum Answer {
   Doctor(findings~ : FixedArray[Finding])
   /// `finding list`'s answer: each finding with its flow.
   Findings(findings~ : FixedArray[FlowFinding])
+  /// `replay`'s answer: the commit it ran on, and each flow's replay.
+  Replayed(commit~ : String, replays~ : FixedArray[FlowReplay])
   /// A refusal, naming every fault at once.
   Refused(error~ : String, faults~ : FixedArray[Fault])
 }
@@ -170,6 +191,8 @@ pub fn Refusal::exit_code(
     Usage => ExitCode::new(2)
     Ledger(_) => ExitCode::new(3)
     NoFlow => ExitCode::new(4)
+    NotCommitted => ExitCode::new(5)
+    NotWeb => ExitCode::new(6)
   }
 }
 
@@ -294,6 +317,6 @@ pub fn answer(
       }
       Findings(findings=FixedArray::from_array(found))
     }
-    Doctor(_) | Check(_) => Doctor(findings=[])
+    Doctor(_) | Check(_) | Replay(..) => Doctor(findings=[])
   }
 }

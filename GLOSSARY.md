@@ -11,5 +11,6 @@ The words of trot-cli, as its help, code and ledger use them.
 - **script**: a flow's executable replay: a Playwright Test .spec.ts, or an Appium script. It names each finding it asserts as `[finding:<id>]`.
 - **explore**: driving the product by hand (the Playwright CLI, Appium) to learn a flow or find what is wrong, before there is a script.
 - **replay**: running a flow's script against the product, started by qa/up.sh.
+- **replay record**: a flow's replay.json in the ledger: its last replay's verdict and the commit it ran on, and each finding's last result (passed or failed) with its commit, so the next replay answers it fixed or regressed.
 - **trial run**: a replay of a script just written or changed, to see it run before it guards anything.
-- **verdict**: how a replay ended: **green** (every assertion held), **red** (one did not), **cutoff** (stopped at its time limit), **setup-failed** (the product or the device never got ready, so nothing was asserted).
+- **verdict**: how a replay ended: **green** (every assertion held), **red** (one did not), **cutoff** (an action failed before the assertions after it: the flow no longer walks), **setup-failed** (the product or the device never got ready, so nothing was asserted).

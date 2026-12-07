@@ -1,0 +1,1 @@
+{"kind": "trot-cli.flow", "version": 1, "name": "checkout", "description": "A shopper puts two mugs in the cart", "engine": "playwright", "script": "e2e/checkout.spec.ts", "steps": [{"screen": "home", "state": "two mugs in the cart"}]}

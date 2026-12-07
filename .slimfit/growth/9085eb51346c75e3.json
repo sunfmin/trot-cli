@@ -1,0 +1,10 @@
+{
+  "tree": "7db50ce5583c2655d0531936deb78147515a74dd+d1fba762150c532c",
+  "lines": 993,
+  "serves": "trot-cli#2",
+  "considered": "ledger's Fields reader (reused for replay.json), core's no_flow and Answer::refuse (reused for the refusals), the existing doctor/check test fixture (reused for not_web); the FromJson of the replay answer, kept since every answer of this repo reads back",
+  "reviewer": "codex:01a24ea8-2032-7ef3-afb3-a185eb94731f:default",
+  "author": "claude-code:94c80655-1b22-5efb-af51-97fef632fc6f:opus",
+  "cut": "In core/replay.mbt, share finding and record construction between flow_replay and setup_failed, looking up each prior result once for both since_last and record retention, and derive each finding’s outcome from the first failed assertion or a nonempty set of all-passing tests to remove the four mutable accumulators. In service/replay.mbt, return the Run from the task group, branching on wait_up inside it, to remove the waited and ran temporaries while keeping deferred process-group cleanup.",
+  "answer": "Made in core/replay.mbt: setup_failed and record are gone into one flow_replay, each prior result looked up once, and judged() takes a finding's outcome from its first failed assertion or all its tests passed, no mutable accumulators. In service/replay.mbt: waited and ran are one variable set inside the group, branching on wait_up there; the Run cannot be returned from the group itself, as moonbitlang/async's with_task_group answers Unit."
+}

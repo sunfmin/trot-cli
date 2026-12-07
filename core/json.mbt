@@ -22,6 +22,13 @@ pub impl ToJson for Request with fn to_json(self) {
         "flow": optional_json(flow),
         "dir": ToJson::to_json(dir),
       }
+    Replay(flows~, up_timeout~, dir~) =>
+      {
+        "command": "replay",
+        "flows": ToJson::to_json(flows),
+        "up_timeout": ToJson::to_json(up_timeout.get()),
+        "dir": ToJson::to_json(dir),
+      }
   }
 }
 
@@ -47,6 +54,16 @@ pub impl @json.FromJson for Request with fn from_json(json, path) {
       }
     ("finding", "list") =>
       Finding(verb=List(flow=optional_from(object.get("flow"), path)), dir~)
+    ("replay", "") =>
+      match (object.get("flows"), object.get("up_timeout")) {
+        (Some(flows), Some(Number(seconds, ..))) =>
+          match up_timeout(seconds.to_int().to_string()) {
+            Ok(up_timeout) =>
+              Replay(flows=@json.from_json(flows, path~), up_timeout~, dir~)
+            Err(why) => raise path.error(why)
+          }
+        _ => raise path.error("`replay` names its `flows` and `up_timeout`")
+      }
     _ => raise path.error("no command `\{command}` with verb `\{verb}`")
   }
 }
@@ -128,6 +145,7 @@ pub impl ToJson for Answer with fn to_json(self) {
         "flow": ToJson::to_json(entry.flow),
         "findings": ToJson::to_json(entry.findings),
         "decisions": ToJson::to_json(entry.decisions),
+        "replay": optional_json(entry.replay),
       }
     Checked(flows~, findings~, decisions~) =>
       {
@@ -140,6 +158,8 @@ pub impl ToJson for Answer with fn to_json(self) {
     Flows(flows~) => { "flows": ToJson::to_json(flows) }
     Doctor(findings~) => { "findings": ToJson::to_json(findings) }
     Findings(findings~) => { "findings": ToJson::to_json(findings) }
+    Replayed(commit~, replays~) =>
+      { "commit": ToJson::to_json(commit), "replays": ToJson::to_json(replays) }
     Refused(error~, faults~) =>
       { "error": ToJson::to_json(error), "faults": ToJson::to_json(faults) }
   }
@@ -172,6 +192,7 @@ pub impl @json.FromJson for Answer with fn from_json(json, path) {
       flow: @json.from_json(flow, path~),
       findings: @json.from_json(findings, path~),
       decisions: @json.from_json(decisions, path~),
+      replay: optional_from(object.get("replay"), path),
     })
   } else if object.get("checked") is Some(Object(checked)) {
     Checked(
@@ -179,6 +200,9 @@ pub impl @json.FromJson for Answer with fn from_json(json, path) {
       findings=count(checked, "findings", path),
       decisions=count(checked, "decisions", path),
     )
+  } else if object.get("replays") is Some(replays) &&
+    object.get("commit") is Some(String(commit)) {
+    Replayed(commit~, replays=@json.from_json(replays, path~))
   } else if object.get("flows") is Some(flows) {
     Flows(flows=@json.from_json(flows, path~))
   } else if object.get("findings") is Some(findings) {
@@ -218,5 +242,129 @@ pub fn[T : @json.FromJson] optional_from(
   match json {
     None | Some(Null) => None
     Some(json) => Some(@json.from_json(json, path~))
+  }
+}
+
+///|
+pub impl ToJson for SinceLast with fn to_json(self) {
+  Json::string(@help.Table::code(self))
+}
+
+///|
+pub impl @json.FromJson for SinceLast with fn from_json(json, path) {
+  guard json is String(code) &&
+    SinceLast::all().iter().find_first(s => @help.Table::code(s) == code)
+    is Some(since) else {
+    raise path.error("not a `since_last`")
+  }
+  since
+}
+
+///|
+pub impl ToJson for FindingReplay with fn to_json(self) {
+  {
+    "id": ToJson::to_json(self.id),
+    "type": ToJson::to_json(self.kind),
+    "result": optional_json(self.outcome),
+    "since_last": ToJson::to_json(self.since_last),
+    "expected": optional_json(self.expected),
+    "actual": optional_json(self.actual),
+    "message": optional_json(self.message),
+  }
+}
+
+///|
+/// A code of `table` read back: the variant it names.
+fn[T : @help.Table] code_from(
+  json : Json?,
+  all : Array[T],
+  path : @json.JsonPath,
+) -> T raise @json.JsonDecodeError {
+  guard json is Some(String(code)) &&
+    all.iter().find_first(value => @help.Table::code(value) == code)
+    is Some(value) else {
+    raise path.error("not one of its codes")
+  }
+  value
+}
+
+///|
+/// An optional code of `table` read back: `null` is `None`.
+fn[T : @help.Table] optional_code(
+  json : Json?,
+  all : Array[T],
+  path : @json.JsonPath,
+) -> T? raise @json.JsonDecodeError {
+  match json {
+    None | Some(Null) => None
+    json => Some(code_from(json, all, path))
+  }
+}
+
+///|
+pub impl @json.FromJson for FindingReplay with fn from_json(json, path) {
+  guard json is Object(object) &&
+    object.get("id") is Some(String(id)) &&
+    object.get("since_last") is Some(since_last) else {
+    raise path.error(
+      "a finding's replay is `{\"id\", \"type\", \"result\", …}`",
+    )
+  }
+  {
+    id,
+    kind: code_from(object.get("type"), @ledger.Kind::all(), path),
+    outcome: optional_code(object.get("result"), @ledger.Outcome::all(), path),
+    since_last: @json.from_json(since_last, path~),
+    expected: optional_from(object.get("expected"), path),
+    actual: optional_from(object.get("actual"), path),
+    message: optional_from(object.get("message"), path),
+  }
+}
+
+///|
+pub impl ToJson for TestFailure with fn to_json(self) {
+  {
+    "test": ToJson::to_json(self.title),
+    "message": ToJson::to_json(self.message),
+  }
+}
+
+///|
+pub impl @json.FromJson for TestFailure with fn from_json(json, path) {
+  guard json is Object(object) &&
+    object.get("test") is Some(String(title)) &&
+    object.get("message") is Some(String(message)) else {
+    raise path.error("a failure is `{\"test\", \"message\"}`")
+  }
+  { title, message, }
+}
+
+///|
+pub impl ToJson for FlowReplay with fn to_json(self) {
+  {
+    "flow": ToJson::to_json(self.flow),
+    "verdict": ToJson::to_json(self.verdict),
+    "findings": ToJson::to_json(self.findings),
+    "failures": ToJson::to_json(self.failures),
+    "cutoff": optional_json(self.cutoff),
+    "log": optional_json(self.log),
+  }
+}
+
+///|
+pub impl @json.FromJson for FlowReplay with fn from_json(json, path) {
+  guard json is Object(object) &&
+    object.get("flow") is Some(String(flow)) &&
+    object.get("findings") is Some(findings) &&
+    object.get("failures") is Some(failures) else {
+    raise path.error("a flow's replay is `{\"flow\", \"verdict\", …}`")
+  }
+  {
+    flow,
+    verdict: code_from(object.get("verdict"), @ledger.Verdict::all(), path),
+    findings: @json.from_json(findings, path~),
+    failures: @json.from_json(failures, path~),
+    cutoff: optional_from(object.get("cutoff"), path),
+    log: optional_from(object.get("log"), path),
   }
 }

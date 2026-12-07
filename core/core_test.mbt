@@ -29,6 +29,11 @@ test "a request is its command under `command`, its verb under `verb`" {
       @core.Request::Check(dir="."),
       @core.Request::Flow(verb=List, dir="."),
       @core.Request::Finding(verb=List(flow=Some("checkout")), dir="."),
+      @core.Request::Replay(
+        flows=["checkout"],
+        up_timeout=@core.UpTimeout::new(60),
+        dir=".",
+      ),
     ] {
     assert_eq(round_trip(request), request)
   }
@@ -79,7 +84,16 @@ test "an answer is its fields alone, and reads back" {
       refused,
       checked,
       @core.Answer::Flows(flows=[flow]),
-      @core.Answer::Flow(entry={ flow, findings: [finding], decisions: [], }),
+      @core.Answer::Flow(entry={
+        flow,
+        findings: [finding],
+        decisions: [],
+        replay: Some({
+          commit: "c1",
+          verdict: Red,
+          findings: [{ id: "cart-total", outcome: Failed, commit: "c1", }],
+        }),
+      }),
       @core.Answer::Findings(findings=[{ flow: "checkout", finding, }]),
       @core.Answer::broken(".", [
         { rule: StrayFile, file: "qa/x.png", message: "m", fix: "f", },
@@ -101,6 +115,8 @@ test "a refusal exits with its code, an answer 0" {
     @core.ledger_exit,
   )
   assert_eq(@core.Refusal::NoFlow.exit_code().get(), 4)
+  assert_eq(@core.Refusal::NotCommitted.exit_code().get(), 5)
+  assert_eq(@core.Refusal::NotWeb.exit_code().get(), 6)
   assert_eq(@core.Answer::Doctor(findings=[]).exit_code().get(), 0)
 }
 

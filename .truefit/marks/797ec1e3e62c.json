@@ -1,0 +1,6 @@
+{
+  "mark": "not",
+  "sentence": "The record as one file per run: the ledger grows with every release, and the last result has to be searched for.",
+  "source": "docs/adr/0002-replay-of-web-flows.md:15",
+  "why": "context or a rejected option, not a promise the tool makes"
+}

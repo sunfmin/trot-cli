@@ -9,6 +9,7 @@ enum Command {
   Check
   Flow
   Finding
+  Replay
   Help
 }
 
@@ -93,6 +94,43 @@ impl @help.Command for Command with fn help(self) {
           ),
         ],
       )
+    Replay =>
+      @help.CommandHelp::new(
+        "replay",
+        group=by_the_agent,
+        text=(
+          #|Replays web flows against the product, as it is at the repository's commit: run it before a release, and to see a defect red before its fix and green after.
+          #|
+          #|It refuses a ledger that breaks a rule `check` names (exit {const:ledger_exit}), a flow the ledger has not (`no_flow`), one that is not a `playwright` flow (`not_web`), and a repository with changes not committed or no commit (`not_committed`): a replay is of a commit. Then it picks a free port, runs `qa/up.sh <port>` in a process group of its own, waits until http://127.0.0.1:<port> answers (`--up-timeout` seconds at most), runs the flows' scripts with the product's own Playwright (`node_modules/.bin/playwright`) and a config of trot-cli's own (the repository its test directory, the base URL the product, a JSON report; the product's `playwright.config` is not read), and stops the whole process group, also on an error or an interrupt. Its logs, config and report go under `~/.cache/trot-cli/replays/`.
+          #|
+          #|Answers `{"commit": "<sha>", "replays": [{"flow": "checkout", "verdict": "red", "findings": [{"id": "cart-total", "type": "defect", "result": "failed", "since_last": "regressed", "expected": "\"$20\"", "actual": "\"$10\"", "message": "Error: expect(locator).toHaveText(expected) failed"}], "failures": [], "cutoff": null, "log": null}]}`, exit 0 whatever the verdicts: red is a result. `failures` are the failed assertions of tests that name no finding, `{"test", "message"}`; `cutoff` the action that failed, `{"test", "message"}`; `log` the tail of the log that says why for `setup-failed`. A verdict is one of:
+          #|
+          #|{table:verdict}
+          #|
+          #|Each defect or baseline not withdrawn is a finding of the flow's answer, asserted by the tests whose title names it as `[finding:<id>]`; its `result` is `null` when no test asserted it (cut off, skipped), else one of:
+          #|
+          #|{table:result}
+          #|
+          #|and `since_last` compares it with its last recorded result:
+          #|
+          #|{table:since_last}
+          #|
+          #|It writes each flow's replay record, `qa/flows/<flow>/replay.json` (`trot-cli help ledger`): its verdict, the commit, each finding's last result. Commit it with the change it judged; it is the one change a replay leaves that does not refuse the next.
+        ),
+        args=[
+          @help.Arg::option(
+            "flow",
+            help="The flows to replay, by name, comma-separated (`checkout,search`); every web flow of the ledger when not given.",
+            value_name="FLOWS",
+          ),
+          @help.Arg::option(
+            "up-timeout",
+            help="How many seconds to wait for the product to answer, from 1 to {const:up_timeout_max}; past it the replay is `setup-failed`.",
+            value_name="SECONDS",
+            default=@core.up_timeout_default.to_string(),
+          ),
+        ],
+      )
     Help =>
       @help.CommandHelp::new(
         "help",
@@ -121,6 +159,7 @@ let ledger_topic : @help.Topic = @help.Topic::new(
     #|- `qa/flows/<flow>/flow.json`: a flow's definition, one directory per flow, named as the flow.
     #|- `qa/flows/<flow>/findings/<id>.json`: one finding of the flow, its file named by its `id`.
     #|- `qa/flows/<flow>/decisions/<id>.json`: one decision taken for the flow, its file named by its `id`.
+    #|- `qa/flows/<flow>/replay.json`: the flow's last replay, written by `replay`.
     #|- `qa/up.sh`: starts the product, `qa/up.sh <port>`, listening on 127.0.0.1 at that port until stopped.
     #|
     #|Screenshots are never in the ledger: lightbox holds them. Run artifacts (logs) go under `~/.cache/trot-cli/`. A name or an id is lowercase letters, digits and `-`, a letter or digit first.
@@ -143,6 +182,8 @@ let ledger_topic : @help.Topic = @help.Topic::new(
     #|
     #|A defect ends `fixed` (its replay red before the fix, green after), `filed` (its issue recorded) or `withdrawn` (its reason given).
     #|
+    #|A replay record, `qa/flows/<flow>/replay.json`, written by `replay`: `{"kind": "trot-cli.replay", "version": 1, "commit": "<sha>", "verdict": "red", "findings": [{"id": "cart-total", "result": "failed", "commit": "<sha>"}]}`. `commit` and `verdict` are the flow's last replay's; each finding's `result` and `commit` are those of the last replay that asserted it.
+    #|
     #|A decision: `{"kind": "trot-cli.decision", "version": 1, "id": "revamp-cart", "by": "the worker of the issue, for the owner", "what": "the new cart is a revamp, not a break", "options": ["revamp: re-explore the flow", "broken: file a defect"], "chose": "revamp: re-explore the flow", "because": "the issue redesigned the cart", "undo": "file the defect, and put the old steps back"}`. The owner may overrule it.
   ),
 )
@@ -155,7 +196,7 @@ fn manual() -> @help.Help[Command] {
     text=(
       #|`trot-cli` explores a product's flows (web through Playwright, iOS through Appium and XCUITest), records each as a replayable flow with its findings, and replays them before a release, for an AI agent working one issue in one git worktree. It keeps the flows, findings and decisions in the product's repository under `qa/` (`trot-cli help ledger`), and hands its screenshots and the app's flow list to lightbox.
       #|
-      #|Every command answers one JSON object on stdout. A refusal is `{"error": "…", "faults": [{"code": "…", "message": "…", "fix": "…"}]}`, its exit code the first fault's: 2 for `usage`, 4 for `no_flow`, and {const:ledger_exit} for each rule the ledger breaks, which is also how `check` answers what it finds. Each code is one of:
+      #|Every command answers one JSON object on stdout. A refusal is `{"error": "…", "faults": [{"code": "…", "message": "…", "fix": "…"}]}`, its exit code the first fault's: 2 for `usage`, 4 for `no_flow`, 5 for `not_committed`, 6 for `not_web`, and {const:ledger_exit} for each rule the ledger breaks, which is also how `check` answers what it finds. Each code is one of:
       #|
       #|{table:refusal}
       #|
@@ -169,7 +210,7 @@ fn manual() -> @help.Help[Command] {
         default=".",
       ),
     ],
-    commands=[Doctor, Check, Flow, Finding, Help],
+    commands=[Doctor, Check, Flow, Finding, Replay, Help],
   )
   .topic(ledger_topic)
   .table("refusal", @core.Refusal::all())
@@ -177,6 +218,11 @@ fn manual() -> @help.Help[Command] {
   .table("engine", @ledger.Engine::all())
   .table("kind", @ledger.Kind::all())
   .table("status", @ledger.Status::all())
+  .table("verdict", @ledger.Verdict::all())
+  .table("result", @ledger.Outcome::all())
+  .table("since_last", @core.SinceLast::all())
+  .constant("up_timeout_default", @core.up_timeout_default)
+  .constant("up_timeout_max", @core.up_timeout_max)
   .constant("ledger_exit", @core.ledger_exit)
   .constant("format_version", @ledger.format_version)
 }
@@ -242,6 +288,21 @@ fn request(
           dir~,
         ),
       )
+    Replay => {
+      let flows = if flow == "" {
+        []
+      } else {
+        flow.split(",").map(name => name.trim().to_owned()).to_array()
+      }
+      if flows.contains("") {
+        return Err("`--flow` takes flow names, comma-separated, none empty")
+      }
+      match @core.up_timeout(value(args, "up-timeout")) {
+        Ok(up_timeout) =>
+          Ok(Replay(flows=FixedArray::from_array(flows), up_timeout~, dir~))
+        Err(why) => Err(why)
+      }
+    }
     Help => Err("`help` is not a request")
   }
 }

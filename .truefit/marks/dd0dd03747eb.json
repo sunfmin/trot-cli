@@ -1,0 +1,5 @@
+{
+  "mark": "promise",
+  "sentence": "**The product's group is always stopped**: `qa/up.sh <port>` starts in a process group of its own, and trot-cli stops that whole group (SIGTERM, then SIGKILL after a grace) whenever the replay ends: done, failed, or interrupted.",
+  "source": "docs/adr/0002-replay-of-web-flows.md:6"
+}

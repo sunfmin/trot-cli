@@ -16,11 +16,15 @@ pub let flows_dir : String
 
 pub let format_version : Int32
 
+pub fn is_replay_record(String) -> Bool
+
 pub fn named_findings(String) -> Array[String]
 
 pub let qa_dir : String
 
 pub fn read(Tree) -> Ledger
+
+pub let replay_file : String
 
 // Errors
 
@@ -61,6 +65,7 @@ pub(all) struct Entry {
   flow : Flow
   findings : FixedArray[Finding]
   decisions : FixedArray[Decision]
+  replay : Replay?
 }
 
 #derive(Eq, @debug.Debug)
@@ -111,12 +116,31 @@ pub(all) struct Ledger {
 pub fn Ledger::entry(Self, String) -> Entry?
 
 #derive(Eq, @debug.Debug)
+pub(all) enum Outcome {
+  Passed
+  Failed
+}
+pub fn Outcome::all() -> Array[Self]
+pub impl @json.ToJson for Outcome
+pub impl @help.Table for Outcome
+
+#derive(Eq, @debug.Debug)
 pub(all) struct Problem {
   rule : Rule
   file : String
   message : String
   fix : String
 }
+
+#derive(Eq, @debug.Debug)
+pub(all) struct Replay {
+  commit : String
+  verdict : Verdict
+  findings : FixedArray[Seen]
+}
+pub fn Replay::seen(Self, String) -> Seen?
+pub impl @json.FromJson for Replay
+pub impl @json.ToJson for Replay
 
 #derive(Eq, @debug.Debug)
 pub(all) enum Rule {
@@ -134,6 +158,14 @@ pub(all) enum Rule {
 pub fn Rule::all() -> Array[Self]
 pub impl @json.ToJson for Rule
 pub impl @help.Table for Rule
+
+#derive(Eq, @debug.Debug)
+pub(all) struct Seen {
+  id : String
+  outcome : Outcome
+  commit : String
+}
+pub impl @json.ToJson for Seen
 
 #derive(Eq, @debug.Debug)
 pub(all) enum Status {
@@ -158,6 +190,17 @@ pub(all) struct Tree {
   exists : Bool
   files : FixedArray[File]
 }
+
+#derive(Eq, @debug.Debug)
+pub(all) enum Verdict {
+  Green
+  Red
+  Cutoff
+  SetupFailed
+}
+pub fn Verdict::all() -> Array[Self]
+pub impl @json.ToJson for Verdict
+pub impl @help.Table for Verdict
 
 // Type aliases
 

@@ -191,12 +191,13 @@ pub(all) struct Decision {
 
 ///|
 /// A flow read whole: its definition, its findings and its decisions, each
-/// list in the order of its files' names.
+/// list in the order of its files' names, and its last replay.
 #derive(Eq, Debug)
 pub(all) struct Entry {
   flow : Flow
   findings : FixedArray[Finding]
   decisions : FixedArray[Decision]
+  replay : Replay?
 }
 
 ///|

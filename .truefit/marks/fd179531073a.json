@@ -1,0 +1,5 @@
+{
+  "mark": "promise",
+  "sentence": "**The product answers within a bound** of `--up-timeout` seconds (default 60) at 127.0.0.1:<port>, or the replay ends `setup-failed` with its log's tail.",
+  "source": "docs/adr/0002-replay-of-web-flows.md:7"
+}
