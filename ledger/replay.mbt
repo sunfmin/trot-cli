@@ -74,12 +74,14 @@ pub impl @help.Table for Outcome with fn help(self) {
 
 ///|
 /// A finding's last result: what the last replay that asserted it saw, on
-/// which commit.
+/// which commit, and the commit of the last replay that saw it fail, kept
+/// after it passes: the red a fix is proved against.
 #derive(Eq, Debug)
 pub(all) struct Seen {
   id : String
   outcome : Outcome
   commit : String
+  red : String?
 }
 
 ///|
@@ -100,14 +102,21 @@ pub fn Replay::seen(self : Replay, id : String) -> Seen? {
 }
 
 ///|
+/// The commit of the last replay that saw the finding `id` of `entry` fail.
+pub fn Entry::red(self : Entry, id : String) -> String? {
+  self.replay.bind(replay => replay.seen(id)).bind(seen => seen.red)
+}
+
+///|
 fn seen_from(json : Json, faults : Array[String]) -> Seen {
   guard Fields::new(json, "a finding of `findings`", faults) is Some(fields) else {
-    return { id: "", outcome: Passed, commit: "", }
+    return { id: "", outcome: Passed, commit: "", red: None, }
   }
   let seen = {
     id: fields.name("id"),
     outcome: fields.code("result", Outcome::all(), Passed),
     commit: fields.text("commit"),
+    red: fields.optional_text("red"),
   }
   fields.finish()
   seen
@@ -147,6 +156,7 @@ pub impl ToJson for Seen with fn to_json(self) {
     "id": Json::string(self.id),
     "result": ToJson::to_json(self.outcome),
     "commit": Json::string(self.commit),
+    "red": optional(self.red),
   }
 }
 

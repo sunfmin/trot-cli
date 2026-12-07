@@ -23,7 +23,7 @@ check = ["test a read of a ledger that does not read is refused with exit 3", "t
 name = "every-defect-ends"
 says = "**Every defect ends** fixed on this branch with a replay red before and green after, filed as an issue (number recorded), or withdrawn with a reason."
 source = "docs/adr/0001-flow-regression-qa-in-one-worktree.md:10"
-check = ["test a filed change carries its issue and a withdrawn one its reason"]
+check = ["test a filed change carries its issue and a withdrawn one its reason", "test fix done: red on an earlier commit, green now, is fixed", "test check --open names each open defect"]
 
 [[promise]]
 name = "simulators-never-booted"
@@ -67,3 +67,33 @@ name = "every-assertion-seen-red"
 says = "**Every assertion is seen red once**: an assertion is one `expect` in the source, told by its place, and it must fail its test in the plain run or in one that inverts it."
 source = "docs/adr/0003-exploring-and-the-trial-run.md:7"
 check = ["test explore done: an assertion never seen red is refused"]
+
+[[promise]]
+name = "fix-done-red-then-green"
+says = "**`fix done` takes only a red, then a green**: it refuses a defect no replay recorded red on a commit before this one (an ancestor of it, by git), and one still red on this commit; then it replays the flow on this commit and records the defect `fixed` only when that replay sees it pass."
+source = "docs/adr/0004-every-defect-ends.md:5"
+check = ["test fix done is refused without a red on an earlier commit, or while still red", "test fix done is accepted on red then green: fixed, its replay recorded", "test fix done: red on an earlier commit, green now, is fixed"]
+
+[[promise]]
+name = "red-kept-in-replay-record"
+says = "**The red is kept in the replay record**: each finding's entry of `replay.json` keeps `red`, the commit of the last replay that saw it fail, after later replays see it pass; so a `replay` run after the fix does not erase the red the fix is proved against."
+source = "docs/adr/0004-every-defect-ends.md:6"
+check = ["test a replay record keeps the last commit that saw each finding red"]
+
+[[promise]]
+name = "filed-defect-turns-fixed"
+says = "**A filed defect turns fixed by a replay**: `fix filed` records the issue `<checkout>#<n>` as the defect's `filed` change; a later replay that sees it pass writes its `fixed` change. An `open` defect a replay sees pass stays open: only `fix done` proves it."
+source = "docs/adr/0004-every-defect-ends.md:7"
+check = ["test a filed defect turns fixed when a replay sees it green", "test fix filed records its issue once; only an open defect is filed", "test fix filed records the issue, and a malformed one is refused"]
+
+[[promise]]
+name = "check-open-names-open-defects"
+says = "**`check --open` names each open defect**: a defect neither fixed, filed nor withdrawn is the rule `open_defect`, which `check` applies only with `--open`, for a worker's last step and for a product's gate that wants it."
+source = "docs/adr/0004-every-defect-ends.md:8"
+check = ["test check --open names each open defect"]
+
+[[promise]]
+name = "withdrawn-stays-finding-withdraw"
+says = "**Withdrawn stays `finding withdraw`**: the third end was there already, and keeps its command."
+source = "docs/adr/0004-every-defect-ends.md:9"
+check = ["test finding list: the suggestions not yet decided", "test check --open names each open defect"]

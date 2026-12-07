@@ -345,6 +345,8 @@ fn Rule::fix(self : Rule) -> String {
       "run `trot-cli explore done --flow <flow>`: it tries the script, and records the one that passed"
     StrayFile =>
       "remove it from the ledger: screenshots belong to lightbox, run artifacts under `~/.cache/trot-cli/`"
+    OpenDefect =>
+      "end it: fix it and run `trot-cli fix done <id> --flow <flow>`, file it with `trot-cli fix filed <id> --flow <flow> --issue <checkout>#<n>`, or `trot-cli finding withdraw <id> --flow <flow> --why <reason>`"
   }
 }
 
@@ -702,6 +704,27 @@ pub fn check(
       problems.push(
         problem(StrayFile, file, "`\{file}` is not a file the ledger holds"),
       )
+    }
+  }
+  problems
+}
+
+///|
+/// The defects of `ledger` that have not ended: `check --open`'s problems.
+pub fn open_defects(ledger : Ledger) -> Array[Problem] {
+  let problems = []
+  for entry in ledger.entries {
+    for finding in entry.findings {
+      if finding.kind == Defect && finding.status() == Open {
+        let file = flow_path(entry.flow.name, "findings/\{finding.id}.json")
+        problems.push(
+          problem(
+            OpenDefect,
+            file,
+            "`\{file}`, the defect `\{finding.id}` of `\{entry.flow.name}`, is open: neither fixed, filed nor withdrawn",
+          ),
+        )
+      }
     }
   }
   problems

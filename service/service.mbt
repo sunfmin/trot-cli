@@ -2,9 +2,10 @@
 /// Answers every command: the one function the binary carries a `Request`
 /// to. It reads the product's repository at the request's `dir` on this
 /// machine (the ledger under `qa/`, each flow's script, and for `doctor`
-/// `qa/up.sh`, package.json and node_modules), and asks the core. `replay`
-/// and `explore done` run the product and its flows; those two, `explore
-/// begin` and `finding`'s verbs but `list` write the ledger.
+/// `qa/up.sh`, package.json and node_modules), and asks the core. `replay`,
+/// `explore done` and `fix done` run the product and its flows; those,
+/// `explore begin`, `fix filed` and `finding`'s verbs but `list` write the
+/// ledger.
 pub async fn handle(request : @core.Request) -> @core.Answer {
   let dir = request.dir()
   let tree = tree(dir)
@@ -21,11 +22,12 @@ pub async fn handle(request : @core.Request) -> @core.Answer {
         cutoff,
         up_timeout.get(),
       )
+    Fix(verb=Done(up_timeout~, ..), ..) =>
+      fix(request, tree, ledger, scripts(dir, ledger), up_timeout.get())
     Explore(verb=Begin(..), ..)
-    | Finding(verb=Add(..) | Update(..) | Withdraw(..), ..) => {
-      let today = @process.run("date", ["+%F"], stdout=Collect).stdout_text()
-      write(dir, @core.record(request, ledger, today.trim().to_owned()))
-    }
+    | Fix(verb=Filed(..), ..)
+    | Finding(verb=Add(..) | Update(..) | Withdraw(..), ..) =>
+      write(dir, @core.record(request, ledger, today()))
     Doctor(_) => {
       let installed = []
       for name in @core.needed(ledger) {
@@ -44,6 +46,12 @@ pub async fn handle(request : @core.Request) -> @core.Answer {
     }
     _ => @core.answer(request, tree, ledger, scripts(dir, ledger))
   }
+}
+
+///|
+/// Today's date, `YYYY-MM-DD`, as a change of status carries it.
+async fn today() -> String {
+  @process.run("date", ["+%F"], stdout=Collect).stdout_text().trim().to_owned()
 }
 
 ///|

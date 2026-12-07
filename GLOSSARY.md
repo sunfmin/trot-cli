@@ -13,7 +13,8 @@ The words of trot-cli, as its help, code and ledger use them.
 - **assertion**: one `expect` in a script's source, however often it runs; it asserts the findings its test's title names.
 - **explore**: driving the product by hand (the Playwright CLI, Appium) to learn a flow or find what is wrong, before there is a script.
 - **replay**: running a flow's script against the product, started by qa/up.sh.
-- **replay record**: a flow's replay.json in the ledger: its last replay's verdict and the commit it ran on, and each finding's last result (passed or failed) with its commit, so the next replay answers it fixed or regressed.
+- **replay record**: a flow's replay.json in the ledger: its last replay's verdict and the commit it ran on, and each finding's last result (passed or failed) with its commit, so the next replay answers it fixed or regressed, and its **red**, the commit of the last replay that saw it fail.
+- **end**: how a defect stops being open: **fixed** (`fix done`, a red on an earlier commit then a green on this one), **filed** (`fix filed`, its issue recorded) or **withdrawn** (`finding withdraw`, its reason given). An **open defect** has none.
 - **trial run**: running a script just written or changed, before it guards anything: once plain, then with each assertion **inverted** (its opposite asserted) to see it red. A script that passed is **tried**; changed since, it is not.
 - **revamp**, **broken**: why a flow was cut off: the product changed on purpose, or it broke.
 - **verdict**: how a replay ended: **green** (every assertion held), **red** (one did not), **cutoff** (an action failed before the assertions after it: the flow no longer walks), **setup-failed** (the product or the device never got ready, so nothing was asserted).

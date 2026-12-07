@@ -143,7 +143,8 @@ fn FindingEdit::apply(
 
 ///|
 /// What a command that records answers, and the files it writes: `explore
-/// begin`, and `finding`'s `add`, `update` and `withdraw`, `today` the date a
+/// begin`, `finding`'s `add`, `update` and `withdraw`, and `fix filed`,
+/// `today` the date a
 /// change of status carries. Done again, each writes nothing more.
 pub fn record(
   request : Request,
@@ -161,6 +162,8 @@ pub fn record(
   let recorded = match request {
     Explore(verb=Begin(flow~, edit~), ..) => begin(ledger, flow, edit)
     Finding(verb~, ..) => record_finding(dir, verb, ledger, today)
+    Fix(verb=Filed(flow~, id~, issue~), ..) =>
+      file(dir, ledger, flow, id, issue, today)
     _ => Ok((Answer::usage("not a command that records"), []))
   }
   match recorded {
@@ -227,14 +230,7 @@ fn record_finding(
         reason == Some(why) {
         old
       } else {
-        let history = Array::from_fixed_array(old.history)
-        history.push({
-          status: Withdrawn,
-          at: today,
-          issue: None,
-          reason: Some(why),
-        })
-        { ..old, history: FixedArray::from_array(history), }
+        changed(old, Withdrawn, today, reason=why)
       }
     (List(..), Some(old)) => old
   }

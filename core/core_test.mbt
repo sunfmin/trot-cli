@@ -29,7 +29,16 @@ test "a request is its command under `command`, its verb under `verb`" {
       doctor,
       show,
       all,
-      @core.Request::Check(dir="."),
+      @core.Request::Check(dir=".", open=false),
+      @core.Request::Check(dir=".", open=true),
+      @core.Request::Fix(
+        verb=Done(flow="checkout", id="a", up_timeout=@core.UpTimeout::new(60)),
+        dir=".",
+      ),
+      @core.Request::Fix(
+        verb=Filed(flow="checkout", id="a", issue="shop#3"),
+        dir=".",
+      ),
       @core.Request::Flow(verb=List, dir="."),
       @core.Request::Finding(
         verb=List(flow=Some("checkout"), kind=Some(Suggestion), open=true),
@@ -135,7 +144,14 @@ test "an answer is its fields alone, and reads back" {
         replay: Some({
           commit: "c1",
           verdict: Red,
-          findings: [{ id: "cart-total", outcome: Failed, commit: "c1", }],
+          findings: [
+            {
+              id: "cart-total",
+              outcome: Failed,
+              commit: "c1",
+              red: Some("c1"),
+            },
+          ],
         }),
         trial: Some({ script: "fnv1a64:1", }),
       }),

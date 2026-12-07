@@ -250,18 +250,9 @@ async fn replay(
     Ok(entries) => entries
     Err(refused) => return refused
   }
-  let (code, head) = git(dir, ["rev-parse", "--verify", "HEAD"])
-  if code != 0 {
-    return @core.not_committed(dir, "is not a git repository with a commit")
-  }
-  let commit = head.trim().to_owned()
-  let (_, status) = git(dir, [
-    "status", "--porcelain", "-z", "--untracked-files=all",
-  ])
-  let dirty = @core.dirty(status)
-  if dirty.length() > 0 {
-    let paths = dirty.map(path => "`\{path}`").join(", ")
-    return @core.not_committed(dir, "has changes not committed: \{paths}")
+  let commit = match head(dir) {
+    Ok(commit) => commit
+    Err(refused) => return refused
   }
   let run = if entries.is_empty() {
     @core.Run::Ran(report=Some("{}"), output="")
@@ -273,14 +264,66 @@ async fn replay(
       cache_dir("replays/\{commit.clamped_view(end=12)}"),
     )
   }
-  let (answer, records) = @core.replayed(commit, entries, run)
-  let writes = records.map(record => {
-    (
-      @ledger.flow_path(record.0, @ledger.replay_file),
-      ToJson::to_json(record.1),
+  write(dir, @core.replayed(commit, entries, run, today()))
+}
+
+///|
+/// The commit the repository at `dir` is at, or the refusal of a tree that
+/// is not one commit: no commit, or changes not committed but a replay
+/// record.
+async fn head(dir : String) -> Result[String, @core.Answer] {
+  let (code, head) = git(dir, ["rev-parse", "--verify", "HEAD"])
+  if code != 0 {
+    return Err(
+      @core.not_committed(dir, "is not a git repository with a commit"),
     )
-  })
-  write(dir, (answer, writes))
+  }
+  let (_, status) = git(dir, [
+    "status", "--porcelain", "-z", "--untracked-files=all",
+  ])
+  let dirty = @core.dirty(status)
+  if dirty.length() > 0 {
+    let paths = dirty.map(path => "`\{path}`").join(", ")
+    return Err(@core.not_committed(dir, "has changes not committed: \{paths}"))
+  }
+  Ok(head.trim().to_owned())
+}
+
+///|
+/// Answers `fix done`: refuses as `replay` does, and a defect with no red
+/// recorded on a commit before this one; replays its flow, and records the
+/// defect fixed when the replay sees it green.
+async fn fix(
+  request : @core.Request,
+  tree : @ledger.Tree,
+  ledger : @ledger.Ledger,
+  scripts : FixedArray[@ledger.File],
+  up_timeout : Int32,
+) -> @core.Answer {
+  let dir = request.dir()
+  let (entry, finding) = match @core.fixing(request, tree, ledger, scripts) {
+    Ok(target) => target
+    Err(answer) => return answer
+  }
+  let commit = match head(dir) {
+    Ok(commit) => commit
+    Err(refused) => return refused
+  }
+  let earlier = match entry.red(finding.id) {
+    Some(red) if red != commit =>
+      git(dir, ["merge-base", "--is-ancestor", red, commit]).0 == 0
+    _ => false
+  }
+  if @core.unproven(entry, finding, commit, earlier) is Some(refused) {
+    return refused
+  }
+  let run = run(
+    dir,
+    [entry.flow.script],
+    up_timeout,
+    cache_dir("fixes/\{entry.flow.name}-\{commit.clamped_view(end=12)}"),
+  )
+  write(dir, @core.fix_done(entry, finding, commit, run, today()))
 }
 
 ///|
