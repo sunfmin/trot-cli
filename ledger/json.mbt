@@ -57,16 +57,6 @@ pub impl ToJson for Rule with fn to_json(self) {
 }
 
 ///|
-pub impl ToJson for Step with fn to_json(self) {
-  {
-    "name": Json::string(self.name),
-    "description": Json::string(self.description),
-    "screen": Json::string(self.screen),
-    "state": Json::string(self.state),
-  }
-}
-
-///|
 pub impl @json.FromJson for Step with fn from_json(json, path) {
   strictly(json, path, step_from)
 }

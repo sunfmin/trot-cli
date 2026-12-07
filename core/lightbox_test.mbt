@@ -28,7 +28,7 @@ test "a replay hands one picture per step reached and records its path and versi
     ),
     output="",
   )
-  let pictures = @core.pictures([entry], run)
+  let (pictures, missing) = @core.pictures([entry], run)
   // `Open` and `Back` are one screen state: each has a path of its own.
   assert_eq(pictures.map(p => (p.step.name, p.path)), [
     ("Open", "checkout/cart-two.png"),
@@ -49,7 +49,7 @@ test "a replay hands one picture per step reached and records its path and versi
       },
     ],
   }
-  let handed = @core.handed([entry], pictures, Some(added))
+  let handed = @core.handed(pictures, missing, Some(added))
   assert_eq(handed.batch, Some(7))
   assert_eq(handed.pictures.map(p => (p.step, p.version, p.outcome)), [
     ("Open", 3, "changed"),

@@ -25,7 +25,7 @@ pub fn fix_done(@ledger.Entry, @ledger.Finding, String, Run, String) -> (Answer,
 
 pub fn fixing(Request, @ledger.Tree, @ledger.Ledger, FixedArray[@ledger.File]) -> Result[(@ledger.Entry, @ledger.Finding), Answer]
 
-pub fn handed(Array[@ledger.Entry], Array[Picture], @json.Json?) -> Handed
+pub fn handed(Array[Picture], Array[FlowStep], @json.Json?) -> Handed
 
 pub fn import_flows(String, @ledger.Ledger, String, String?, @ledger.Engine) -> (Answer, Array[(String, @json.Json)])
 
@@ -51,7 +51,7 @@ pub fn[T : @json.FromJson] optional_from(@json.Json?, @json.DecodeContext) -> T?
 
 pub fn[T : @json.ToJson] optional_json(T?) -> @json.Json
 
-pub fn pictures(Array[@ledger.Entry], Run) -> Array[Picture]
+pub fn pictures(Array[@ledger.Entry], Run) -> (Array[Picture], Array[FlowStep])
 
 pub let pictures_dir : String
 

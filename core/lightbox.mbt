@@ -42,10 +42,15 @@ pub struct Picture {
 ///|
 /// The pictures `run` took of the steps of `entries`, one per step: the first
 /// when its script took several, none for a step it did not reach. Each is
-/// named by the step's screen and state, in its flow's directory.
-pub fn pictures(entries : Array[@ledger.Entry], run : Run) -> Array[Picture] {
+/// named by the step's screen and state, in its flow's directory. With them,
+/// the steps it has no picture of.
+pub fn pictures(
+  entries : Array[@ledger.Entry],
+  run : Run,
+) -> (Array[Picture], Array[FlowStep]) {
   let report = run.report()
   let pictures = []
+  let missing = []
   for entry in entries {
     let shots = script_tests(entry, report).iter().flat_map(t => t.shots.iter())
     let shots = shots.to_array()
@@ -63,10 +68,12 @@ pub fn pictures(entries : Array[@ledger.Entry], run : Run) -> Array[Picture] {
           path: "\{entry.flow.name}/\{name}.png",
           body: shot.body,
         })
+      } else {
+        missing.push({ flow: entry.flow.name, step: step.name, })
       }
     }
   }
-  pictures
+  (pictures, missing)
 }
 
 ///|
@@ -142,12 +149,12 @@ pub impl @json.FromJson for Handed with fn from_json(json, path) {
 }
 
 ///|
-/// What lightbox took of `pictures`, the steps of `entries` a replay
-/// pictured, from `added`, what `lightbox add` answered: `None` when there
-/// was no picture to add.
+/// What lightbox took of `pictures`, from `added`, what `lightbox add`
+/// answered: `None` when there was no picture to add. `missing` are the steps
+/// the replay did not picture.
 pub fn handed(
-  entries : Array[@ledger.Entry],
   pictures : Array[Picture],
+  missing : Array[FlowStep],
   added : Json?,
 ) -> Handed {
   let (batch, images) = match added {
@@ -175,15 +182,6 @@ pub fn handed(
           version: version.to_int(),
           outcome,
         })
-      }
-    }
-  }
-  let missing = []
-  for entry in entries {
-    let flow = entry.flow.name
-    for step in entry.flow.steps {
-      if !pictures.iter().any(p => p.flow == flow && p.step == step) {
-        missing.push({ flow, step: step.name, })
       }
     }
   }

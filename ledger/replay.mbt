@@ -87,7 +87,7 @@ pub(all) struct Seen {
 ///|
 /// The last picture of a step lightbox was handed: its path and version
 /// there. The picture itself is lightbox's alone.
-#derive(Eq, Debug)
+#derive(Eq, Debug, ToJson)
 pub(all) struct Pictured {
   step : String
   path : String
@@ -192,15 +192,6 @@ pub impl ToJson for Seen with fn to_json(self) {
     "result": ToJson::to_json(self.outcome),
     "commit": Json::string(self.commit),
     "red": optional(self.red),
-  }
-}
-
-///|
-pub impl ToJson for Pictured with fn to_json(self) {
-  {
-    "step": Json::string(self.step),
-    "path": Json::string(self.path),
-    "version": Json::number(self.version.to_double()),
   }
 }
 

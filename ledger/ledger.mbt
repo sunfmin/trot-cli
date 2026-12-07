@@ -52,7 +52,7 @@ pub impl @help.Table for Engine with fn help(self) {
 ///|
 /// One step of a flow: the screen it is on and the state it is in there, with
 /// its name, the flow's own, and one line on it, in the product's words.
-#derive(Eq, Debug)
+#derive(Eq, Debug, ToJson)
 pub(all) struct Step {
   name : String
   description : String

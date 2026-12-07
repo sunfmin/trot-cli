@@ -282,26 +282,24 @@ async fn replay(
       cache_dir("replays/\{commit.clamped_view(end=12)}"),
     )
   }
-  let today = today()
-  if !lightbox {
-    return write(dir, @core.replayed(commit, entries, run, today))
-  }
-  let pictures = @core.pictures(entries, run)
-  let added = if pictures.is_empty() {
-    Ok(None)
-  } else {
-    hand(dir, pictures, ["add", "--submitter", "trot-cli replay"]).map(added => {
-      Some(added)
-    })
-  }
-  match added {
-    Ok(added) => {
-      let handed = @core.handed(entries, pictures, added)
-      write(dir, @core.replayed(commit, entries, run, today, handed~))
+  let mut handed = None
+  let mut refused = None
+  if lightbox {
+    let (pictures, missing) = @core.pictures(entries, run)
+    if pictures.is_empty() {
+      handed = Some(@core.handed(pictures, missing, None))
+    } else {
+      match hand(dir, pictures, ["add", "--submitter", "trot-cli replay"]) {
+        Ok(added) => handed = Some(@core.handed(pictures, missing, Some(added)))
+        Err(answer) => refused = Some(answer)
+      }
     }
-    Err(refused) =>
-      write(dir, (refused, @core.replayed(commit, entries, run, today).1))
   }
+  let answer = write(
+    dir,
+    @core.replayed(commit, entries, run, today(), handed?),
+  )
+  refused.unwrap_or(answer)
 }
 
 ///|
@@ -368,7 +366,7 @@ async fn review(
   }
   let cache = cache_dir("reviews/\{entry.flow.name}")
   let run = run(dir, [@core.script_of(entry)], up_timeout, cache)
-  let pictures = @core.pictures([entry], run)
+  let (pictures, _) = @core.pictures([entry], run)
   if pictures.is_empty() {
     return @core.nothing_pictured(entry, run)
   }

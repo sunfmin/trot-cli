@@ -149,13 +149,12 @@ pub fn Outcome::all() -> Array[Self]
 pub impl @json.ToJson for Outcome
 pub impl @help.Table for Outcome
 
-#derive(Eq, @debug.Debug)
+#derive(Eq, @debug.Debug, @json.ToJson)
 pub(all) struct Pictured {
   step : String
   path : String
   version : Int32
 }
-pub impl @json.ToJson for Pictured
 
 #derive(Eq, @debug.Debug)
 pub(all) struct Problem {
@@ -228,7 +227,7 @@ pub fn Status::all() -> Array[Self]
 pub impl @json.ToJson for Status
 pub impl @help.Table for Status
 
-#derive(Eq, @debug.Debug)
+#derive(Eq, @debug.Debug, @json.ToJson)
 pub(all) struct Step {
   name : String
   description : String
@@ -236,7 +235,6 @@ pub(all) struct Step {
   state : String
 }
 pub impl @json.FromJson for Step
-pub impl @json.ToJson for Step
 
 #derive(@debug.Debug)
 pub(all) struct Tree {
