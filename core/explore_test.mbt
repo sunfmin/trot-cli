@@ -1,0 +1,140 @@
+///|
+/// What recording `verb` on a ledger of `entry` answers and writes.
+fn record(
+  verb : @core.FindingVerb,
+  entry : @ledger.Entry,
+) -> (@core.Answer, Array[@core.Write]) {
+  @core.record(
+    Finding(verb~, dir="."),
+    { entries: [entry], problems: [], },
+    "2026-12-08",
+  )
+}
+
+///|
+/// The codes `answer` refuses with; none when it does not.
+fn codes(answer : @core.Answer) -> Array[String] {
+  match answer {
+    Refused(faults~, ..) =>
+      faults.iter().map(f => @help.Table::code(f.code)).to_array()
+    _ => []
+  }
+}
+
+///|
+let no_edit : @core.FindingEdit = {
+  severity: None,
+  should_hold: None,
+  seen: None,
+  repro: None,
+}
+
+///|
+test "a finding added again as it is writes nothing, otherwise it is refused" {
+  let same : @core.FindingEdit = {
+    severity: Some(P2),
+    should_hold: Some("s"),
+    seen: Some("x"),
+    repro: Some(["r"]),
+  }
+  let add = (edit : @core.FindingEdit, id : String) => {
+    record(Add(flow="checkout", id~, kind=Defect, edit~), checkout(None))
+  }
+  let (answer, writes) = add(same, "cart-total")
+  assert_true(answer is Recorded(_))
+  assert_eq(writes, [])
+  let (answer, writes) = add({ ..same, seen: Some("y"), }, "cart-total")
+  assert_eq((codes(answer), writes), (["finding_exists"], []))
+  let (answer, writes) = add({ ..same, severity: None, seen: None, }, "new")
+  assert_eq((codes(answer), writes), (["usage"], []))
+  guard answer is Refused(error~, ..) else { fail("not refused") }
+  assert_true(
+    error.contains("`seen` is empty; a defect has no `severity`"),
+    msg=error,
+  )
+}
+
+///|
+test "a finding is updated field by field, and withdrawn once with its reason" {
+  let entry = checkout(None)
+  let edit = { ..no_edit, severity: Some(P1), }
+  let (answer, writes) = record(
+    Update(flow="checkout", id="cart-total", edit~),
+    entry,
+  )
+  guard answer is Recorded(finding={ finding, .. }) else { fail("refused") }
+  assert_eq(finding, { ..entry.findings[0], severity: Some(P1), })
+  assert_eq(writes.map(w => w.0), ["qa/flows/checkout/findings/cart-total.json"])
+  let withdraw : @core.FindingVerb = Withdraw(
+    flow="checkout",
+    id="cart-total",
+    why="a test price",
+  )
+  let (answer, _) = record(withdraw, entry)
+  guard answer is Recorded(finding={ finding, .. }) else { fail("refused") }
+  assert_eq(
+    finding.history.last(),
+    Some({
+      status: Withdrawn,
+      at: "2026-12-08",
+      issue: None,
+      reason: Some("a test price"),
+    }),
+  )
+  let (_, again) = record(withdraw, { ..entry, findings: [finding], })
+  assert_eq(again, [])
+  let (missing, _) = record(
+    Update(flow="checkout", id="ghost", edit=no_edit),
+    entry,
+  )
+  assert_eq(codes(missing), ["no_finding"])
+}
+
+///|
+test "a flow cut off in its last replay is done only with why, kept as a decision" {
+  let cut = checkout(
+    Some({ commit: "0123456789abcdef", verdict: Cutoff, findings: [], }),
+  )
+  guard @core.cutoff_decision(cut, None) is Err(refused) else {
+    fail("not refused")
+  }
+  assert_eq(codes(refused), ["cutoff_undecided"])
+  let given = Some((@core.Cause::Revamp, "the cart was redesigned"))
+  guard @core.cutoff_decision(cut, given) is Ok(Some(decision)) else {
+    fail("no decision")
+  }
+  assert_eq(
+    (decision.id, decision.chose, decision.because),
+    ("cutoff-0123456789ab", "revamp", "the cart was redesigned"),
+  )
+  assert_eq(
+    @core.cutoff_decision({ ..cut, decisions: [decision], }, None),
+    Ok(None),
+  )
+  assert_eq(@core.cutoff_decision(checkout(None), None), Ok(None))
+  guard @core.cutoff_decision(checkout(None), given) is Err(refused) else {
+    fail("not refused")
+  }
+  assert_eq(codes(refused), ["usage"])
+}
+
+///|
+test "a trial cut off or whose product did not run is refused with why" {
+  let cut : @core.Run = Ran(
+    report=Some(report([("[finding:cart-total] the total follows", broke)])),
+    output="",
+  )
+  let entry = checkout(None)
+  for
+    run in [
+      (cut, "locator.click: Timeout"),
+      (@core.Run::NotUp(log="EADDRINUSE"), "EADDRINUSE"),
+    ] {
+    let plain = @core.PlainRun::new(entry, run.0)
+    assert_eq(plain.inversions(), 0)
+    let (answer, writes) = @core.tried(entry, "", plain, [], None)
+    assert_eq((codes(answer), writes), (["trial_failed"], []))
+    guard answer is Refused(faults=[fault], ..) else { fail("not one fault") }
+    assert_true(fault.message.contains(run.1), msg=fault.message)
+  }
+}

@@ -15,6 +15,8 @@ pub let appium_major : String
 
 pub let binary : String
 
+pub fn cutoff_decision(@ledger.Entry, (Cause, String)?) -> Result[@ledger.Decision?, Answer]
+
 pub fn dirty(String) -> Array[String]
 
 pub fn doctor(String, @ledger.Ledger, Up, String?, FixedArray[@ledger.File]) -> Answer
@@ -31,11 +33,15 @@ pub fn[T : @json.ToJson] optional_json(T?) -> @json.Json
 
 pub fn plan(Request, @ledger.Tree, @ledger.Ledger, FixedArray[@ledger.File]) -> Result[Array[@ledger.Entry], Answer]
 
-pub fn playwright_config(String, Array[String], Int32, report~ : String, results~ : String) -> String
+pub fn playwright_config(String, Array[String], Int32, report~ : String, results~ : String, inverting~ : Int32?) -> String
+
+pub fn record(Request, @ledger.Ledger, String) -> (Answer, Array[(String, @json.Json)])
 
 pub fn replayed(String, Array[@ledger.Entry], Run) -> (Answer, Array[(String, @ledger.Replay)])
 
 pub fn tail(String, Int32) -> String
+
+pub fn tried(@ledger.Entry, String, PlainRun, Array[Run], @ledger.Decision?) -> (Answer, Array[(String, @json.Json)])
 
 pub let up_script : String
 
@@ -55,6 +61,8 @@ pub(all) enum Answer {
   Flows(flows~ : FixedArray[@ledger.Flow])
   Doctor(findings~ : FixedArray[Finding])
   Findings(findings~ : FixedArray[FlowFinding])
+  Recorded(finding~ : FlowFinding)
+  Tried(trial~ : FlowReplay)
   Replayed(commit~ : String, replays~ : FixedArray[FlowReplay])
   Refused(error~ : String, faults~ : FixedArray[Fault])
 }
@@ -66,11 +74,25 @@ pub impl @json.FromJson for Answer
 pub impl @json.ToJson for Answer
 
 #derive(Eq, @debug.Debug)
+pub(all) enum Cause {
+  Revamp
+  Broken
+}
+pub fn Cause::all() -> Array[Self]
+pub impl @help.Table for Cause
+
+#derive(Eq, @debug.Debug)
 pub struct ExitCode {
   code : Int32
 }
 pub fn ExitCode::get(Self) -> Int32
 pub fn ExitCode::new(Int32) -> Self
+
+#derive(Eq, @debug.Debug)
+pub(all) enum ExploreVerb {
+  Begin(flow~ : String, edit~ : FlowEdit)
+  Done(flow~ : String, cutoff~ : (Cause, String)?, up_timeout~ : UpTimeout)
+}
 
 #derive(Eq, @debug.Debug)
 pub(all) struct Fault {
@@ -90,6 +112,16 @@ pub impl @json.FromJson for Finding
 pub impl @json.ToJson for Finding
 
 #derive(Eq, @debug.Debug)
+pub(all) struct FindingEdit {
+  severity : @ledger.Severity?
+  should_hold : String?
+  seen : String?
+  repro : FixedArray[String]?
+}
+pub impl @json.FromJson for FindingEdit
+pub impl @json.ToJson for FindingEdit
+
+#derive(Eq, @debug.Debug)
 pub(all) struct FindingReplay {
   id : String
   kind : @ledger.Kind
@@ -104,8 +136,21 @@ pub impl @json.ToJson for FindingReplay
 
 #derive(Eq, @debug.Debug)
 pub(all) enum FindingVerb {
-  List(flow~ : String?)
+  List(flow~ : String?, kind~ : @ledger.Kind?, open~ : Bool)
+  Add(flow~ : String, id~ : String, kind~ : @ledger.Kind, edit~ : FindingEdit)
+  Update(flow~ : String, id~ : String, edit~ : FindingEdit)
+  Withdraw(flow~ : String, id~ : String, why~ : String)
 }
+
+#derive(Eq, @debug.Debug)
+pub(all) struct FlowEdit {
+  description : String?
+  engine : @ledger.Engine?
+  script : String?
+  steps : FixedArray[@ledger.Step]?
+}
+pub impl @json.FromJson for FlowEdit
+pub impl @json.ToJson for FlowEdit
 
 #derive(Eq, @debug.Debug)
 pub(all) struct FlowFinding {
@@ -133,6 +178,12 @@ pub(all) enum FlowVerb {
   Show(flow~ : String)
 }
 
+pub struct PlainRun {
+  // private fields
+}
+pub fn PlainRun::inversions(Self) -> Int32
+pub fn PlainRun::new(@ledger.Entry, Run) -> Self
+
 #derive(Eq, @debug.Debug)
 pub(all) enum Refusal {
   Usage
@@ -140,6 +191,13 @@ pub(all) enum Refusal {
   Ledger(@ledger.Rule)
   NotCommitted
   NotWeb
+  NoFinding
+  FindingExists
+  CutoffUndecided
+  TrialFailed
+  NotAsserted
+  AssertionUnnamed
+  NeverRed
 }
 pub fn Refusal::all() -> Array[Self]
 pub fn Refusal::exit_code(Self) -> ExitCode
@@ -153,6 +211,7 @@ pub(all) enum Request {
   Check(dir~ : String)
   Flow(verb~ : FlowVerb, dir~ : String)
   Finding(verb~ : FindingVerb, dir~ : String)
+  Explore(verb~ : ExploreVerb, dir~ : String)
   Replay(flows~ : FixedArray[String], up_timeout~ : UpTimeout, dir~ : String)
 }
 pub fn Request::dir(Self) -> String
@@ -200,5 +259,6 @@ pub fn UpTimeout::get(Self) -> Int32
 pub fn UpTimeout::new(Int32) -> Self
 
 // Type aliases
+pub type Write = (String, @json.Json)
 
 // Traits

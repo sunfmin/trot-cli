@@ -84,9 +84,10 @@ pub(all) enum Run {
 }
 
 ///|
-/// The flows a replay runs: the web flows named, else every web flow of the
-/// ledger; or the refusal of a ledger that breaks a rule, a flow it has
-/// not, or one that is not a web flow.
+/// The flows `request` runs, a replay or a trial: the web flows named, else
+/// every web flow of the ledger; or the refusal of a ledger that breaks a
+/// rule, a flow it has not, or one that is not a web flow. A trial is what an
+/// untried script is run for, so that rule does not refuse one.
 pub fn plan(
   request : Request,
   tree : @ledger.Tree,
@@ -94,11 +95,18 @@ pub fn plan(
   scripts : FixedArray[@ledger.File],
 ) -> Result[Array[@ledger.Entry], Answer] {
   let dir = request.dir()
-  let problems = @ledger.check(tree, ledger, scripts)
+  let problems = @ledger.check(tree, ledger, scripts).filter(problem => {
+    !(problem.rule is Untried && request is Explore(_))
+  })
   if problems.length() > 0 {
     return Err(Answer::broken(dir, problems))
   }
-  guard request is Replay(flows~, ..) && flows.length() > 0 else {
+  let flows : FixedArray[String] = match request {
+    Replay(flows~, ..) => flows
+    Explore(verb=Done(flow~, ..), ..) => [flow]
+    _ => []
+  }
+  if flows.length() == 0 {
     return Ok(
       ledger.entries
       .iter()
@@ -115,7 +123,7 @@ pub fn plan(
       return Err(
         Answer::refuse(
           NotWeb,
-          "`\{name}` is an `\{@help.Table::code(entry.flow.engine)}` flow, and `replay` runs web flows",
+          "`\{name}` is an `\{@help.Table::code(entry.flow.engine)}` flow, and only web flows are run",
           "name only `playwright` flows in `--flow` (`\{binary} flow list`)",
         ),
       )
@@ -197,11 +205,37 @@ priv enum Ending {
 
 ///|
 /// A test of the report: its script, its title (its describes' first), how
-/// it ended.
+/// it ended, and in a trial the places of the assertions it made and of
+/// those that failed it.
 priv struct Test {
   file : String
   title : String
   ending : Ending
+  expects : Array[String]
+  red : Array[String]
+}
+
+///|
+/// Whether the test's title names `finding`.
+fn Test::names(self : Test, finding : @ledger.Finding) -> Bool {
+  @ledger.named_findings(self.title).contains(finding.id)
+}
+
+///|
+/// What an error's message `text` says without the marks a trial puts in it,
+/// and the places they name.
+fn unmarked(text : String) -> (String, Array[String]) {
+  let out = StringBuilder()
+  let places = []
+  let mut rest = text[:]
+  while rest.split_once("[\{expect_mark} ") is Some((before, marked)) &&
+        marked.split_once("]") is Some((at, after)) {
+    out.write_view(before)
+    places.push(at.to_owned())
+    rest = after.strip_prefix("\n\n").unwrap_or(after)
+  }
+  out.write_view(rest)
+  (out.to_string(), places)
 }
 
 ///|
@@ -221,7 +255,7 @@ fn labelled(lines : Array[String], label : String) -> String? {
 /// How a failed test ended, from its error's message: an assertion is an
 /// `expect(…)` that did not hold; anything else broke before it.
 fn failed(message : String) -> Ending {
-  let message = plain(message)
+  let (message, _) = unmarked(plain(message))
   let lines = message.split("\n").map(line => line.to_owned()).to_array()
   let first = lines.iter().find_first(line => line.trim() != "").unwrap_or("")
   let first = first.trim().to_owned()
@@ -287,7 +321,22 @@ fn collect(
     let title = [..titles, text_of(spec, "title").unwrap_or("")].join(" › ")
     for t in array_of(spec, "tests") {
       if t is Object(t) {
-        tests.push({ file, title, ending: ending(t), })
+        let expects = array_of(t, "annotations").filter_map(note => {
+          match note {
+            Object(note) if text_of(note, "type") == Some(expect_mark) =>
+              text_of(note, "description")
+            _ => None
+          }
+        })
+        let red = []
+        if array_of(t, "results").last() is Some(Object(result)) {
+          for error in array_of(result, "errors") {
+            if error is Object(error) && text_of(error, "message") is Some(text) {
+              red.push_iter(unmarked(plain(text)).1.iter())
+            }
+          }
+        }
+        tests.push({ file, title, ending: ending(t), expects, red, })
       }
     }
   }
@@ -355,9 +404,7 @@ fn judged(
   tests : Array[Test],
   last : @ledger.Seen?,
 ) -> FindingReplay {
-  let naming = tests.filter(t => {
-    @ledger.named_findings(t.title).contains(finding.id)
-  })
+  let naming = tests.filter(t => t.names(finding))
   let failed = naming.filter_map(t => {
     match t.ending {
       Asserted(message~, expected~, actual~) =>
@@ -386,6 +433,36 @@ fn judged(
 }
 
 ///|
+/// What a run says: its report's tests and errors, or the log of why it has
+/// none.
+fn Run::report(self : Run) -> Result[(Array[Test], Array[String]), String] {
+  match self {
+    NotUp(log~) => Err(log)
+    Ran(report~, output~) =>
+      match report.bind(report_tests) {
+        Some(report) => Ok(report)
+        None =>
+          Err(
+            "Playwright wrote no report; the tail of what it printed:\n\{output}",
+          )
+      }
+  }
+}
+
+///|
+/// The tests of `entry`'s script in `report`; none when it has no report.
+fn script_tests(
+  entry : @ledger.Entry,
+  report : Result[(Array[Test], Array[String]), String],
+) -> Array[Test] {
+  match report {
+    Ok((all, _)) =>
+      all.filter(t => script_path(t.file) == script_path(entry.flow.script))
+    Err(_) => []
+  }
+}
+
+///|
 /// The replay of `entry` on `commit`, and its record: from the report's
 /// tests and errors (the errors for a script that ran no test), or `setup-
 /// failed` with the log that says why. A finding this replay did not assert
@@ -399,8 +476,8 @@ fn flow_replay(
   let (tests, cutoff, log) : (Array[Test], TestFailure?, String?) = match
     report {
     Err(log) => ([], None, Some(log))
-    Ok((all, errors)) => {
-      let tests = all.filter(t => script_path(t.file) == script)
+    Ok((_, errors)) => {
+      let tests = script_tests(entry, report)
       let broke = tests.filter_map(t => {
         match t.ending {
           Broke(message~) => Some({ title: t.title, message, })
@@ -470,17 +547,7 @@ pub fn replayed(
   entries : Array[@ledger.Entry],
   run : Run,
 ) -> (Answer, Array[(String, @ledger.Replay)]) {
-  let report = match run {
-    NotUp(log~) => Err(log)
-    Ran(report~, output~) =>
-      match report.bind(report_tests) {
-        Some(report) => Ok(report)
-        None =>
-          Err(
-            "Playwright wrote no report; the tail of what it printed:\n\{output}",
-          )
-      }
-  }
+  let report = run.report()
   let replays = []
   let records = []
   for entry in entries {
@@ -492,23 +559,31 @@ pub fn replayed(
 }
 
 ///|
-/// The Playwright config a replay runs with, trot-cli's own rather than the
+/// The Playwright config a run has, trot-cli's own rather than the
 /// product's: the product's repository at `dir` (an absolute path) its test
 /// directory, only `scripts` run, its base URL the product at `port`, its
-/// JSON report written to `report`, its artifacts under `results`.
+/// JSON report written to `report`, its artifacts under `results`. A trial
+/// run gives `inverting`: which assertion of each test to invert, from 1, or
+/// 0 for none.
 pub fn playwright_config(
   dir : String,
   scripts : Array[String],
   port : Int32,
   report~ : String,
   results~ : String,
+  inverting~ : Int32?,
 ) -> String {
   let text = (value : String) => Json::string(value).stringify()
   let scripts = Json::array(
     scripts.map(script => Json::string(script_path(script))),
   )
+  let watched = match inverting {
+    Some(nth) => watched_expect(dir, nth)
+    None => ""
+  }
+  watched +
   (
-    #|// Written by trot-cli for one replay.
+    #|// Written by trot-cli for one run.
     #|const escape = (s) => s.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
     #|export default {
   ) +

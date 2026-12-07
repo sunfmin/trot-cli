@@ -2,9 +2,9 @@
 /// Answers every command: the one function the binary carries a `Request`
 /// to. It reads the product's repository at the request's `dir` on this
 /// machine (the ledger under `qa/`, each flow's script, and for `doctor`
-/// `qa/up.sh`, package.json and node_modules), and asks the core. Only
-/// `replay` acts: it runs the product and its flows, and writes each flow's
-/// replay record.
+/// `qa/up.sh`, package.json and node_modules), and asks the core. `replay`
+/// and `explore done` run the product and its flows; those two, `explore
+/// begin` and `finding`'s verbs but `list` write the ledger.
 pub async fn handle(request : @core.Request) -> @core.Answer {
   let dir = request.dir()
   let tree = tree(dir)
@@ -12,6 +12,20 @@ pub async fn handle(request : @core.Request) -> @core.Answer {
   match request {
     Replay(up_timeout~, ..) =>
       replay(request, tree, ledger, scripts(dir, ledger), up_timeout.get())
+    Explore(verb=Done(cutoff~, up_timeout~, ..), ..) =>
+      trial(
+        request,
+        tree,
+        ledger,
+        scripts(dir, ledger),
+        cutoff,
+        up_timeout.get(),
+      )
+    Explore(verb=Begin(..), ..)
+    | Finding(verb=Add(..) | Update(..) | Withdraw(..), ..) => {
+      let today = @process.run("date", ["+%F"], stdout=Collect).stdout_text()
+      write(dir, @core.record(request, ledger, today.trim().to_owned()))
+    }
     Doctor(_) => {
       let installed = []
       for name in @core.needed(ledger) {
@@ -30,6 +44,26 @@ pub async fn handle(request : @core.Request) -> @core.Answer {
     }
     _ => @core.answer(request, tree, ledger, scripts(dir, ledger))
   }
+}
+
+///|
+/// Writes the files of `answered` in the product at `dir`, each whole: beside
+/// itself, then renamed over it. Answers its answer.
+async fn write(
+  dir : String,
+  answered : (@core.Answer, Array[@core.Write]),
+) -> @core.Answer {
+  let (answer, writes) = answered
+  for file in writes {
+    let path = "\{dir}/\{file.0}"
+    if path.rev_find("/") is Some(at) {
+      @fs.mkdir(path.clamped_view(end=at), recursive=true, allow_existing=true)
+    }
+    let beside = "\{path}.writing"
+    @fs.write_text(beside, file.1.stringify(indent=2) + "\n")
+    @fs.rename(beside, path, replace=true)
+  }
+  answer
 }
 
 ///|

@@ -1,0 +1,10 @@
+{
+  "tree": "516da42ba7360b2dbc367a1080a1c6fe1cb90d9c+21f1d4f43ee29b3f",
+  "lines": 1148,
+  "serves": "trot-cli#3",
+  "considered": "replay's plan, run, flow_replay and report reader (reused for the trial); the ledger's strict reader (reused to check what is written); flow show's answer (reused for explore begin); rewriting the script's text instead of wrapping expect (needs a TypeScript parser); a state file for exploring (left out, the ledger says it)",
+  "reviewer": "codex:01a24ecf-b4d7-7ac0-bd8e-433e4a8f1849:default",
+  "author": "claude-code:fcd3c86a-3cb6-5501-9807-f207ceed1184:opus",
+  "cut": "In core/explore.mbt, core/replay.mbt and service/replay.mbt, carry the plain run’s parsed tests, verdict and faults from inversion planning into the final trial judgment so both stages share one evaluation. In core/json.mbt, write the shared finding and explore request fields once per command and add only the fields specific to each verb. In ledger/read.mbt, use one optional-file wrapper around the existing read_file for replay.json and trial.json.",
+  "answer": "Made all three: PlainRun judges the plain run once and both inversions and tried read it; verb_json writes command, verb, flow and dir for every verb of finding and explore; read_optional reads replay.json and trial.json."
+}

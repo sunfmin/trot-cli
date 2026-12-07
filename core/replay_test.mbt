@@ -20,6 +20,7 @@ fn checkout(last : @ledger.Replay?) -> @ledger.Entry {
       {
         id: "cart-total",
         kind: Defect,
+        severity: Some(P2),
         should_hold: "s",
         seen: "x",
         repro: ["r"],
@@ -28,6 +29,7 @@ fn checkout(last : @ledger.Replay?) -> @ledger.Entry {
       {
         id: "pay-shown",
         kind: Baseline,
+        severity: None,
         should_hold: "s",
         seen: "x",
         repro: ["r"],
@@ -36,6 +38,7 @@ fn checkout(last : @ledger.Replay?) -> @ledger.Entry {
     ],
     decisions: [],
     replay: last,
+    trial: None,
   }
 }
 

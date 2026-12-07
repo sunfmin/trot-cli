@@ -1,0 +1,6 @@
+{
+  "mark": "not",
+  "sentence": "Run n inverts the n-th assertion of every test, so a trial takes as many more runs as its longest test has assertions.",
+  "source": "docs/adr/0003-exploring-and-the-trial-run.md:8",
+  "why": "context, a mechanism or a rejected option, not a promise the tool makes"
+}

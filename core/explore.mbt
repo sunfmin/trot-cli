@@ -1,0 +1,536 @@
+///|
+/// What `explore` does.
+#derive(Eq, Debug)
+pub(all) enum ExploreVerb {
+  /// `trot-cli explore begin --flow <flow>`.
+  Begin(flow~ : String, edit~ : FlowEdit)
+  /// `trot-cli explore done --flow <flow>`: `cutoff` is why its last replay
+  /// was cut off, and the basis of saying so.
+  Done(flow~ : String, cutoff~ : (Cause, String)?, up_timeout~ : UpTimeout)
+}
+
+///|
+/// The fields of a flow a command sets; `None` leaves one as it is.
+#derive(Eq, Debug)
+pub(all) struct FlowEdit {
+  description : String?
+  engine : @ledger.Engine?
+  script : String?
+  steps : FixedArray[@ledger.Step]?
+}
+
+///|
+/// The fields of a finding a command sets; `None` leaves one as it is.
+#derive(Eq, Debug)
+pub(all) struct FindingEdit {
+  severity : @ledger.Severity?
+  should_hold : String?
+  seen : String?
+  repro : FixedArray[String]?
+}
+
+///|
+/// Why a flow no longer walks: what re-exploring a cut-off flow decides.
+#derive(Eq, Debug)
+pub(all) enum Cause {
+  Revamp
+  Broken
+}
+
+///|
+/// Every cause, in the order the manual lists them.
+pub fn Cause::all() -> Array[Cause] {
+  [Revamp, Broken]
+}
+
+///|
+pub impl @help.Table for Cause with fn code(self) {
+  match self {
+    Revamp => "revamp"
+    Broken => "broken"
+  }
+}
+
+///|
+pub impl @help.Table for Cause with fn help(self) {
+  match self {
+    Revamp =>
+      "The product changed on purpose: the script and the findings follow it."
+    Broken =>
+      "The product broke: the flow should still walk as it did, and a defect says so."
+  }
+}
+
+///|
+/// A file of the ledger to write: its path from the repository's root, and
+/// what it holds.
+pub type Write = (String, Json)
+
+///|
+/// `value`, or the refusal naming every fault of its shape: what is written
+/// is read by the ledger's own reader first.
+fn[T : ToJson + @json.FromJson] shaped(
+  value : T,
+  what : String,
+) -> Result[T, Answer] {
+  try @json.from_json(ToJson::to_json(value)) catch {
+    @json.JsonDecodeError((_, why)) =>
+      Err(Answer::usage("\{what} cannot be written: \{why}"))
+  } noraise {
+    value => Ok(value)
+  }
+}
+
+///|
+/// What `explore begin` answers and writes: the flow's definition with
+/// `edit` applied, a new flow's made of it alone.
+fn begin(
+  ledger : @ledger.Ledger,
+  name : String,
+  edit : FlowEdit,
+) -> Result[(Answer, Array[Write]), Answer] {
+  let entry = ledger
+    .entry(name)
+    .unwrap_or({
+      flow: {
+        name,
+        description: "",
+        engine: Playwright,
+        script: "",
+        steps: [],
+      },
+      findings: [],
+      decisions: [],
+      replay: None,
+      trial: None,
+    })
+  let old = entry.flow
+  let flow = shaped(
+    @ledger.Flow::{
+      name,
+      description: edit.description.unwrap_or(old.description),
+      engine: edit.engine.unwrap_or(old.engine),
+      script: edit.script.unwrap_or(old.script),
+      steps: edit.steps.unwrap_or(old.steps),
+    },
+    "the flow `\{name}`",
+  )
+  flow.map(flow => {
+    let path = @ledger.flow_path(name, @ledger.definition_file)
+    let writes = if flow == old { [] } else { [(path, ToJson::to_json(flow))] }
+    (Flow(entry={ ..entry, flow, }), writes)
+  })
+}
+
+///|
+/// `finding` with `edit` applied.
+fn FindingEdit::apply(
+  self : FindingEdit,
+  finding : @ledger.Finding,
+) -> @ledger.Finding {
+  {
+    ..finding,
+    severity: if self.severity is None {
+      finding.severity
+    } else {
+      self.severity
+    },
+    should_hold: self.should_hold.unwrap_or(finding.should_hold),
+    seen: self.seen.unwrap_or(finding.seen),
+    repro: self.repro.unwrap_or(finding.repro),
+  }
+}
+
+///|
+/// What a command that records answers, and the files it writes: `explore
+/// begin`, and `finding`'s `add`, `update` and `withdraw`, `today` the date a
+/// change of status carries. Done again, each writes nothing more.
+pub fn record(
+  request : Request,
+  ledger : @ledger.Ledger,
+  today : String,
+) -> (Answer, Array[Write]) {
+  let dir = request.dir()
+  let problems = ledger.problems
+    .iter()
+    .filter(p => !(p.rule is NoLedger && request is Explore(_)))
+    .to_array()
+  if problems.length() > 0 {
+    return (Answer::broken(dir, problems), [])
+  }
+  let recorded = match request {
+    Explore(verb=Begin(flow~, edit~), ..) => begin(ledger, flow, edit)
+    Finding(verb~, ..) => record_finding(dir, verb, ledger, today)
+    _ => Ok((Answer::usage("not a command that records"), []))
+  }
+  match recorded {
+    Ok(recorded) => recorded
+    Err(refused) => (refused, [])
+  }
+}
+
+///|
+/// What `finding add`, `update` or `withdraw` answers and writes.
+fn record_finding(
+  dir : String,
+  verb : FindingVerb,
+  ledger : @ledger.Ledger,
+  today : String,
+) -> Result[(Answer, Array[Write]), Answer] {
+  let (flow, id) = match verb {
+    Add(flow~, id~, ..) | Update(flow~, id~, ..) | Withdraw(flow~, id~, ..) =>
+      (flow, id)
+    List(..) => return Err(Answer::usage("`finding list` records nothing"))
+  }
+  guard ledger.entry(flow) is Some(entry) else {
+    return Err(no_flow(dir, flow))
+  }
+  let old = entry.findings.iter().find_first(finding => finding.id == id)
+  let finding : @ledger.Finding = match (verb, old) {
+    (Add(kind~, edit~, ..), _) => {
+      let history = match old {
+        Some(old) => old.history
+        None => [{ status: Open, at: today, issue: None, reason: None, }]
+      }
+      let blank : @ledger.Finding = {
+        id,
+        kind,
+        severity: None,
+        should_hold: "",
+        seen: "",
+        repro: [],
+        history,
+      }
+      let added = edit.apply(blank)
+      if old is Some(old) && old != added {
+        return Err(
+          Answer::refuse(
+            FindingExists,
+            "`\{flow}` has a finding `\{id}` already, and it says something else",
+            "change it with `\{binary} finding update \{id} --flow \{flow}`, or add this one under another id",
+          ),
+        )
+      }
+      added
+    }
+    (_, None) =>
+      return Err(
+        Answer::refuse(
+          NoFinding,
+          "`\{flow}` has no finding `\{id}`",
+          "run `\{binary} finding list --flow \{flow}` for the findings it has",
+        ),
+      )
+    (Update(edit~, ..), Some(old)) => edit.apply(old)
+    (Withdraw(why~, ..), Some(old)) =>
+      if old.history.last() is Some({ status: Withdrawn, reason, .. }) &&
+        reason == Some(why) {
+        old
+      } else {
+        let history = Array::from_fixed_array(old.history)
+        history.push({
+          status: Withdrawn,
+          at: today,
+          issue: None,
+          reason: Some(why),
+        })
+        { ..old, history: FixedArray::from_array(history), }
+      }
+    (List(..), Some(old)) => old
+  }
+  shaped(finding, "the finding `\{id}`").map(finding => {
+    let path = @ledger.flow_path(flow, "findings/\{id}.json")
+    let writes = if old == Some(finding) {
+      []
+    } else {
+      [(path, ToJson::to_json(finding))]
+    }
+    (Recorded(finding={ flow, finding, }), writes)
+  })
+}
+
+///|
+/// The decision `explore done` records of `entry`, whose last replay may
+/// have been cut off, `given` why: none when it was not, or when the ledger
+/// holds one for that replay already; refused when it lacks one.
+pub fn cutoff_decision(
+  entry : @ledger.Entry,
+  given : (Cause, String)?,
+) -> Result[@ledger.Decision?, Answer] {
+  let flow = entry.flow.name
+  guard entry.replay is Some({ verdict: Cutoff, commit, .. }) else {
+    if given is None {
+      return Ok(None)
+    }
+    return Err(
+      Answer::usage(
+        "`--cutoff` says why the last replay was cut off, and that of `\{flow}` was not",
+      ),
+    )
+  }
+  let id = "cutoff-\{commit.clamped_view(end=12)}"
+  guard given is Some((cause, basis)) else {
+    if entry.decisions.iter().any(decision => decision.id == id) {
+      return Ok(None)
+    }
+    return Err(
+      Answer::refuse(
+        CutoffUndecided,
+        "the last replay of `\{flow}`, on \{commit}, was cut off, and nothing says whether the product was revamped or broke",
+        "give `--cutoff revamp` or `--cutoff broken`, and `--basis` with what you decide it by",
+      ),
+    )
+  }
+  let options = Cause::all().map(cause => {
+    "\{@help.Table::code(cause)}: \{@help.Table::help(cause)}"
+  })
+  shaped(
+    @ledger.Decision::{
+      id,
+      by: "the worker who explored the flow again, for the owner",
+      what: "why the replay of `\{flow}` on \{commit} was cut off",
+      options: FixedArray::from_array(options),
+      chose: @help.Table::code(cause),
+      because: basis,
+      undo: "explore the flow again, and give `explore done` the other `--cutoff`",
+    },
+    "the decision `\{id}`",
+  ).map(decision => Some(decision))
+}
+
+///|
+/// What keeps the plain trial run `report` of `entry` from passing: a flow
+/// that did not walk, or every finding not asserted or not as it was
+/// registered, and every assertion that names none.
+fn trial_faults(
+  entry : @ledger.Entry,
+  trial : FlowReplay,
+  tests : Array[Test],
+) -> Array[Fault] {
+  let script = entry.flow.script
+  let again = "then run `\{binary} explore done --flow \{entry.flow.name}` again"
+  if trial.log is Some(log) {
+    return [not_run(log)]
+  }
+  if trial.cutoff is Some({ title, message, }) {
+    return [
+      {
+        code: TrialFailed,
+        message: "the trial run of `\{script}` was cut off in `\{title}`: \{message}",
+        fix: "fix the script until the flow walks, \{again}",
+      },
+    ]
+  }
+  let faults = []
+  let asserting = tests.filter(t => t.expects.length() > 0)
+  let live = asserted(entry)
+  for i, finding in live {
+    let outcome = trial.findings[i].outcome
+    let wanted : @ledger.Outcome = if finding.kind == Defect &&
+      finding.status() != Fixed {
+      Failed
+    } else {
+      Passed
+    }
+    if outcome is None || !asserting.iter().any(t => t.names(finding)) {
+      faults.push({
+        code: NotAsserted,
+        message: "no test of `\{script}` asserts the finding `\{finding.id}`",
+        fix: "assert it with `expect` in a test whose title names `[finding:\{finding.id}]`, or withdraw it with its reason, \{again}",
+      })
+    } else if outcome != Some(wanted) {
+      let kind = @help.Table::code(finding.kind)
+      let (did, should) = if wanted is Failed {
+        ("passed", "fails until it is fixed: assert what should hold")
+      } else {
+        ("failed", "passes: assert what holds now")
+      }
+      let got = trial.findings[i].message
+        .map(message => " (\{message})")
+        .unwrap_or("")
+      faults.push({
+        code: TrialFailed,
+        message: "the \{kind} `\{finding.id}` \{did} in the trial run of `\{script}`\{got}",
+        fix: "a \{kind} \{should}, or register the finding as what it is, \{again}",
+      })
+    }
+  }
+  for t in asserting {
+    if !live.iter().any(finding => t.names(finding)) {
+      faults.push({
+        code: AssertionUnnamed,
+        message: "the assertion at `\{t.expects[0]}`, in `\{t.title}`, names no finding of `\{entry.flow.name}`",
+        fix: "name the finding it asserts in the test's title as `[finding:<id>]` (`\{binary} finding add` registers one), or take it out, \{again}",
+      })
+    }
+  }
+  faults
+}
+
+///|
+/// The fault of a trial whose product or Playwright did not run.
+fn not_run(log : String) -> Fault {
+  {
+    code: TrialFailed,
+    message: "the trial run asserted nothing: \{log}",
+    fix: "run `\{binary} doctor`, and fix what the log says",
+  }
+}
+
+///|
+/// A trial's plain run, judged: the flow's replay, its script's tests, and
+/// what keeps it from passing.
+pub struct PlainRun {
+  priv trial : FlowReplay
+  priv tests : Array[Test]
+  priv faults : Array[Fault]
+}
+
+///|
+/// The plain run of `entry`'s trial, `run`, judged.
+pub fn PlainRun::new(entry : @ledger.Entry, run : Run) -> PlainRun {
+  let report = run.report()
+  let (trial, _) = flow_replay(entry, report, "")
+  let tests = script_tests(entry, report)
+  { trial, tests, faults: trial_faults(entry, trial, tests), }
+}
+
+///|
+/// How many runs the trial takes after its plain one: the n-th inverts the
+/// n-th assertion of each test. None when the plain run already fails it.
+pub fn PlainRun::inversions(self : PlainRun) -> Int32 {
+  if self.faults.length() > 0 {
+    return 0
+  }
+  let mut most = 0
+  for t in self.tests {
+    if t.expects.length() > most {
+      most = t.expects.length()
+    }
+  }
+  most
+}
+
+///|
+/// What `explore done` answers of `entry`, its script's text `script`, from
+/// its trial's `plain` run and its `inverted` ones, and the files it writes:
+/// the trial, and `decision` when there is one. A trial that did not pass is
+/// refused with every fault, and writes nothing.
+pub fn tried(
+  entry : @ledger.Entry,
+  script : String,
+  plain : PlainRun,
+  inverted : Array[Run],
+  decision : @ledger.Decision?,
+) -> (Answer, Array[Write]) {
+  let flow = entry.flow.name
+  let { trial, tests, faults, } = plain
+  let faults = faults.copy()
+  let all = tests.copy()
+  for run in inverted {
+    let report = run.report()
+    if report is Err(log) {
+      faults.push(not_run(log))
+    }
+    all.push_iter(script_tests(entry, report).iter())
+  }
+  if faults.is_empty() {
+    for t in tests {
+      for at in t.expects {
+        if !all.iter().any(o => o.title == t.title && o.red.contains(at)) {
+          faults.push({
+            code: NeverRed,
+            message: "the assertion at `\{at}`, in `\{t.title}`, was never seen red: with its expectation inverted, the test did not fail at it",
+            fix: "let it fail the test (await it, call its matcher, catch nothing around it), or take it out, then run `\{binary} explore done --flow \{flow}` again",
+          })
+        }
+      }
+    }
+  }
+  if faults.length() > 0 {
+    let error = "the script of `\{flow}` did not pass its trial run"
+    return (Refused(error~, faults=FixedArray::from_array(faults)), [])
+  }
+  let writes = [
+    (
+      @ledger.flow_path(flow, @ledger.trial_file),
+      ToJson::to_json(@ledger.Trial::of(script)),
+    ),
+  ]
+  if decision is Some(decision) {
+    writes.push(
+      (
+        @ledger.flow_path(flow, "decisions/\{decision.id}.json"),
+        ToJson::to_json(decision),
+      ),
+    )
+  }
+  (Tried(trial~), writes)
+}
+
+///|
+/// How the trial's config marks an assertion: the type of the annotation
+/// naming its place, and what opens the mark in its error's message.
+let expect_mark : String = "trot-cli.expect"
+
+///|
+/// What a trial's config runs before the script loads: `expect` of the
+/// product's Playwright, wrapped. Each assertion is told by its place in the
+/// source; the test is annotated with it, and its error's message carries it.
+/// The `nth` assertion of each test (from 1; 0 for none) is inverted: once it
+/// held, its opposite is asserted, for a second at most.
+fn watched_expect(dir : String, nth : Int32) -> String {
+  let text = (value : String) => Json::string(value).stringify()
+  (
+    #|import { createRequire } from 'node:module';
+  ) +
+  "\nconst dir = \{text(dir)}, nth = \{nth}, mark = \{text(expect_mark)};\n" +
+  (
+    #|const pw = createRequire(dir + '/package.json')('@playwright/test');
+    #|const places = new WeakMap();
+    #|const place = () => {
+    #|  const frame = new Error().stack.split('\n')
+    #|    .find((f) => f.includes(dir + '/') && !f.includes('/node_modules/'));
+    #|  const at = frame?.slice(frame.indexOf(dir + '/') + dir.length + 1);
+    #|  return at?.match(/^.*:\d+:\d+/)?.[0] ?? 'a place outside the repository';
+    #|};
+    #|const opposite = (matchers) => new Proxy(matchers, {
+    #|  get: (m, name) => name === 'not' ? m
+    #|    : name === 'resolves' || name === 'rejects' ? opposite(m[name]) : m.not[name],
+    #|});
+    #|const inverted = (held, opposed) => new Proxy(held, {
+    #|  get: (_, name) => ['not', 'resolves', 'rejects'].includes(name)
+    #|    ? inverted(held[name], () => opposed()[name])
+    #|    : (...args) => {
+    #|      const first = held[name](...args);
+    #|      const then = () => opposed()[name](...args);
+    #|      return typeof first?.then === 'function' ? first.then(then) : then();
+    #|    },
+    #|});
+    #|const watch = (real, brief) => (actual, given) => {
+    #|  let info;
+    #|  try { info = pw.test.info(); } catch { return real(actual, given); }
+    #|  const at = place();
+    #|  if (!places.has(info)) places.set(info, []);
+    #|  const seen = places.get(info);
+    #|  if (!seen.includes(at)) {
+    #|    seen.push(at);
+    #|    info.annotations.push({ type: mark, description: at });
+    #|  }
+    #|  const options = typeof given === 'string' ? { message: given } : { ...given };
+    #|  options.message = (options.message ? options.message + '\n' : '') + `[${mark} ${at}]`;
+    #|  const held = real(actual, options);
+    #|  return seen.indexOf(at) + 1 === nth
+    #|    ? inverted(held, () => opposite(brief(actual, options))) : held;
+    #|};
+    #|const wrap = (real) => new Proxy(real, {
+    #|  apply: (_, __, args) => watch(real, real.configure({ timeout: 1000 }))(...args),
+    #|  get: (_, name) => name === 'soft' ? watch(real.soft, real.configure({ timeout: 1000, soft: true }))
+    #|    : name === 'poll' ? watch(real.poll, (f, o) => real.poll(f, { ...o, timeout: 1000 }))
+    #|    : name === 'configure' || name === 'extend' ? (...args) => wrap(real[name](...args))
+    #|    : real[name],
+    #|});
+    #|pw.expect = wrap(pw.expect);
+    #|
+  )
+}

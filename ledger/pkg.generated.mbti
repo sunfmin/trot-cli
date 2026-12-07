@@ -12,6 +12,8 @@ pub fn check(Tree, Ledger, FixedArray[File]) -> Array[Problem]
 
 pub let definition_file : String
 
+pub fn flow_path(String, String) -> String
+
 pub let flows_dir : String
 
 pub let format_version : Int32
@@ -25,6 +27,8 @@ pub let qa_dir : String
 pub fn read(Tree) -> Ledger
 
 pub let replay_file : String
+
+pub let trial_file : String
 
 // Errors
 
@@ -66,6 +70,7 @@ pub(all) struct Entry {
   findings : FixedArray[Finding]
   decisions : FixedArray[Decision]
   replay : Replay?
+  trial : Trial?
 }
 
 #derive(Eq, @debug.Debug)
@@ -78,6 +83,7 @@ pub(all) struct File {
 pub(all) struct Finding {
   id : String
   kind : Kind
+  severity : Severity?
   should_hold : String
   seen : String
   repro : FixedArray[String]
@@ -153,6 +159,7 @@ pub(all) enum Rule {
   ScriptMissing
   FindingUnnamed
   FindingUnregistered
+  Untried
   StrayFile
 }
 pub fn Rule::all() -> Array[Self]
@@ -166,6 +173,16 @@ pub(all) struct Seen {
   commit : String
 }
 pub impl @json.ToJson for Seen
+
+#derive(Eq, @debug.Debug)
+pub(all) enum Severity {
+  P1
+  P2
+  P3
+}
+pub fn Severity::all() -> Array[Self]
+pub impl @json.ToJson for Severity
+pub impl @help.Table for Severity
 
 #derive(Eq, @debug.Debug)
 pub(all) enum Status {
@@ -183,6 +200,7 @@ pub(all) struct Step {
   screen : String
   state : String
 }
+pub impl @json.FromJson for Step
 pub impl @json.ToJson for Step
 
 #derive(@debug.Debug)
@@ -190,6 +208,14 @@ pub(all) struct Tree {
   exists : Bool
   files : FixedArray[File]
 }
+
+#derive(Eq, @debug.Debug)
+pub(all) struct Trial {
+  script : String
+}
+pub fn Trial::of(String) -> Self
+pub impl @json.FromJson for Trial
+pub impl @json.ToJson for Trial
 
 #derive(Eq, @debug.Debug)
 pub(all) enum Verdict {

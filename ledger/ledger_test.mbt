@@ -21,7 +21,7 @@ let flow : String =
 ///|
 /// A finding of id `id` whose history is `history`, as JSON.
 fn finding(id : String, history : String) -> String {
-  "{\"kind\": \"trot-cli.finding\", \"version\": 1, \"id\": \"\{id}\", \"type\": \"defect\", \"should_hold\": \"s\", \"seen\": \"x\", \"repro\": [\"r\"], \"history\": \{history}}"
+  "{\"kind\": \"trot-cli.finding\", \"version\": 1, \"id\": \"\{id}\", \"type\": \"defect\", \"severity\": \"P2\", \"should_hold\": \"s\", \"seen\": \"x\", \"repro\": [\"r\"], \"history\": \{history}}"
 }
 
 ///|

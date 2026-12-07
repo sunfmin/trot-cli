@@ -16,10 +16,13 @@ test "a request is its command under `command`, its verb under `verb`" {
     ToJson::to_json(show).stringify(),
     "{\"command\":\"flow\",\"verb\":\"show\",\"flow\":\"checkout\",\"dir\":\"p\"}",
   )
-  let all = @core.Request::Finding(verb=List(flow=None), dir="p")
+  let all = @core.Request::Finding(
+    verb=List(flow=None, kind=None, open=false),
+    dir="p",
+  )
   assert_eq(
     ToJson::to_json(all).stringify(),
-    "{\"command\":\"finding\",\"verb\":\"list\",\"flow\":null,\"dir\":\"p\"}",
+    "{\"command\":\"finding\",\"verb\":\"list\",\"flow\":null,\"kind\":null,\"open\":false,\"dir\":\"p\"}",
   )
   for
     request in [
@@ -28,7 +31,39 @@ test "a request is its command under `command`, its verb under `verb`" {
       all,
       @core.Request::Check(dir="."),
       @core.Request::Flow(verb=List, dir="."),
-      @core.Request::Finding(verb=List(flow=Some("checkout")), dir="."),
+      @core.Request::Finding(
+        verb=List(flow=Some("checkout"), kind=Some(Suggestion), open=true),
+        dir=".",
+      ),
+      @core.Request::Finding(
+        verb=Add(flow="checkout", id="a", kind=Defect, edit=finding_edit),
+        dir=".",
+      ),
+      @core.Request::Finding(
+        verb=Update(flow="checkout", id="a", edit=finding_edit),
+        dir=".",
+      ),
+      @core.Request::Finding(
+        verb=Withdraw(flow="checkout", id="a", why="w"),
+        dir=".",
+      ),
+      @core.Request::Explore(
+        verb=Begin(flow="checkout", edit={
+          description: None,
+          engine: Some(Appium),
+          script: Some("e2e/a.ts"),
+          steps: Some([{ screen: "cart", state: "empty", }]),
+        }),
+        dir=".",
+      ),
+      @core.Request::Explore(
+        verb=Done(
+          flow="checkout",
+          cutoff=Some((Revamp, "b")),
+          up_timeout=@core.UpTimeout::new(60),
+        ),
+        dir=".",
+      ),
       @core.Request::Replay(
         flows=["checkout"],
         up_timeout=@core.UpTimeout::new(60),
@@ -37,6 +72,14 @@ test "a request is its command under `command`, its verb under `verb`" {
     ] {
     assert_eq(round_trip(request), request)
   }
+}
+
+///|
+let finding_edit : @core.FindingEdit = {
+  severity: Some(P1),
+  should_hold: None,
+  seen: Some("s"),
+  repro: Some(["r"]),
 }
 
 ///|
@@ -52,6 +95,7 @@ let flow : @ledger.Flow = {
 let finding : @ledger.Finding = {
   id: "cart-total",
   kind: Defect,
+  severity: Some(P2),
   should_hold: "The total follows the quantity",
   seen: "It does not",
   repro: ["add two items"],
@@ -93,7 +137,9 @@ test "an answer is its fields alone, and reads back" {
           verdict: Red,
           findings: [{ id: "cart-total", outcome: Failed, commit: "c1", }],
         }),
+        trial: Some({ script: "fnv1a64:1", }),
       }),
+      @core.Answer::Recorded(finding={ flow: "checkout", finding, }),
       @core.Answer::Findings(findings=[{ flow: "checkout", finding, }]),
       @core.Answer::broken(".", [
         { rule: StrayFile, file: "qa/x.png", message: "m", fix: "f", },

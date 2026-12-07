@@ -113,12 +113,14 @@ let log_lines : Int32 = 30
 /// Runs `scripts` of the product at `dir` with its own Playwright against
 /// the product `qa/up.sh` starts, waiting `up_timeout` seconds at most for
 /// it, and stops the product's process group after, whatever happens; its
-/// logs, config and report go under `cache`.
+/// logs, config and report go under `cache`. A trial's run gives
+/// `inverting`, as the config takes it.
 async fn run(
   dir : String,
   scripts : Array[String],
   up_timeout : Int32,
   cache : String,
+  inverting? : Int32,
 ) -> @core.Run {
   match up(dir) {
     Ready => ()
@@ -128,6 +130,8 @@ async fn run(
       )
     NotExecutable => return NotUp(log="`\{@core.up_script}` is not executable")
   }
+  // Playwright runs in the product: a relative path would be read from there.
+  let dir = @fs.realpath(dir)
   let playwright = "\{dir}/node_modules/.bin/playwright"
   if !(@fs.exists(playwright) catch { _ => false }) {
     return Ran(
@@ -156,7 +160,7 @@ async fn run(
       TimedOut =>
         "127.0.0.1:\{port} did not answer within \{up_timeout}s of `\{@core.up_script} \{port}`"
       Up => {
-        run = playwright_run(dir, scripts, port, playwright, cache)
+        run = playwright_run(dir, scripts, port, playwright, cache, inverting)
         return
       }
     }
@@ -176,17 +180,19 @@ async fn playwright_run(
   port : Int32,
   playwright : String,
   cache : String,
+  inverting : Int32?,
 ) -> @core.Run {
   let report = "\{cache}/report.json"
   let config = "\{cache}/playwright.config.mjs"
   @fs.write_text(
     config,
     @core.playwright_config(
-      @fs.realpath(dir),
+      dir,
       scripts,
       port,
       report~,
       results="\{cache}/results",
+      inverting~,
     ),
   )
   let output = "\{cache}/playwright.log"
@@ -219,27 +225,13 @@ async fn git(dir : String, args : Array[String]) -> (Int32, String) {
 }
 
 ///|
-/// Where a replay's run artifacts go: `~/.cache/trot-cli/replays/`, one
-/// directory per run.
-async fn cache_dir(commit : String) -> String {
+/// Where a run's artifacts go: a new directory of `~/.cache/trot-cli/`, its
+/// path opening with `what`.
+async fn cache_dir(what : String) -> String {
   let home = @env.get_env_var("HOME").unwrap_or("/tmp")
-  let dir = "\{home}/.cache/trot-cli/replays/\{commit.clamped_view(end=12)}-\{@async.now()}"
+  let dir = "\{home}/.cache/trot-cli/\{what}-\{@async.now()}"
   @fs.mkdir(dir, recursive=true, allow_existing=true)
   dir
-}
-
-///|
-/// Writes `record` as the replay record of `flow`, whole: beside the file,
-/// then renamed over it.
-async fn write_record(
-  dir : String,
-  flow : String,
-  record : @ledger.Replay,
-) -> Unit {
-  let path = "\{dir}/\{@ledger.flows_dir}/\{flow}/\{@ledger.replay_file}"
-  let beside = "\{path}.writing"
-  @fs.write_text(beside, ToJson::to_json(record).stringify(indent=2) + "\n")
-  @fs.rename(beside, path, replace=true)
 }
 
 ///|
@@ -278,12 +270,55 @@ async fn replay(
       dir,
       entries.map(entry => entry.flow.script),
       up_timeout,
-      cache_dir(commit),
+      cache_dir("replays/\{commit.clamped_view(end=12)}"),
     )
   }
   let (answer, records) = @core.replayed(commit, entries, run)
-  for record in records {
-    write_record(dir, record.0, record.1)
+  let writes = records.map(record => {
+    (
+      @ledger.flow_path(record.0, @ledger.replay_file),
+      ToJson::to_json(record.1),
+    )
+  })
+  write(dir, (answer, writes))
+}
+
+///|
+/// Answers `explore done`: refuses as `replay` does but for what is not
+/// committed or not tried, runs the flow's script plain, then once per
+/// assertion to invert, the product started anew for each run, and records
+/// the trial when it passed.
+async fn trial(
+  request : @core.Request,
+  tree : @ledger.Tree,
+  ledger : @ledger.Ledger,
+  scripts : FixedArray[@ledger.File],
+  cutoff : (@core.Cause, String)?,
+  up_timeout : Int32,
+) -> @core.Answer {
+  let dir = request.dir()
+  let entry = match @core.plan(request, tree, ledger, scripts) {
+    Ok(entries) => entries[0]
+    Err(refused) => return refused
   }
-  answer
+  let decision = match @core.cutoff_decision(entry, cutoff) {
+    Ok(decision) => decision
+    Err(refused) => return refused
+  }
+  let script = entry.flow.script
+  let once = (nth : Int32) => {
+    let cache = cache_dir("trials/\{entry.flow.name}-\{nth}")
+    run(dir, [script], up_timeout, cache, inverting=nth)
+  }
+  let plain = @core.PlainRun::new(entry, once(0))
+  let inverted = []
+  for nth in 1..<=plain.inversions() {
+    inverted.push(once(nth))
+  }
+  let text = scripts
+    .iter()
+    .find_first(file => file.path == script)
+    .bind(file => file.text)
+    .unwrap_or("")
+  write(dir, @core.tried(entry, text, plain, inverted, decision))
 }

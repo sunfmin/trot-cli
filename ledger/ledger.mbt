@@ -107,6 +107,40 @@ pub impl @help.Table for Kind with fn help(self) {
 }
 
 ///|
+/// How bad a defect is.
+#derive(Eq, Debug)
+pub(all) enum Severity {
+  P1
+  P2
+  P3
+}
+
+///|
+/// Every severity, worst first.
+pub fn Severity::all() -> Array[Severity] {
+  [P1, P2, P3]
+}
+
+///|
+pub impl @help.Table for Severity with fn code(self) {
+  match self {
+    P1 => "P1"
+    P2 => "P2"
+    P3 => "P3"
+  }
+}
+
+///|
+pub impl @help.Table for Severity with fn help(self) {
+  match self {
+    P1 =>
+      "The flow cannot be finished, or it loses or falsifies the user's data."
+    P2 => "The flow finishes, but something in it is wrong."
+    P3 => "A blemish: nothing the user came for is wrong."
+  }
+}
+
+///|
 /// Where a finding stands: the last change of its history.
 #derive(Eq, Debug)
 pub(all) enum Status {
@@ -161,6 +195,8 @@ pub(all) struct Change {
 pub(all) struct Finding {
   id : String
   kind : Kind
+  /// How bad it is: a defect's, and no other kind's.
+  severity : Severity?
   should_hold : String
   seen : String
   repro : FixedArray[String]
@@ -191,13 +227,15 @@ pub(all) struct Decision {
 
 ///|
 /// A flow read whole: its definition, its findings and its decisions, each
-/// list in the order of its files' names, and its last replay.
+/// list in the order of its files' names, its last replay, and the trial its
+/// script passed.
 #derive(Eq, Debug)
 pub(all) struct Entry {
   flow : Flow
   findings : FixedArray[Finding]
   decisions : FixedArray[Decision]
   replay : Replay?
+  trial : Trial?
 }
 
 ///|
@@ -213,6 +251,7 @@ pub(all) enum Rule {
   ScriptMissing
   FindingUnnamed
   FindingUnregistered
+  Untried
   StrayFile
 }
 
@@ -229,6 +268,7 @@ pub fn Rule::all() -> Array[Rule] {
     ScriptMissing,
     FindingUnnamed,
     FindingUnregistered,
+    Untried,
     StrayFile,
   ]
 }
@@ -245,6 +285,7 @@ pub impl @help.Table for Rule with fn code(self) {
     ScriptMissing => "script_missing"
     FindingUnnamed => "finding_unnamed"
     FindingUnregistered => "finding_unregistered"
+    Untried => "untried"
     StrayFile => "stray_file"
   }
 }
@@ -266,6 +307,8 @@ pub impl @help.Table for Rule with fn help(self) {
       "A defect or baseline, not withdrawn, is not named in its flow's script as `[finding:<id>]`."
     FindingUnregistered =>
       "A flow's script names `[finding:<id>]`, and the flow has no finding of that id."
+    Untried =>
+      "A web flow's script is not the one that passed its trial run: it was never tried, or was changed since."
     StrayFile =>
       "A file the ledger does not hold: a screenshot anywhere under `qa/` (lightbox holds them), or a file of `findings/` or `decisions/` that is not a finding's or decision's JSON."
   }
@@ -298,6 +341,12 @@ pub(all) struct File {
 pub(all) struct Tree {
   exists : Bool
   files : FixedArray[File]
+}
+
+///|
+/// The path, from the repository's root, of `file` of `flow`'s directory.
+pub fn flow_path(flow : String, file : String) -> String {
+  "\{flows_dir}/\{flow}/\{file}"
 }
 
 ///|
