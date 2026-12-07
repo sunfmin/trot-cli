@@ -262,7 +262,7 @@ fn first_visit(finding : String, steps : Array[String]) -> String {
 }
 
 ///|
-async test "replay: each flow has a product of its own, as its trial had" {
+async test "replay: each flow has a product of its own as its trial had" {
   let exe = binary()
   let changes = [("server.mjs", counting_server)]
   let flows = [

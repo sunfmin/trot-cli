@@ -129,7 +129,7 @@ check = ["test replay: a product that never answers ends setup-failed within the
 name = "each-flow-its-own-product"
 says = "**Each flow on a product of its own**: a replay of several flows starts the product's up script anew for each, one flow after another, as its trial did, so what one flow changes in the product no other sees."
 source = "docs/adr/0002-replay-of-web-flows.md:8"
-check = ["test replay: each flow has a product of its own, as its trial had"]
+check = ["test replay: each flow has a product of its own as its trial had"]
 
 [[promise]]
 name = "only-a-tried-script-replayed"
@@ -243,7 +243,7 @@ check = ["test doctor names WebDriverAgent not built and ios wda builds it once"
 name = "ios-flow-runs-alone"
 says = "**Each iOS flow runs alone**, on a lease and a start of the product of its own: an app keeps what the last flow did, where a browser context does not."
 source = "docs/adr/0006-ios-flows-on-leased-simulators.md:11"
-check = ["test replay: each flow has a product of its own, as its trial had"]
+check = ["test replay: each flow has a product of its own as its trial had"]
 why = "Every flow of a replay, web or iOS, runs alone, one after another, on a start of the product of its own; the test shows it with web flows, the loop being the same for either engine: nothing here runs at once."
 
 [[promise]]
