@@ -316,6 +316,9 @@ async fn hand(
   let dir = "\{@fs.realpath(dir)}/\{@core.pictures_dir}"
   @fs.remove(dir, recursive=true, allow_missing=true)
   defer @fs.remove(dir, recursive=true, allow_missing=true)
+  @fs.mkdir(dir, recursive=true, allow_existing=true)
+  // Ignored by git, so what an interrupted run leaves refuses no replay.
+  @fs.write_text("\{dir}/.gitignore", "*\n")
   for picture in pictures {
     let path = "\{dir}/\{picture.path}"
     if path.rev_find("/") is Some(at) {
@@ -323,8 +326,6 @@ async fn hand(
     }
     @fs.write_binary(path, @base64.decode(picture.body))
   }
-  // Ignored by git, so what an interrupted run leaves refuses no replay.
-  @fs.write_text("\{dir}/.gitignore", "*\n")
   @fs.write_text(
     "\{dir}/lightbox.json",
     @ledger.file_text(@core.manifest(pictures)),
