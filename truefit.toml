@@ -46,7 +46,7 @@ check = ["test a filed change carries its issue and a withdrawn one its reason",
 name = "simulators-never-booted"
 says = "**Simulators** are leased from agent-xcode's pool, never booted by trot-cli."
 source = "docs/adr/0001-flow-regression-qa-in-one-worktree.md:8"
-check = ["test ios replay: the script drives the leased simulator, given back on success"]
+check = ["test ios replay: the script drives the leased simulator and it is given back"]
 
 [[promise]]
 name = "replay-only-on-a-commit"
@@ -160,28 +160,41 @@ check = ["test explore review: an untried draft's pictures go to lightbox review
 name = "simulator-given-back"
 says = "**The simulator is always given back**: a run leases one, and releases it when it ends: done, failed, or interrupted; `ios session start` keeps its own until `ios session stop`."
 source = "docs/adr/0006-ios-flows-on-leased-simulators.md:5"
-check = ["test ios replay: the script drives the leased simulator, given back on success", "test ios replay: the simulator is given back when the product fails", "test ios replay: the simulator is given back on an interrupt", "test ios session: started once, looked at, stopped and given back"]
+check = ["test ios replay: the script drives the leased simulator and it is given back", "test ios replay: the simulator is given back when the product fails", "test ios replay: the simulator is given back on an interrupt", "test ios session: started once then looked at and stopped and given back"]
 
 [[promise]]
 name = "ios-script-is-playwright-test"
 says = "**An iOS script is a Playwright Test too**: the config trot-cli writes hands its tests `driver`, the product's WebdriverIO attached to the run's session. So findings, steps, pictures, the trial and its inverted assertions are the web's, one mechanism, and every rule of `check` holds for both engines."
 source = "docs/adr/0006-ios-flows-on-leased-simulators.md:7"
-check = ["test ios replay: the script drives the leased simulator, given back on success"]
+check = ["test ios replay: the script drives the leased simulator and it is given back"]
 
 [[promise]]
 name = "wda-built-by-ios-wda"
 says = "**WebDriverAgent is built by `ios wda` alone**: once per version of it and of Xcode, in the cache; each session gets a clone as its `derivedDataPath`. `doctor` names a missing one, and a run without it is `setup-failed`."
 source = "docs/adr/0006-ios-flows-on-leased-simulators.md:10"
-check = ["test doctor names WebDriverAgent not built, and ios wda builds it once"]
+check = ["test doctor names WebDriverAgent not built and ios wda builds it once"]
 
 [[promise]]
 name = "ios-flow-runs-alone"
 says = "**Each iOS flow runs alone**, on a lease and a start of the product of its own: an app keeps what the last flow did, where a browser context does not."
 source = "docs/adr/0006-ios-flows-on-leased-simulators.md:11"
 check = ["test web flows share a run and each iOS flow has its own"]
+why = "The flows of a replay run one after another, in the order the pure function under test answers: nothing here runs at once."
 
 [[promise]]
 name = "element-found-by"
 says = "**An element is found by its accessibility id, then its kind and label, then its place**: `ios screen` answers the first that finds it alone, as the selector a script takes."
 source = "docs/adr/0006-ios-flows-on-leased-simulators.md:12"
-check = ["test an element is found by its id, then its label, then only where it is"]
+check = ["test an element is found by its id then its label then only where it is"]
+
+[[promise]]
+name = "only-its-own-lease-released"
+says = "What is killed before it could release is the pool's to take back, and trot-cli releases only a device the pool says is still its holder's."
+source = "docs/adr/0006-ios-flows-on-leased-simulators.md:6"
+check = ["test ios session: a simulator leased to another since is not released"]
+
+[[promise]]
+name = "check-holds-for-both-engines"
+says = "So findings, steps, pictures, the trial and its inverted assertions are the web's, one mechanism, and every rule of `check` holds for both engines."
+source = "docs/adr/0006-ios-flows-on-leased-simulators.md:7"
+check = ["test check: an iOS flow's script is held to its steps and its trial too"]

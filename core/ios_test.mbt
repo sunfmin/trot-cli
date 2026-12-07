@@ -19,7 +19,7 @@ fn wda_node(
 }
 
 ///|
-test "an element is found by its id, then its label, then only where it is" {
+test "an element is found by its id then its label then only where it is" {
   let add : Map[String, Json] = {
     "rawIdentifier": "add",
     "name": "add",

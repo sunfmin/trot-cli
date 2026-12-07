@@ -79,7 +79,7 @@ async fn given_back(dir : String, env : Map[String, String]) -> Unit {
 }
 
 ///|
-async test "ios replay: the script drives the leased simulator, given back on success" {
+async test "ios replay: the script drives the leased simulator and it is given back" {
   let (dir, env) = counter(server_up)
   // What `up.sh` writes must not make the tree dirty.
   @fs.write_text("\{dir}/.git/info/exclude", "up.args\nnode_modules\n")
@@ -141,7 +141,7 @@ async test "ios replay: the simulator is given back on an interrupt" {
 }
 
 ///|
-async test "ios session: started once, looked at, stopped and given back" {
+async test "ios session: started once then looked at and stopped and given back" {
   let exe = binary()
   let (dir, env) = counter(server_up)
   let (none, refused) = in_env(dir, env, ["ios", "screen"], exe)
@@ -169,7 +169,7 @@ async test "ios session: started once, looked at, stopped and given back" {
 }
 
 ///|
-async test "doctor names WebDriverAgent not built, and ios wda builds it once" {
+async test "doctor names WebDriverAgent not built and ios wda builds it once" {
   let exe = binary()
   let (dir, env) = counter(server_up)
   let wda = "\{env["HOME"]}/.cache/trot-cli/wda/16.17.7-STUB"
@@ -186,4 +186,33 @@ async test "doctor names WebDriverAgent not built, and ios wda builds it once" {
   assert_true(found.fix.contains("ios wda"), msg=found.fix)
   assert_eq(built, Wda(path=wda, built=true))
   assert_eq(again, Wda(path=wda, built=false))
+}
+
+///|
+async test "ios session: a simulator leased to another since is not released" {
+  let exe = binary()
+  let (dir, env) = counter(server_up)
+  let pool = "\{env["HOME"]}/pool"
+  let (_, started) = in_env(dir, env, ["ios", "session", "start"], exe)
+  @fs.write_text(pool, "1\n")
+  let (_, stopped) = in_env(dir, env, ["ios", "session", "stop"], exe)
+  let (holder, log) = (@fs.read_text(pool), @fs.read_text("\{pool}.log"))
+  @fs.remove(@fs.realpath("\{dir}/.."), recursive=true)
+  assert_true(started is Session(session=Some(_)))
+  assert_eq(stopped, started)
+  assert_eq((holder, log), ("1\n", "lease\n"))
+}
+
+///|
+async test "check: an iOS flow's script is held to its steps and its trial too" {
+  let flow = checkout_flow.replace(old="playwright", new="appium")
+  let script = "e2e/checkout.spec.ts"
+  let ios = ("qa/flows/checkout/flow.json", Some(flow))
+  breaks(
+    [ios, (script, Some(checkout_spec + "// changed\n"))],
+    "untried",
+    script,
+  )
+  let unpictured = checkout_spec.replace(old="[step:", new="[")
+  breaks([ios, (script, Some(unpictured))], "step_unnamed", script)
 }
