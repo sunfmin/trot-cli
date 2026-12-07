@@ -49,7 +49,9 @@ pub(all) enum Request {
   Finding(verb~ : FindingVerb, dir~ : String)
   /// `trot-cli explore <verb>`.
   Explore(verb~ : ExploreVerb, dir~ : String)
-  /// `trot-cli replay`: the web flows named, every one when `flows` is
+  /// `trot-cli ios <verb>`.
+  Ios(verb~ : IosVerb, dir~ : String)
+  /// `trot-cli replay`: the flows named, every one with a script when `flows` is
   /// empty, waiting `up_timeout` seconds at most for the product to answer;
   /// with `lightbox`, each step's picture is handed to lightbox.
   Replay(
@@ -75,6 +77,7 @@ pub fn Request::dir(self : Request) -> String {
     | Finding(dir~, ..)
     | Explore(dir~, ..)
     | LightboxFlows(dir~)
+    | Ios(dir~, ..)
     | Replay(dir~, ..) => dir
   }
 }
@@ -99,8 +102,6 @@ pub(all) enum Refusal {
   Ledger(@ledger.Rule)
   /// The repository has changes not committed, or no commit.
   NotCommitted
-  /// A flow named to run is not a web flow.
-  NotWeb
   /// A flow named to run has no script yet.
   NoScript
   /// A flow to import is one the ledger has.
@@ -109,6 +110,10 @@ pub(all) enum Refusal {
   BadFlows
   /// lightbox did not take what it was handed.
   Lightbox
+  /// No exploring session of the product runs.
+  NoSession
+  /// The simulator, Appium, WebDriverAgent or the app did not do its part.
+  IosFailed
   /// The flow has no finding of the id given.
   NoFinding
   /// The flow has another finding of the id given.
@@ -141,11 +146,12 @@ pub fn Refusal::all() -> Array[Refusal] {
   all.push_iter(
     [
       NotCommitted,
-      NotWeb,
       NoScript,
       FlowExists,
       BadFlows,
       Lightbox,
+      NoSession,
+      IosFailed,
       NoFinding,
       FindingExists,
       CutoffUndecided,
@@ -167,11 +173,12 @@ pub impl @help.Table for Refusal with fn code(self) {
     Usage => "usage"
     NoFlow => "no_flow"
     NotCommitted => "not_committed"
-    NotWeb => "not_web"
     NoScript => "no_script"
     FlowExists => "flow_exists"
     BadFlows => "bad_flows"
     Lightbox => "lightbox"
+    NoSession => "no_session"
+    IosFailed => "ios_failed"
     NoFinding => "no_finding"
     FindingExists => "finding_exists"
     CutoffUndecided => "cutoff_undecided"
@@ -195,8 +202,6 @@ pub impl @help.Table for Refusal with fn help(self) {
       "The ledger has no flow of that name: `trot-cli flow list` lists the flows it has."
     NotCommitted =>
       "The repository at `--dir` has changes not committed (a replay record aside), or is not a git repository with a commit: a replay is of a commit, which its record names."
-    NotWeb =>
-      "A flow named to run is not a web flow: `replay` and `explore done` run the flows whose engine is `playwright`."
     NoScript =>
       "A flow named to run has no script: it was imported and not explored yet (`trot-cli explore --help`)."
     FlowExists =>
@@ -205,6 +210,10 @@ pub impl @help.Table for Refusal with fn help(self) {
       "The file given to `flow import` is not there, or not a flow file as `lightbox add --help` describes it."
     Lightbox =>
       "lightbox did not run, refused what it was handed, or waited its time for the owner, its own message and fix answered; or the run pictured no step to hand it."
+    NoSession =>
+      "`ios screen` has no session to look at: none was started for the product at `--dir`, or it ended."
+    IosFailed =>
+      "An `ios` command's simulator, Appium, WebDriverAgent or app did not do its part; the message says which, with the tail of its log."
     NoFinding =>
       "The flow has no finding of that id: `trot-cli finding list` lists those it has."
     FindingExists =>
@@ -280,6 +289,14 @@ pub(all) enum Answer {
     replays~ : FixedArray[FlowReplay],
     lightbox~ : Handed?,
   )
+  /// `ios session start`'s answer: the session; `ios session stop`'s, the one
+  /// it stopped, if any.
+  Session(session~ : Session?)
+  /// `ios screen`'s answer.
+  Screen(screen~ : Screen)
+  /// `ios wda`'s answer: where WebDriverAgent is built, and whether this run
+  /// `built` it.
+  Wda(path~ : String, built~ : Bool)
   /// A refusal, naming every fault at once.
   Refused(error~ : String, faults~ : FixedArray[Fault])
 }
@@ -320,13 +337,14 @@ pub fn Refusal::exit_code(
     Ledger(_) => ExitCode::new(3)
     NoFlow => ExitCode::new(4)
     NotCommitted => ExitCode::new(5)
-    NotWeb | NoScript => ExitCode::new(6)
+    NoScript => ExitCode::new(6)
     NoFinding => ExitCode::new(4)
     FindingExists | FlowExists | NotOpen => ExitCode::new(7)
     CutoffUndecided => ExitCode::new(8)
     TrialFailed | NotAsserted | AssertionUnnamed | NeverRed => ExitCode::new(9)
     NoRed | StillRed => ExitCode::new(10)
     Lightbox => ExitCode::new(11)
+    NoSession | IosFailed => ExitCode::new(12)
   }
 }
 
@@ -466,6 +484,7 @@ pub fn answer(
     | Explore(..)
     | Replay(..)
     | LightboxFlows(..)
+    | Ios(..)
     | Fix(..) => Doctor(findings=[])
   }
 }

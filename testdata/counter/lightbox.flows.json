@@ -1,0 +1,24 @@
+{
+  "kind": "lightbox.flows",
+  "version": 1,
+  "flows": [
+    {
+      "name": "Count mugs",
+      "description": "A seller counts two mugs and empties the cart",
+      "steps": [
+        {
+          "name": "Open the counter",
+          "description": "The price of a mug and no mug yet",
+          "screen": "home",
+          "state": "the counter open"
+        },
+        {
+          "name": "Add two mugs",
+          "description": "Two mugs counted",
+          "screen": "home",
+          "state": "two mugs"
+        }
+      ]
+    }
+  ]
+}

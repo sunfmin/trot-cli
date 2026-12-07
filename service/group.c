@@ -1,4 +1,4 @@
-// The product's process group: `qa/up.sh` started in a group of its own,
+// Process groups: `qa/up.sh`, and Appium, each started in a group of its own,
 // so it and everything it starts are stopped together. moonbitlang/async
 // starts a child in the caller's group, so this is done here.
 #include <errno.h>
@@ -13,11 +13,11 @@
 
 extern char **environ;
 
-// Starts `qa/up.sh <port>` in `dir`, in a new process group led by it, its
+// Runs the shell's `command` in `dir`, in a new process group led by it, its
 // stdin /dev/null and its stdout and stderr the file `log`. Each argument
 // is a NUL-terminated string. Answers the pid, which is the group's id, or
 // a negative errno.
-int32_t trot_spawn_group(moonbit_bytes_t dir, moonbit_bytes_t port,
+int32_t trot_spawn_group(moonbit_bytes_t dir, moonbit_bytes_t command,
                          moonbit_bytes_t log) {
   posix_spawn_file_actions_t actions;
   posix_spawnattr_t attr;
@@ -47,8 +47,8 @@ int32_t trot_spawn_group(moonbit_bytes_t dir, moonbit_bytes_t port,
   flags |= POSIX_SPAWN_CLOEXEC_DEFAULT;
 #endif
   posix_spawnattr_setflags(&attr, flags);
-  char *argv[] = {"/bin/sh", "-c", "cd \"$0\" && exec ./qa/up.sh \"$1\"",
-                  (char *)dir, (char *)port, NULL};
+  char *argv[] = {"/bin/sh", "-c", "cd \"$0\" && eval \"$1\"",
+                  (char *)dir, (char *)command, NULL};
   pid_t pid = 0;
   int err = posix_spawn(&pid, "/bin/sh", &actions, &attr, argv, environ);
   posix_spawn_file_actions_destroy(&actions);
@@ -69,3 +69,6 @@ int32_t trot_reap(int32_t pid) {
   pid_t got = waitpid((pid_t)pid, &status, WNOHANG);
   return (got == (pid_t)pid || (got < 0 && errno == ECHILD)) ? 1 : 0;
 }
+
+// This process's id.
+int32_t trot_pid(void) { return (int32_t)getpid(); }

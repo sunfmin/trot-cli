@@ -49,26 +49,61 @@ fn checkout(last : @ledger.Replay?) -> @ledger.Entry {
 }
 
 ///|
-/// A Playwright JSON report of `e2e/checkout.spec.ts`, its tests each
-/// `(title, result)`, a result's JSON as Playwright writes it.
-fn report(tests : Array[(String, String)]) -> String {
-  let specs = tests.map(t => {
-    "{\"title\": \"\{t.0}\", \"file\": \"e2e/checkout.spec.ts\", \"tests\": [{\"results\": [\{t.1}]}]}"
-  })
-  "{\"suites\": [{\"title\": \"e2e/checkout.spec.ts\", \"file\": \"e2e/checkout.spec.ts\", \"specs\": [\{specs.join(", ")}]}], \"errors\": []}"
+/// The fields of `json`, an object's.
+fn fields(json : Json) -> Map[String, Json] {
+  guard json is Object(fields) else { abort("not an object") }
+  fields
 }
 
 ///|
-let passed : String = "{\"status\": \"passed\"}"
+/// The test `title` of the report Playwright was recorded to write of one of
+/// each end, a spec of its JSON (testdata/playwright/ends).
+fn recorded(title : String) -> Json {
+  guard (@json.parse(ends) catch { _ => Json::null() })
+    is {
+      "suites": [
+        {
+          "specs": Array(specs),
+          "suites": [{ "specs": Array(nested), .. }],
+          ..
+        },
+      ],
+      ..
+    } &&
+    [..specs, ..nested]
+    .iter()
+    .find_first(spec => spec is { "title": String(t), .. } && t == title)
+    is Some(spec) else {
+    abort("no test `\{title}` is recorded")
+  }
+  spec
+}
 
 ///|
-/// A result whose `expect` did not hold, coloured as Playwright writes it.
-let asserted : String =
-  #|{"status": "failed", "error": {"message": "Error: \u001b[2mexpect(\u001b[22mlocator).toHaveText(expected) failed\n\nLocator:  locator('#total')\nExpected: \u001b[32m\"$20\"\u001b[39m\nReceived: \u001b[31m\"$10\"\u001b[39m\n"}}
+/// The recorded report of `e2e/checkout.spec.ts` with `tests` in place of its
+/// own, each `(title, the recorded test it ended as)`.
+fn report(tests : Array[(String, Json)]) -> String {
+  let report = fields(@json.parse(ends) catch { _ => Json::null() })
+  guard report["suites"] is [Object(suite)] else { abort("not one script") }
+  suite["suites"] = []
+  suite["specs"] = Json::array(
+    tests.map(t => {
+      let spec = fields(t.1).copy()
+      spec["title"] = Json::string(t.0)
+      Json::object(spec)
+    }),
+  )
+  Json::object(report).stringify()
+}
 
 ///|
-let broke : String =
-  #|{"status": "timedOut", "error": {"message": "TimeoutError: locator.click: Timeout 1000ms exceeded.\nCall log: …"}}
+let passed : Json = recorded("passed")
+
+///|
+let asserted : Json = recorded("asserted")
+
+///|
+let broke : Json = recorded("broke")
 
 ///|
 /// The one flow's replay `report` answers, and its record.
@@ -78,8 +113,10 @@ fn replay(
 ) -> (@core.FlowReplay, @ledger.Replay) {
   let (answer, writes) = @core.replayed(
     "c2",
-    [checkout(last)],
-    Ran(report=Some(report), output=""),
+    @core.reports(
+      [checkout(last)],
+      @core.Run::Ran(report=Some(report), output=""),
+    ),
     "2026-12-09",
   )
   guard answer is Replayed(commit="c2", replays=[flow], ..) &&
@@ -179,7 +216,7 @@ test "an action failed: cutoff, and the findings it kept from running keep their
     flow.cutoff,
     Some({
       title: "[finding:cart-total] the total follows",
-      message: "TimeoutError: locator.click: Timeout 1000ms exceeded.",
+      message: "TimeoutError: locator.click: Timeout 100ms exceeded.",
     }),
   )
   assert_eq(flow.findings[0].outcome, None)
@@ -188,6 +225,23 @@ test "an action failed: cutoff, and the findings it kept from running keep their
     { id: "cart-total", outcome: Passed, commit: "c1", red: None, },
     { id: "pay-shown", outcome: Passed, commit: "c2", red: None, },
   ])
+}
+
+///|
+test "a test out of time is cut off too, and a skipped one says nothing of its finding" {
+  let (flow, _) = replay(
+    None,
+    report([
+      ("[finding:cart-total] the total follows", recorded("timed out")),
+      ("[finding:pay-shown] pay is shown", recorded("skipped")),
+    ]),
+  )
+  assert_eq(flow.verdict, Cutoff)
+  assert_eq(
+    flow.cutoff.map(c => c.message),
+    Some("Test timeout of 1000ms exceeded."),
+  )
+  assert_eq(flow.findings.map(f => f.outcome), [None, None])
 }
 
 ///|
@@ -205,13 +259,13 @@ test "a failed assertion that names no finding is red, and answered" {
 
 ///|
 test "a script that ran no test is cut off, with the report's errors" {
-  let report =
-    #|{"suites": [], "errors": [{"message": "SyntaxError: e2e/checkout.spec.ts: Unexpected token"}]}
-  let (flow, _) = replay(None, report)
+  let (flow, _) = replay(None, unloaded)
   assert_eq(flow.verdict, Cutoff)
   assert_eq(
     flow.cutoff.map(c => c.message),
-    Some("SyntaxError: e2e/checkout.spec.ts: Unexpected token"),
+    Some(
+      "SyntaxError: e2e/checkout.spec.ts: Unexpected token (1:6)\nError: No tests found",
+    ),
   )
 }
 
@@ -225,8 +279,10 @@ test "a product that never came up: setup-failed with its log, no result recorde
   }
   let (answer, writes) = @core.replayed(
     "c2",
-    [checkout(Some(last))],
-    NotUp(log="listen EADDRINUSE"),
+    @core.reports(
+      [checkout(Some(last))],
+      @core.Run::NotUp(log="listen EADDRINUSE"),
+    ),
     "2026-12-09",
   )
   guard answer is Replayed(replays=[flow], ..) else { fail("not one replay") }
@@ -241,8 +297,10 @@ test "a product that never came up: setup-failed with its log, no result recorde
   assert_eq(writes, [("qa/flows/checkout/replay.json", ToJson::to_json(record))])
   let (none, _) = @core.replayed(
     "c2",
-    [checkout(None)],
-    Ran(report=None, output="Error: no config"),
+    @core.reports(
+      [checkout(None)],
+      @core.Run::Ran(report=None, output="Error: no config"),
+    ),
     "2026-12-09",
   )
   guard none is Replayed(replays=[flow], ..) else { fail("not one replay") }

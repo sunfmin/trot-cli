@@ -1,0 +1,3 @@
+#!/bin/sh
+# Playwright, for the tests: its report of the scripts here as it was recorded.
+cp recorded.json report.json

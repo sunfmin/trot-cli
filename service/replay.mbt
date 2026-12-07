@@ -1,8 +1,8 @@
 ///|
-/// Starts `qa/up.sh <port>` in `dir`, in a process group of its own, its
+/// Runs the shell's `command` in `dir`, in a process group of its own, its
 /// output to `log`: the group's id, or a negative errno.
-#borrow(dir, port, log)
-extern "c" fn spawn_group(dir : Bytes, port : Bytes, log : Bytes) -> Int32 = "trot_spawn_group"
+#borrow(dir, command, log)
+extern "c" fn spawn_group(dir : Bytes, command : Bytes, log : Bytes) -> Int32 = "trot_spawn_group"
 
 ///|
 /// Sends `signal` to every process of the group; 0 checks it has one.
@@ -33,6 +33,18 @@ fn c_string(text : String) -> Bytes {
 }
 
 ///|
+/// Runs `command`, which must `exec` what it starts, as `spawn_group` does,
+/// for `session_hours` at most: one its trot-cli never stopped (an exploring
+/// session forgotten, a kill) ends by itself.
+fn start_group(dir : String, command : String, log : String) -> Int32 {
+  spawn_group(
+    c_string(dir),
+    c_string("(sleep \{@core.session_hours * 3600}; kill -TERM 0) & \{command}"),
+    c_string(log),
+  )
+}
+
+///|
 /// Stops the group: SIGTERM, then SIGKILL to what is left after a grace of
 /// five seconds, until no process of it is left (two seconds more at most).
 async fn stop(group : Int32) -> Unit {
@@ -49,12 +61,18 @@ async fn stop(group : Int32) -> Unit {
 }
 
 ///|
-/// A port of 127.0.0.1 nothing listens on: the system's pick.
-async fn free_port() -> Int32 {
-  let server = @socket.TcpServer(@socket.Addr::parse("127.0.0.1:0"))
-  let port = server.local_addr().port.to_int()
-  server.close()
-  port
+/// `count` ports of 127.0.0.1 nothing listens on, each another: the system's
+/// pick.
+async fn free_ports(count : Int32) -> Array[Int32] {
+  let servers = []
+  for _ in 0..<count {
+    servers.push(@socket.TcpServer(@socket.Addr::parse("127.0.0.1:0")))
+  }
+  let ports = servers.map(server => server.local_addr().port.to_int())
+  for server in servers {
+    server.close()
+  }
+  ports
 }
 
 ///|
@@ -83,15 +101,18 @@ priv enum Waited {
 }
 
 ///|
-/// Waits until the product of `group` answers at `port`, its leader ends,
-/// or `seconds` pass.
-async fn wait_up(group : Int32, port : Int32, seconds : Int32) -> Waited {
+/// Waits until `ready`, the leader of `group` ends, or `seconds` pass.
+async fn wait_up(
+  group : Int32,
+  seconds : Int32,
+  ready : async () -> Bool,
+) -> Waited {
   let deadline = @async.now() + seconds.to_int64() * 1000
   while @async.now() < deadline {
     if reap(group) == 1 {
       return Exited
     }
-    if answers(port) {
+    if ready() {
       return Up
     }
     @async.sleep(200)
@@ -110,26 +131,85 @@ async fn log_text(path : String) -> String {
 let log_lines : Int32 = 30
 
 ///|
-/// Runs `scripts` of the product at `dir` with its own Playwright against
-/// the product `qa/up.sh` starts, waiting `up_timeout` seconds at most for
-/// it, and stops the product's process group after, whatever happens; its
-/// logs, config and report go under `cache`. A trial's run gives
-/// `inverting`, as the config takes it.
+/// A session that holds nothing yet, its files under `cache`.
+fn nothing_held(cache : String) -> @core.Session {
+  {
+    id: "",
+    udid: "",
+    holder: 0,
+    appium: 0,
+    appium_port: 0,
+    product: 0,
+    product_port: 0,
+    cache,
+  }
+}
+
+///|
+/// Starts the product at `dir` with `qa/up.sh` and waits until it is up,
+/// `up_timeout` seconds at most; for an iOS flow on a simulator it leases,
+/// with the app in front. Whatever it takes is noted in `held` at once, for
+/// the caller to give back, also when this ends early. Answers why it is not
+/// up.
+async fn start(
+  dir : String,
+  engine : @ledger.Engine,
+  up_timeout : Int32,
+  held : Ref[@core.Session],
+  outlives~ : Bool = false,
+) -> Result[Unit, String] {
+  match up(dir) {
+    Ready => ()
+    Missing =>
+      return Err(
+        "`\{@core.up_script}` is missing: `trot-cli doctor` says what to write",
+      )
+    NotExecutable => return Err("`\{@core.up_script}` is not executable")
+  }
+  let ios = engine == Appium
+  if ios && open_session(dir, held, outlives) is Err(why) {
+    return Err(why)
+  }
+  let port = free_ports(1)[0]
+  let command = if ios {
+    "\{@core.up_script} \{port} ios \{held.val.udid}"
+  } else {
+    "\{@core.up_script} \{port}"
+  }
+  let log = "\{held.val.cache}/up.log"
+  let group = start_group(dir, "exec ./\{command}", log)
+  if group < 0 {
+    return Err("`\{@core.up_script}` could not start: errno \{-group}")
+  }
+  held.val = { ..held.val, product: group, product_port: port, }
+  let up = wait_up(group, up_timeout, () => {
+    answers(port) && (!ios || front(held.val) is Some(_))
+  })
+  let why = match up {
+    Up => return Ok(())
+    Exited => "`\{command}` ended before 127.0.0.1:\{port} answered"
+    TimedOut if ios && answers(port) =>
+      "no app came to the front of the simulator within \{up_timeout}s of `\{command}`"
+    TimedOut =>
+      "127.0.0.1:\{port} did not answer within \{up_timeout}s of `\{command}`"
+  }
+  Err(
+    "\{why}; the tail of its log, \{log}:\n\{@core.tail(log_text(log), log_lines)}",
+  )
+}
+
+///|
+/// Runs the scripts of `entries`, flows of one engine, with the product's own
+/// Playwright against the product `start` starts, and gives back all it took
+/// after, whatever happens; its logs, config and report go under `cache`. A
+/// trial's run gives `inverting`, as the config takes it.
 async fn run(
   dir : String,
-  scripts : Array[String],
+  entries : Array[@ledger.Entry],
   up_timeout : Int32,
   cache : String,
   inverting? : Int32,
 ) -> @core.Run {
-  match up(dir) {
-    Ready => ()
-    Missing =>
-      return NotUp(
-        log="`\{@core.up_script}` is missing: `trot-cli doctor` says what to write",
-      )
-    NotExecutable => return NotUp(log="`\{@core.up_script}` is not executable")
-  }
   // Playwright runs in the product: a relative path would be read from there.
   let dir = @fs.realpath(dir)
   let playwright = "\{dir}/node_modules/.bin/playwright"
@@ -139,49 +219,32 @@ async fn run(
       output="`node_modules/.bin/playwright` is not in the product: `trot-cli doctor` says what to install",
     )
   }
-  let port = free_port()
-  let up_log = "\{cache}/up.log"
-  let group = spawn_group(
-    c_string(dir),
-    c_string(port.to_string()),
-    c_string(up_log),
-  )
-  if group < 0 {
-    return NotUp(log="`\{@core.up_script}` could not start: errno \{-group}")
+  let held = Ref(nothing_held(cache))
+  defer @async.protect_from_cancel(() => give_back(held.val))
+  match start(dir, entries[0].flow.engine, up_timeout, held) {
+    Ok(_) =>
+      playwright_run(
+        dir,
+        entries.map(@core.script_of),
+        held.val,
+        playwright,
+        inverting,
+      )
+    Err(log) => NotUp(log~)
   }
-  // with_task_group answers nothing: what ran is set inside it, while the
-  // product still runs, and the group is stopped when it ends.
-  let mut run = @core.Run::NotUp(log="")
-  @async.with_task_group(tasks => {
-    tasks.add_defer(() => @async.protect_from_cancel(() => stop(group)))
-    let why = match wait_up(group, port, up_timeout) {
-      Exited =>
-        "`\{@core.up_script} \{port}` ended before 127.0.0.1:\{port} answered"
-      TimedOut =>
-        "127.0.0.1:\{port} did not answer within \{up_timeout}s of `\{@core.up_script} \{port}`"
-      Up => {
-        run = playwright_run(dir, scripts, port, playwright, cache, inverting)
-        return
-      }
-    }
-    run = NotUp(
-      log="\{why}; the tail of its log, \{up_log}:\n\{@core.tail(log_text(up_log), log_lines)}",
-    )
-  })
-  run
 }
 
 ///|
-/// Runs `scripts` with the product's `playwright` against the product at
-/// `port`, with trot-cli's own config, its report and output under `cache`.
+/// Runs `scripts` with the product's `playwright` against the product `held`
+/// runs, with trot-cli's own config, its report and output in its cache.
 async fn playwright_run(
   dir : String,
   scripts : Array[String],
-  port : Int32,
+  held : @core.Session,
   playwright : String,
-  cache : String,
   inverting : Int32?,
 ) -> @core.Run {
+  let cache = held.cache
   let report = "\{cache}/report.json"
   let config = "\{cache}/playwright.config.mjs"
   @fs.write_text(
@@ -189,10 +252,11 @@ async fn playwright_run(
     @core.playwright_config(
       dir,
       scripts,
-      port,
+      held.product_port,
       report~,
       results="\{cache}/results",
       inverting~,
+      session=if held.id == "" { None } else { Some(held) },
     ),
   )
   let output = "\{cache}/playwright.log"
@@ -225,13 +289,18 @@ async fn git(dir : String, args : Array[String]) -> (Int32, String) {
 }
 
 ///|
+/// Where everything trot-cli keeps outside the repository goes.
+fn cache_home() -> String {
+  "\{@env.get_env_var("HOME").unwrap_or("/tmp")}/.cache/trot-cli"
+}
+
+///|
 /// Where a run's artifacts go: a new directory of `~/.cache/trot-cli/`, its
 /// path opening with `what`.
 /// Each run claims a directory no other has: two runs that start in the
 /// same millisecond (tests, workers) get `-1`, `-2`, … after it.
 async fn cache_dir(what : String) -> String {
-  let home = @env.get_env_var("HOME").unwrap_or("/tmp")
-  let base = "\{home}/.cache/trot-cli/\{what}-\{@async.now()}"
+  let base = "\{cache_home()}/\{what}-\{@async.now()}"
   if base.rev_find("/") is Some(at) {
     @fs.mkdir(base.clamped_view(end=at), recursive=true, allow_existing=true)
   }
@@ -272,20 +341,16 @@ async fn replay(
     Ok(commit) => commit
     Err(refused) => return refused
   }
-  let run = if entries.is_empty() {
-    @core.Run::Ran(report=Some("{}"), output="")
-  } else {
-    run(
-      dir,
-      entries.map(@core.script_of),
-      up_timeout,
-      cache_dir("replays/\{commit.clamped_view(end=12)}"),
-    )
+  let reports = []
+  for batch in @core.batches(entries) {
+    let cache = cache_dir("replays/\{commit.clamped_view(end=12)}")
+    let run = run(dir, batch, up_timeout, cache)
+    reports.push_iter(@core.reports(batch, run).iter())
   }
   let mut handed = None
   let mut refused = None
   if lightbox {
-    let (pictures, missing) = @core.pictures(entries, run)
+    let (pictures, missing) = @core.pictures(reports)
     if pictures.is_empty() {
       handed = Some(@core.handed(pictures, missing, None))
     } else {
@@ -295,10 +360,7 @@ async fn replay(
       }
     }
   }
-  let answer = write(
-    dir,
-    @core.replayed(commit, entries, run, today(), handed?),
-  )
+  let answer = write(dir, @core.replayed(commit, reports, today(), handed?))
   refused.unwrap_or(answer)
 }
 
@@ -365,8 +427,8 @@ async fn review(
     Err(refused) => return refused
   }
   let cache = cache_dir("reviews/\{entry.flow.name}")
-  let run = run(dir, [@core.script_of(entry)], up_timeout, cache)
-  let (pictures, _) = @core.pictures([entry], run)
+  let run = run(dir, [entry], up_timeout, cache)
+  let (pictures, _) = @core.pictures(@core.reports([entry], run))
   if pictures.is_empty() {
     return @core.nothing_pictured(entry, run)
   }
@@ -431,7 +493,7 @@ async fn fix(
   }
   let run = run(
     dir,
-    [@core.script_of(entry)],
+    [entry],
     up_timeout,
     cache_dir("fixes/\{entry.flow.name}-\{commit.clamped_view(end=12)}"),
   )
@@ -463,7 +525,7 @@ async fn trial(
   let script = @core.script_of(entry)
   let once = (nth : Int32) => {
     let cache = cache_dir("trials/\{entry.flow.name}-\{nth}")
-    run(dir, [script], up_timeout, cache, inverting=nth)
+    run(dir, [entry], up_timeout, cache, inverting=nth)
   }
   let plain = @core.PlainRun::new(entry, once(0))
   let inverted = []

@@ -98,6 +98,24 @@ pub impl ToJson for Request with fn to_json(self) {
         "timeout": ToJson::to_json(timeout),
         "up_timeout": ToJson::to_json(up_timeout.get()),
       })
+    Ios(verb=Start(up_timeout~), dir~) =>
+      {
+        "command": "ios",
+        "verb": "session start",
+        "up_timeout": ToJson::to_json(up_timeout.get()),
+        "dir": ToJson::to_json(dir),
+      }
+    Ios(verb=Stop, dir~) =>
+      { "command": "ios", "verb": "session stop", "dir": ToJson::to_json(dir) }
+    Ios(verb=Look(quality~), dir~) =>
+      {
+        "command": "ios",
+        "verb": "screen",
+        "quality": Json::string(@help.Table::code(quality)),
+        "dir": ToJson::to_json(dir),
+      }
+    Ios(verb=BuildWda, dir~) =>
+      { "command": "ios", "verb": "wda", "dir": ToJson::to_json(dir) }
     Replay(flows~, up_timeout~, lightbox~, dir~) =>
       {
         "command": "replay",
@@ -280,6 +298,14 @@ pub impl @json.FromJson for Request with fn from_json(json, path) {
         ),
         dir~,
       )
+    ("ios", "session start") =>
+      Ios(verb=Start(up_timeout=up_timeout_from(object, path)), dir~)
+    ("ios", "session stop") => Ios(verb=Stop, dir~)
+    ("ios", "screen") => {
+      let quality = code_from(object.get("quality"), Quality::all(), path)
+      Ios(verb=Look(quality~), dir~)
+    }
+    ("ios", "wda") => Ios(verb=BuildWda, dir~)
     ("replay", "") =>
       Replay(
         flows=required(object, "flows", path),
@@ -398,6 +424,14 @@ pub impl ToJson for Answer with fn to_json(self) {
         "replays": ToJson::to_json(replays),
         "lightbox": optional_json(lightbox),
       }
+    Session(session~) =>
+      {
+        "session": optional_json(session),
+        "attach": optional_json(session.map(session => session.attach())),
+      }
+    Screen(screen~) => { "screen": ToJson::to_json(screen) }
+    Wda(path~, built~) =>
+      { "wda": ToJson::to_json(path), "built": ToJson::to_json(built) }
     Refused(error~, faults~) =>
       { "error": ToJson::to_json(error), "faults": ToJson::to_json(faults) }
   }
@@ -456,6 +490,12 @@ pub impl @json.FromJson for Answer with fn from_json(json, path) {
       replays=@json.from_json(replays, path~),
       lightbox=optional_from(object.get("lightbox"), path),
     )
+  } else if object.get("session") is Some(_) {
+    Session(session=optional_from(object.get("session"), path))
+  } else if object.get("screen") is Some(screen) {
+    Screen(screen=@json.from_json(screen, path~))
+  } else if object.get("wda") is Some(String(wda)) {
+    Wda(path=wda, built=object.get("built") is Some(True))
   } else if object.get("review") is Some(review) {
     Reviewed(review=review.stringify())
   } else if object.get("flows") is Some(flows) {

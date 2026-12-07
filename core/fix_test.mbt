@@ -29,7 +29,7 @@ fn seen_red(
 /// saw `result` for it.
 fn fix_done(
   entry : @ledger.Entry,
-  result : String,
+  result : Json,
 ) -> (@core.Answer, Array[@core.Write]) {
   @core.fix_done(
     entry,
@@ -128,18 +128,20 @@ test "fix done is accepted on red then green: fixed and its replay recorded" {
 
 ///|
 test "a filed defect turns fixed when a replay sees it green" {
-  let replayed = (result : String) => {
+  let replayed = (result : Json) => {
     @core.replayed(
       "c2",
-      [seen_red(Some("c1"), history=[filed])],
-      Ran(
-        report=Some(
-          report([
-            ("[finding:cart-total] the total follows", result),
-            ("[finding:pay-shown] pay is shown", passed),
-          ]),
+      @core.reports(
+        [seen_red(Some("c1"), history=[filed])],
+        @core.Run::Ran(
+          report=Some(
+            report([
+              ("[finding:cart-total] the total follows", result),
+              ("[finding:pay-shown] pay is shown", passed),
+            ]),
+          ),
+          output="",
         ),
-        output="",
       ),
       "2026-12-09",
     ).1
@@ -153,12 +155,14 @@ test "a filed defect turns fixed when a replay sees it green" {
   // An open defect seen green is not fixed by a replay: `fix done` says so.
   let open = @core.replayed(
       "c2",
-      [seen_red(Some("c1"))],
-      Ran(
-        report=Some(
-          report([("[finding:cart-total] the total follows", passed)]),
+      @core.reports(
+        [seen_red(Some("c1"))],
+        @core.Run::Ran(
+          report=Some(
+            report([("[finding:cart-total] the total follows", passed)]),
+          ),
+          output="",
         ),
-        output="",
       ),
       "2026-12-09",
     ).1

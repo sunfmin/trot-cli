@@ -95,9 +95,28 @@ test "a request is its command under `command`, its verb under `verb`" {
         dir=".",
       ),
       @core.Request::LightboxFlows(dir="."),
+      @core.Request::Ios(
+        verb=Start(up_timeout=@core.UpTimeout::new(60)),
+        dir=".",
+      ),
+      @core.Request::Ios(verb=Stop, dir="."),
+      @core.Request::Ios(verb=Look(quality=Medium), dir="."),
+      @core.Request::Ios(verb=BuildWda, dir="."),
     ] {
     assert_eq(round_trip(request), request)
   }
+}
+
+///|
+let session : @core.Session = {
+  id: "s1",
+  udid: "U1",
+  holder: 7,
+  appium: 8,
+  appium_port: 4723,
+  product: 9,
+  product_port: 8080,
+  cache: "/c",
 }
 
 ///|
@@ -201,6 +220,26 @@ test "an answer is its fields alone, and reads back" {
         }),
       ),
       @core.Answer::Recorded(finding={ flow: "checkout", finding, }),
+      @core.Answer::Session(session=Some(session)),
+      @core.Answer::Session(session=None),
+      @core.Answer::Screen(screen={
+        app: "dev.counter",
+        picture: "/c/screen.jpg",
+        elements: [
+          {
+            n: 1,
+            kind: "Button",
+            id: None,
+            label: Some("Add"),
+            value: None,
+            inside: None,
+            rect: { x: 1, y: 2, width: 3, height: 4, },
+            find: None,
+            tap: Some([2, 4]),
+          },
+        ],
+      }),
+      @core.Answer::Wda(path="/c/wda/1-27B52", built=true),
       @core.Answer::Findings(findings=[{ flow: "checkout", finding, }]),
       @core.Answer::broken(".", [
         { rule: StrayFile, file: "qa/x.png", message: "m", fix: "f", },
@@ -223,7 +262,7 @@ test "a refusal exits with its code, an answer 0" {
   )
   assert_eq(@core.Refusal::NoFlow.exit_code().get(), 4)
   assert_eq(@core.Refusal::NotCommitted.exit_code().get(), 5)
-  assert_eq(@core.Refusal::NotWeb.exit_code().get(), 6)
+  assert_eq(@core.Refusal::NoScript.exit_code().get(), 6)
   assert_eq(@core.Answer::Doctor(findings=[]).exit_code().get(), 0)
 }
 

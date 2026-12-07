@@ -11,9 +11,11 @@ The words of trot-cli, as its help, code and ledger use them.
 - **repro**: the steps that make a finding seen again.
 - **ledger**: the flows, findings and decisions, JSON under the product's `qa/`, committed with its code. Screenshots are lightbox's, never the ledger's.
 - **decision**: a choice taken for a flow and kept in the ledger: who, what, the options, the choice and why, how to undo it; the owner may overrule it.
-- **script**: a flow's executable replay: a Playwright Test .spec.ts, or an Appium script. It names each finding it asserts as `[finding:<id>]`.
+- **script**: a flow's executable replay: a Playwright Test .spec.ts, which drives a browser's page, or for iOS the app through Appium. It names each finding it asserts as `[finding:<id>]`.
 - **assertion**: one `expect` in a script's source, however often it runs; it asserts the findings its test's title names.
 - **explore**: driving the product by hand (the Playwright CLI, Appium) to learn a flow or find what is wrong, before there is a script.
+- **session**: Appium driving the product's app on a simulator **leased** from agent-xcode's pool; a run has its own, and the agent exploring starts and stops one.
+- **WDA**, WebDriverAgent: the runner Appium drives an app through, built once and reused.
 - **replay**: running a flow's script against the product, started by qa/up.sh.
 - **replay record**: a flow's replay.json in the ledger: its last replay's verdict and the commit it ran on, and each finding's last result (passed or failed) with its commit, so the next replay answers it fixed or regressed, and its **red**, the commit of the last replay that saw it fail.
 - **end**: how a defect stops being open: **fixed** (`fix done`, a red on an earlier commit then a green on this one), **filed** (`fix filed`, its issue recorded) or **withdrawn** (`finding withdraw`, its reason given). An **open defect** has none.
