@@ -260,11 +260,13 @@ async test "check: a withdrawn defect needs no name in its script" {
     old="\"reason\": null}]",
     new="\"reason\": null}, {\"status\": \"withdrawn\", \"at\": \"2026-12-08\", \"reason\": \"the quantity cannot change\"}]",
   )
+  let spec = checkout_spec.replace(old="[finding:cart-total] ", new="")
   let dir = product([
     ("qa/flows/checkout/findings/cart-total.json", Some(withdrawn)),
+    ("e2e/checkout.spec.ts", Some(spec)),
     (
-      "e2e/checkout.spec.ts",
-      Some(checkout_spec.replace(old="[finding:cart-total] ", new="")),
+      "qa/flows/checkout/trial.json",
+      Some(ToJson::to_json(@ledger.Trial::of(spec)).stringify()),
     ),
   ])
   let (code, json) = on(dir, ["check"], binary())
