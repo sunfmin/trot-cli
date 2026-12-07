@@ -28,12 +28,20 @@ async fn sh(dir : String, command : String) -> String {
 ///|
 /// The fixture shop, testdata/shop: a page, a server on Node, `qa/up.sh`
 /// and two flows, `browse` that holds and `checkout` with a defect. Its
-/// Playwright is installed in its node_modules once, by `npm ci`.
+/// Playwright is installed in its node_modules once, by `npm ci`, under a
+/// lock: the tests run at once, and `npm ci` empties node_modules first.
 async fn shop_source() -> String {
   let source = "\{module_root()}/testdata/shop"
-  if !@fs.exists("\{source}/node_modules/@playwright/test/package.json") {
-    ignore(sh(source, "npm ci --no-audit --no-fund"))
-  }
+  ignore(
+    sh(
+      source,
+      (
+        #|until mkdir .install.lock 2>/dev/null; do sleep 0.2; done
+        #|trap 'rmdir .install.lock' EXIT
+        #|[ -x node_modules/.bin/playwright ] || npm ci --no-audit --no-fund >&2
+      ),
+    ),
+  )
   source
 }
 
@@ -44,7 +52,10 @@ async fn shop(changes : Array[(String, String)]) -> String {
   let source = shop_source()
   let dir = @fs.realpath(@fs.tmpdir(prefix="trot-cli-shop-"))
   ignore(
-    sh(source, "tar cf - --exclude node_modules . | (cd '\{dir}' && tar xf -)"),
+    sh(
+      source,
+      "tar cf - --exclude node_modules --exclude .install.lock . | (cd '\{dir}' && tar xf -)",
+    ),
   )
   for change in changes {
     @fs.write_text("\{dir}/\{change.0}", change.1)
