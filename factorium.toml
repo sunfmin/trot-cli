@@ -12,9 +12,11 @@ fast_limit = 60
 regenerated = [".slimfit/baseline.json", ".docfit/baseline.json"]
 
 # What finds debt, not regressions: each fit, and tide-cli for the tool's
-# drift from its rules, files its tasks as issues here.
+# drift from its rules, files its tasks as issues here. The daemon's PATH
+# holds no moon: the line puts $HOME/.moon/bin first, as gate.sh does, the
+# moon gate.sh checks against .moon-version.
 [idle]
-tasks = "tide-cli --version && slimfit --version && truefit --version && docfit --version && slimfit next --all --sample 5 && truefit next --all && docfit next --all && tide-cli next --all"
+tasks = "PATH=\"$HOME/.moon/bin:$PATH\"; tide-cli --version && slimfit --version && truefit --version && docfit --version && slimfit next --all --sample 5 && truefit next --all && docfit next --all && tide-cli next --all"
 every = 86400
 limit = 600
 
