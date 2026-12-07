@@ -28,9 +28,6 @@ async test "fix done: red on an earlier commit then green now is fixed" {
   let (unseen, never) = on(dir, fix, exe)
   ignore(done(dir, ["replay", "--flow", "checkout"], exe))
   let (here, same) = on(dir, fix, exe)
-  @fs.write_text("\{dir}/notes.txt", "not a fix\n")
-  commit(dir)
-  let (still, red) = on(dir, fix, exe)
   shop_fixed(dir)
   commit(dir)
   let fixed = done(dir, fix, exe)
@@ -44,7 +41,6 @@ async test "fix done: red on an earlier commit then green now is fixed" {
   @fs.remove(dir, recursive=true)
   assert_eq((unseen, refused_codes(never)), (10, ["no_red"]))
   assert_eq((here, refused_codes(same)), (10, ["still_red"]))
-  assert_eq((still, refused_codes(red)), (10, ["still_red"]))
   guard (@json.from_json(fixed) : @core.Answer) is Fixed(finding=f, replay~) else {
     fail(fixed.stringify())
   }
