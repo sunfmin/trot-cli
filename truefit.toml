@@ -8,7 +8,7 @@ sources = ["docs/adr/*.md"]
 tests = "PATH=$HOME/.moon/bin:$PATH moon test --target native -v 2>&1 | sed -n 's/.*(\"\\(.*\\)\") ok$/\\1/p'"
 
 [contract]
-standins = ["testdata/playwright/playwright", "testdata/ios-stubs/bin/*"]
+standins = ["testdata/playwright/playwright", "testdata/ios-stubs/bin/*", "testdata/ios-stubs/modules/*/*.mjs"]
 
 # The reports the core's tests read, recorded of the Playwright testdata/shop
 # pins (`testdata/playwright/reported` says how to record them again).
@@ -40,6 +40,47 @@ version = ["agent-xcode", "--version"]
 name = "leased-listed-released"
 args = []
 env = { STUB_POOL = "pool" }
+
+# Its real build is of the WebDriverAgent testdata/counter pins, about a
+# minute.
+[[standin]]
+name = "xcodebuild"
+run = ["testdata/ios-stubs/xcode", "testdata/ios-stubs/bin/xcodebuild"]
+real = ["testdata/ios-stubs/xcode", "xcodebuild"]
+needs = "Xcode with an iOS simulator runtime, and node and npm on PATH"
+version = ["xcodebuild", "-version"]
+
+[[standin.case]]
+name = "its-build-names-it"
+args = ["version"]
+
+[[standin.case]]
+name = "webdriveragent-built"
+args = ["build"]
+
+# The real runs of these two lease a simulator: run them through the host's
+# `ios-simulator` resource.
+[[standin]]
+name = "appium"
+run = ["testdata/ios-stubs/driven", "testdata/ios-stubs/modules/appium/main.mjs"]
+real = ["testdata/ios-stubs/driven", "appium"]
+needs = "moon, node, npm and agent-xcode on PATH, and Xcode with an iOS simulator runtime"
+version = ["testdata/counter/node_modules/.bin/appium", "--version"]
+
+[[standin.case]]
+name = "the-counter-in-front"
+args = []
+
+[[standin]]
+name = "webdriverio"
+run = ["testdata/ios-stubs/driven", "testdata/ios-stubs/modules/webdriverio/index.mjs"]
+real = ["testdata/ios-stubs/driven", "webdriverio"]
+needs = "moon, node, npm and agent-xcode on PATH, and Xcode with an iOS simulator runtime"
+version = ["node", "-p", "require('./testdata/counter/node_modules/webdriverio/package.json').version"]
+
+[[standin.case]]
+name = "the-counter-tapped"
+args = []
 
 [[promise]]
 name = "screenshots-never-in-the-ledger"
