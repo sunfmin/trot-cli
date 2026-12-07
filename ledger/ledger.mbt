@@ -171,7 +171,7 @@ pub impl @help.Table for Status with fn help(self) {
   match self {
     Open => "Seen, not settled: every history starts with it."
     Fixed =>
-      "Fixed on the branch, its replay red before the fix and green after."
+      "Fixed on the branch, its replay red before the fix and green after: by `fix done`, or by a replay that saw a `filed` defect green."
     Filed => "Filed as an issue: the change carries `issue`."
     Withdrawn => "Not a finding after all: the change carries `reason`."
   }
@@ -253,6 +253,7 @@ pub(all) enum Rule {
   FindingUnregistered
   Untried
   StrayFile
+  OpenDefect
 }
 
 ///|
@@ -270,6 +271,7 @@ pub fn Rule::all() -> Array[Rule] {
     FindingUnregistered,
     Untried,
     StrayFile,
+    OpenDefect,
   ]
 }
 
@@ -287,6 +289,7 @@ pub impl @help.Table for Rule with fn code(self) {
     FindingUnregistered => "finding_unregistered"
     Untried => "untried"
     StrayFile => "stray_file"
+    OpenDefect => "open_defect"
   }
 }
 
@@ -311,6 +314,8 @@ pub impl @help.Table for Rule with fn help(self) {
       "A web flow's script is not the one that passed its trial run: it was never tried, or was changed since."
     StrayFile =>
       "A file the ledger does not hold: a screenshot anywhere under `qa/` (lightbox holds them), or a file of `findings/` or `decisions/` that is not a finding's or decision's JSON."
+    OpenDefect =>
+      "Only with `check --open`: a defect that has not ended, neither `fixed`, `filed` nor `withdrawn`."
   }
 }
 

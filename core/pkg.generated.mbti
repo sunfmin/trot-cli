@@ -21,6 +21,12 @@ pub fn dirty(String) -> Array[String]
 
 pub fn doctor(String, @ledger.Ledger, Up, String?, FixedArray[@ledger.File]) -> Answer
 
+pub fn fix_done(@ledger.Entry, @ledger.Finding, String, Run, String) -> (Answer, Array[(String, @json.Json)])
+
+pub fn fixing(Request, @ledger.Tree, @ledger.Ledger, FixedArray[@ledger.File]) -> Result[(@ledger.Entry, @ledger.Finding), Answer]
+
+pub fn issue(String) -> Result[String, String]
+
 pub let ledger_exit : Int32
 
 pub fn needed(@ledger.Ledger) -> Array[String]
@@ -37,11 +43,13 @@ pub fn playwright_config(String, Array[String], Int32, report~ : String, results
 
 pub fn record(Request, @ledger.Ledger, String) -> (Answer, Array[(String, @json.Json)])
 
-pub fn replayed(String, Array[@ledger.Entry], Run) -> (Answer, Array[(String, @ledger.Replay)])
+pub fn replayed(String, Array[@ledger.Entry], Run, String) -> (Answer, Array[(String, @json.Json)])
 
 pub fn tail(String, Int32) -> String
 
 pub fn tried(@ledger.Entry, String, PlainRun, Array[Run], @ledger.Decision?) -> (Answer, Array[(String, @json.Json)])
+
+pub fn unproven(String, @ledger.Finding, String?, String, Bool) -> Answer?
 
 pub let up_script : String
 
@@ -62,6 +70,7 @@ pub(all) enum Answer {
   Doctor(findings~ : FixedArray[Finding])
   Findings(findings~ : FixedArray[FlowFinding])
   Recorded(finding~ : FlowFinding)
+  Fixed(finding~ : FlowFinding, replay~ : FlowReplay)
   Tried(trial~ : FlowReplay)
   Replayed(commit~ : String, replays~ : FixedArray[FlowReplay])
   Refused(error~ : String, faults~ : FixedArray[Fault])
@@ -143,6 +152,12 @@ pub(all) enum FindingVerb {
 }
 
 #derive(Eq, @debug.Debug)
+pub(all) enum FixVerb {
+  Done(flow~ : String, id~ : String, up_timeout~ : UpTimeout)
+  Filed(flow~ : String, id~ : String, issue~ : String)
+}
+
+#derive(Eq, @debug.Debug)
 pub(all) struct FlowEdit {
   description : String?
   engine : @ledger.Engine?
@@ -198,6 +213,9 @@ pub(all) enum Refusal {
   NotAsserted
   AssertionUnnamed
   NeverRed
+  NoRed
+  StillRed
+  NotOpen
 }
 pub fn Refusal::all() -> Array[Self]
 pub fn Refusal::exit_code(Self) -> ExitCode
@@ -208,11 +226,12 @@ pub impl @help.Table for Refusal
 #derive(Eq, @debug.Debug)
 pub(all) enum Request {
   Doctor(dir~ : String)
-  Check(dir~ : String)
+  Check(dir~ : String, open~ : Bool)
   Flow(verb~ : FlowVerb, dir~ : String)
   Finding(verb~ : FindingVerb, dir~ : String)
   Explore(verb~ : ExploreVerb, dir~ : String)
   Replay(flows~ : FixedArray[String], up_timeout~ : UpTimeout, dir~ : String)
+  Fix(verb~ : FixVerb, dir~ : String)
 }
 pub fn Request::dir(Self) -> String
 pub impl @json.FromJson for Request

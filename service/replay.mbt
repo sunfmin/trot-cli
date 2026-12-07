@@ -227,11 +227,27 @@ async fn git(dir : String, args : Array[String]) -> (Int32, String) {
 ///|
 /// Where a run's artifacts go: a new directory of `~/.cache/trot-cli/`, its
 /// path opening with `what`.
+/// Each run claims a directory no other has: two runs that start in the
+/// same millisecond (tests, workers) get `-1`, `-2`, … after it.
 async fn cache_dir(what : String) -> String {
   let home = @env.get_env_var("HOME").unwrap_or("/tmp")
-  let dir = "\{home}/.cache/trot-cli/\{what}-\{@async.now()}"
-  @fs.mkdir(dir, recursive=true, allow_existing=true)
-  dir
+  let base = "\{home}/.cache/trot-cli/\{what}-\{@async.now()}"
+  if base.rev_find("/") is Some(at) {
+    @fs.mkdir(base.clamped_view(end=at), recursive=true, allow_existing=true)
+  }
+  for n in 0..<1000 {
+    let dir = if n == 0 { base } else { "\{base}-\{n}" }
+    // Without `allow_existing`, a directory another run made is refused.
+    if (try @fs.mkdir(dir) catch {
+        _ => false
+      } noraise {
+        _ => true
+      }) {
+      return dir
+    }
+  }
+  @fs.mkdir(base, allow_existing=true)
+  base
 }
 
 ///|
@@ -250,18 +266,9 @@ async fn replay(
     Ok(entries) => entries
     Err(refused) => return refused
   }
-  let (code, head) = git(dir, ["rev-parse", "--verify", "HEAD"])
-  if code != 0 {
-    return @core.not_committed(dir, "is not a git repository with a commit")
-  }
-  let commit = head.trim().to_owned()
-  let (_, status) = git(dir, [
-    "status", "--porcelain", "-z", "--untracked-files=all",
-  ])
-  let dirty = @core.dirty(status)
-  if dirty.length() > 0 {
-    let paths = dirty.map(path => "`\{path}`").join(", ")
-    return @core.not_committed(dir, "has changes not committed: \{paths}")
+  let commit = match head(dir) {
+    Ok(commit) => commit
+    Err(refused) => return refused
   }
   let run = if entries.is_empty() {
     @core.Run::Ran(report=Some("{}"), output="")
@@ -273,14 +280,68 @@ async fn replay(
       cache_dir("replays/\{commit.clamped_view(end=12)}"),
     )
   }
-  let (answer, records) = @core.replayed(commit, entries, run)
-  let writes = records.map(record => {
-    (
-      @ledger.flow_path(record.0, @ledger.replay_file),
-      ToJson::to_json(record.1),
+  write(dir, @core.replayed(commit, entries, run, today()))
+}
+
+///|
+/// The commit the repository at `dir` is at, or the refusal of a tree that
+/// is not one commit: no commit, or changes not committed but a replay
+/// record.
+async fn head(dir : String) -> Result[String, @core.Answer] {
+  let (code, head) = git(dir, ["rev-parse", "--verify", "HEAD"])
+  if code != 0 {
+    return Err(
+      @core.not_committed(dir, "is not a git repository with a commit"),
     )
-  })
-  write(dir, (answer, writes))
+  }
+  let (_, status) = git(dir, [
+    "status", "--porcelain", "-z", "--untracked-files=all",
+  ])
+  let dirty = @core.dirty(status)
+  if dirty.length() > 0 {
+    let paths = dirty.map(path => "`\{path}`").join(", ")
+    return Err(@core.not_committed(dir, "has changes not committed: \{paths}"))
+  }
+  Ok(head.trim().to_owned())
+}
+
+///|
+/// Answers `fix done`: refuses as `replay` does, and a defect with no red
+/// recorded on a commit before this one; replays its flow, and records the
+/// defect fixed when the replay sees it green.
+async fn fix(
+  request : @core.Request,
+  tree : @ledger.Tree,
+  ledger : @ledger.Ledger,
+  scripts : FixedArray[@ledger.File],
+  up_timeout : Int32,
+) -> @core.Answer {
+  let dir = request.dir()
+  let (entry, finding) = match @core.fixing(request, tree, ledger, scripts) {
+    Ok(target) => target
+    Err(answer) => return answer
+  }
+  let commit = match head(dir) {
+    Ok(commit) => commit
+    Err(refused) => return refused
+  }
+  let red = entry.red(finding.id)
+  let earlier = match red {
+    Some(red) if red != commit =>
+      git(dir, ["merge-base", "--is-ancestor", red, commit]).0 == 0
+    _ => false
+  }
+  if @core.unproven(entry.flow.name, finding, red, commit, earlier)
+    is Some(refused) {
+    return refused
+  }
+  let run = run(
+    dir,
+    [entry.flow.script],
+    up_timeout,
+    cache_dir("fixes/\{entry.flow.name}-\{commit.clamped_view(end=12)}"),
+  )
+  write(dir, @core.fix_done(entry, finding, commit, run, today()))
 }
 
 ///|

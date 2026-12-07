@@ -22,6 +22,8 @@ pub fn is_replay_record(String) -> Bool
 
 pub fn named_findings(String) -> Array[String]
 
+pub fn open_defects(Ledger) -> Array[Problem]
+
 pub let qa_dir : String
 
 pub fn read(Tree) -> Ledger
@@ -72,6 +74,7 @@ pub(all) struct Entry {
   replay : Replay?
   trial : Trial?
 }
+pub fn Entry::red(Self, String) -> String?
 
 #derive(Eq, @debug.Debug)
 pub(all) struct File {
@@ -161,6 +164,7 @@ pub(all) enum Rule {
   FindingUnregistered
   Untried
   StrayFile
+  OpenDefect
 }
 pub fn Rule::all() -> Array[Self]
 pub impl @json.ToJson for Rule
@@ -171,6 +175,7 @@ pub(all) struct Seen {
   id : String
   outcome : Outcome
   commit : String
+  red : String?
 }
 pub impl @json.ToJson for Seen
 

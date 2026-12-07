@@ -1,0 +1,6 @@
+{
+  "mark": "not",
+  "sentence": "The red read from the git history of the replay record: a red never committed is lost when the next replay writes the file over it.",
+  "source": "docs/adr/0004-every-defect-ends.md:13",
+  "why": "a rejected option, not a promise the tool makes"
+}

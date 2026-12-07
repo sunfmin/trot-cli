@@ -27,7 +27,22 @@ fn verb_json(
 pub impl ToJson for Request with fn to_json(self) {
   match self {
     Doctor(dir~) => { "command": "doctor", "dir": ToJson::to_json(dir) }
-    Check(dir~) => { "command": "check", "dir": ToJson::to_json(dir) }
+    Check(dir~, open~) =>
+      {
+        "command": "check",
+        "open": ToJson::to_json(open),
+        "dir": ToJson::to_json(dir),
+      }
+    Fix(verb=Done(flow~, id~, up_timeout~), dir~) =>
+      verb_json("fix", "done", Some(flow), dir, {
+        "id": ToJson::to_json(id),
+        "up_timeout": ToJson::to_json(up_timeout.get()),
+      })
+    Fix(verb=Filed(flow~, id~, issue~), dir~) =>
+      verb_json("fix", "filed", Some(flow), dir, {
+        "id": ToJson::to_json(id),
+        "issue": ToJson::to_json(issue),
+      })
     Flow(verb=List, dir~) =>
       { "command": "flow", "verb": "list", "dir": ToJson::to_json(dir) }
     Flow(verb=Show(flow~), dir~) =>
@@ -165,7 +180,25 @@ pub impl @json.FromJson for Request with fn from_json(json, path) {
   }
   match (command, verb) {
     ("doctor", "") => Doctor(dir~)
-    ("check", "") => Check(dir~)
+    ("check", "") => Check(dir~, open=object.get("open") is Some(True))
+    ("fix", "done") =>
+      Fix(
+        verb=Done(
+          flow=required(object, "flow", path),
+          id=required(object, "id", path),
+          up_timeout=up_timeout_from(object, path),
+        ),
+        dir~,
+      )
+    ("fix", "filed") =>
+      Fix(
+        verb=Filed(
+          flow=required(object, "flow", path),
+          id=required(object, "id", path),
+          issue=required(object, "issue", path),
+        ),
+        dir~,
+      )
     ("flow", "list") => Flow(verb=List, dir~)
     ("flow", "show") =>
       match object.get("flow") {
@@ -313,6 +346,12 @@ pub impl ToJson for Answer with fn to_json(self) {
     Doctor(findings~) => { "findings": ToJson::to_json(findings) }
     Findings(findings~) => { "findings": ToJson::to_json(findings) }
     Recorded(finding~) => ToJson::to_json(finding)
+    Fixed(finding~, replay~) =>
+      {
+        "flow": ToJson::to_json(finding.flow),
+        "finding": ToJson::to_json(finding.finding),
+        "replay": ToJson::to_json(replay),
+      }
     Tried(trial~) => { "trial": ToJson::to_json(trial) }
     Replayed(commit~, replays~) =>
       { "commit": ToJson::to_json(commit), "replays": ToJson::to_json(replays) }
@@ -351,6 +390,12 @@ pub impl @json.FromJson for Answer with fn from_json(json, path) {
       replay: optional_from(object.get("replay"), path),
       trial: optional_from(object.get("trial"), path),
     })
+  } else if object.get("finding") is Some(_) &&
+    object.get("replay") is Some(replay) {
+    Fixed(
+      finding=@json.from_json(json, path~),
+      replay=@json.from_json(replay, path~),
+    )
   } else if object.get("finding") is Some(_) {
     Recorded(finding=@json.from_json(json, path~))
   } else if object.get("trial") is Some(trial) {

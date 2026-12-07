@@ -152,7 +152,7 @@ test "a flow's replay record is read, and schema-checked" {
     Some({
       commit: "c1",
       verdict: Red,
-      findings: [{ id: "a", outcome: Failed, commit: "c1", }],
+      findings: [{ id: "a", outcome: Failed, commit: "c1", red: None, }],
     }),
   )
   assert_eq(

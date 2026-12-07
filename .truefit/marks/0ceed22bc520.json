@@ -1,0 +1,6 @@
+{
+  "mark": "not",
+  "sentence": "The worker of trot-cli's fix issue decided it (2026-12-07), for the owner, within ADR 0001: the issue asked that every defect end fixed (red then green), filed, or withdrawn, and that the tool name each one left open, and left how open.",
+  "source": "docs/adr/0004-every-defect-ends.md:3",
+  "why": "context or a rejected option, not a promise the tool makes"
+}

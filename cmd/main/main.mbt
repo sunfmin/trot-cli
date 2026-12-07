@@ -10,6 +10,7 @@ enum Command {
   Flow
   Explore
   Finding
+  Fix
   Replay
   Help
 }
@@ -63,7 +64,15 @@ impl @help.Command for Command with fn help(self) {
           #|{table:rule}
           #|
           #|A script names a finding as `[finding:<id>]`, best in the title of the test that asserts it: `test('[finding:cart-total] the total follows the quantity', …)`.
+          #|
+          #|`check --open` also names each defect that has not ended, `open_defect`: run it as the last step of an issue, so no defect is left neither fixed, filed nor withdrawn (`trot-cli fix --help`). A product's gate may run it too.
         ),
+        args=[
+          @help.Arg::flag(
+            "open",
+            help="Also name each defect neither fixed, filed nor withdrawn.",
+          ),
+        ],
       )
     Flow =>
       @help.CommandHelp::new(
@@ -222,6 +231,38 @@ impl @help.Command for Command with fn help(self) {
           ),
         ],
       )
+    Fix =>
+      @help.CommandHelp::new(
+        "fix",
+        group=by_the_agent,
+        text=(
+          #|Ends a defect: `done` when this branch fixed it, `filed` when it is outside the issue's scope. The third end is `trot-cli finding withdraw`, for a defect that is none after all. `trot-cli check --open` names each defect with none of the three.
+          #|
+          #|`fix done cart-total --flow checkout` proves the fix by a red, then a green: a replay recorded the defect failed on a commit before this one (the flow's replay record keeps the last commit that saw each finding red), and the replay `fix done` runs now, of the flow alone, on this commit, sees it pass. The order: `trot-cli replay --flow checkout` while the defect is there; fix it, keeping its test as it is; commit; `fix done`. It replays as `replay` does, and refuses what `replay` refuses (exit {const:ledger_exit}, 4, 5, 6). Refused: no red recorded, or the red's commit is not an ancestor of this one (`no_red`), the red recorded on this commit or the replay not seeing it pass (`still_red`), exit 10; a finding that is no defect, or withdrawn (`not_open`), exit 7. It writes the flow's replay record whenever it ran, and on a green the finding's `fixed` change; it answers `{"flow": "checkout", "finding": <finding>, "replay": <the replay, as `replay` answers a flow>}`. A defect `fixed` already is answered as `finding` answers it, and nothing is run. Commit what it wrote.
+          #|
+          #|`fix filed cart-total --flow checkout --issue <checkout>#<n>` ends a defect this issue does not fix: its `filed` change carries the issue, and it answers `{"flow": "checkout", "finding": <finding>}`. The defect stays asserted by its script, red; a later `replay` that sees it green writes its `fixed` change. Filed again under another issue, it gets another change; under the same, nothing. A fixed or withdrawn defect, or a finding that is no defect, is refused `not_open`, exit 7.
+        ),
+        args=[
+          @help.Arg::positional("verb", help="What to do.", values=[
+            (
+              "done", "Prove a defect fixed on this branch: red before, green now.",
+            ),
+            ("filed", "Record the issue a defect was filed as."),
+          ]),
+          @help.Arg::positional("finding", help="The defect's id."),
+          @help.Arg::option(
+            "flow",
+            help="The defect's flow; always given.",
+            value_name="FLOW",
+          ),
+          @help.Arg::option(
+            "issue",
+            help="`filed`: the issue, `<checkout>#<n>`.",
+            value_name="ISSUE",
+          ),
+          up_timeout_arg,
+        ],
+      )
     Replay =>
       @help.CommandHelp::new(
         "replay",
@@ -243,7 +284,7 @@ impl @help.Command for Command with fn help(self) {
           #|
           #|{table:since_last}
           #|
-          #|It writes each flow's replay record, `qa/flows/<flow>/replay.json` (`trot-cli help ledger`): its verdict, the commit, each finding's last result. Commit it with the change it judged; it is the one change a replay leaves that does not refuse the next.
+          #|It writes each flow's replay record, `qa/flows/<flow>/replay.json` (`trot-cli help ledger`): its verdict, the commit, each finding's last result and the last commit that saw it red. Commit it with the change it judged; it is the one change a replay leaves that does not refuse the next. A `filed` defect it sees pass gets its `fixed` change written too (`trot-cli fix --help`): commit that before the next replay.
         ),
         args=[
           @help.Arg::option(
@@ -288,7 +329,7 @@ let ledger_topic : @help.Topic = @help.Topic::new(
     #|
     #|Screenshots are never in the ledger: lightbox holds them. Run artifacts (logs) go under `~/.cache/trot-cli/`. A name or an id is lowercase letters, digits and `-`, a letter or digit first.
     #|
-    #|`explore begin` writes a flow's definition and `finding` its findings; `explore done` writes the decision after a cutoff.
+    #|`explore begin` writes a flow's definition and `finding` its findings; `fix` ends a defect; `explore done` writes the decision after a cutoff.
     #|
     #|## Their shapes
     #|
@@ -310,9 +351,9 @@ let ledger_topic : @help.Topic = @help.Topic::new(
     #|
     #|{table:status}
     #|
-    #|A defect ends `fixed` (its replay red before the fix, green after), `filed` (its issue recorded) or `withdrawn` (its reason given).
+    #|A defect ends `fixed` (its replay red before the fix, green after: `fix done`), `filed` (its issue recorded: `fix filed`) or `withdrawn` (its reason given: `finding withdraw`); `check --open` names each that has not.
     #|
-    #|A replay record, `qa/flows/<flow>/replay.json`, written by `replay`: `{"kind": "trot-cli.replay", "version": 1, "commit": "<sha>", "verdict": "red", "findings": [{"id": "cart-total", "result": "failed", "commit": "<sha>"}]}`. `commit` and `verdict` are the flow's last replay's; each finding's `result` and `commit` are those of the last replay that asserted it.
+    #|A replay record, `qa/flows/<flow>/replay.json`, written by `replay`: `{"kind": "trot-cli.replay", "version": 1, "commit": "<sha>", "verdict": "red", "findings": [{"id": "cart-total", "result": "failed", "commit": "<sha>", "red": "<sha>"}]}`. `commit` and `verdict` are the flow's last replay's; each finding's `result` and `commit` are those of the last replay that asserted it, and `red` the commit of the last replay that saw it fail (`null` or left out when none did), kept after it passes: the red `fix done` proves a fix against.
     #|
     #|A trial, `qa/flows/<flow>/trial.json`: `{"kind": "trot-cli.trial", "version": 1, "script": "fnv1a64:<hash>"}`, the fingerprint of the script's text as it passed.
     #|
@@ -328,7 +369,7 @@ fn manual() -> @help.Help[Command] {
     text=(
       #|`trot-cli` explores a product's flows (web through Playwright, iOS through Appium and XCUITest), records each as a replayable flow with its findings, and replays them before a release, for an AI agent working one issue in one git worktree. It keeps the flows, findings and decisions in the product's repository under `qa/` (`trot-cli help ledger`), and hands its screenshots and the app's flow list to lightbox.
       #|
-      #|Every command answers one JSON object on stdout. A refusal is `{"error": "…", "faults": [{"code": "…", "message": "…", "fix": "…"}]}`, its exit code the first fault's: 2 for `usage`, 4 for `no_flow` and `no_finding`, 5 for `not_committed`, 6 for `not_web`, 7 for `finding_exists`, 8 for `cutoff_undecided`, 9 for a trial run that did not pass (`trial_failed`, `not_asserted`, `assertion_unnamed`, `never_red`), and {const:ledger_exit} for each rule the ledger breaks, which is also how `check` answers what it finds. Each code is one of:
+      #|Every command answers one JSON object on stdout. A refusal is `{"error": "…", "faults": [{"code": "…", "message": "…", "fix": "…"}]}`, its exit code the first fault's: 2 for `usage`, 4 for `no_flow` and `no_finding`, 5 for `not_committed`, 6 for `not_web`, 7 for `finding_exists` and `not_open`, 8 for `cutoff_undecided`, 9 for a trial run that did not pass (`trial_failed`, `not_asserted`, `assertion_unnamed`, `never_red`), 10 for a fix not proved (`no_red`, `still_red`), and {const:ledger_exit} for each rule the ledger breaks, which is also how `check` answers what it finds. Each code is one of:
       #|
       #|{table:refusal}
       #|
@@ -342,7 +383,7 @@ fn manual() -> @help.Help[Command] {
         default=".",
       ),
     ],
-    commands=[Doctor, Check, Flow, Explore, Finding, Replay, Help],
+    commands=[Doctor, Check, Flow, Explore, Finding, Fix, Replay, Help],
   )
   .topic(ledger_topic)
   .table("refusal", @core.Refusal::all())
@@ -539,6 +580,31 @@ fn finding(
 }
 
 ///|
+/// The verb of `fix` that `args` ask for, on `flow`.
+fn fix(
+  args : @argparse.Matches,
+  flow : String,
+) -> Result[@core.FixVerb, String] {
+  let verb = value(args, "verb")
+  let id = value(args, "finding")
+  if id == "" || flow == "" {
+    return Err("`fix \{verb}` takes the defect's id and its `--flow`")
+  }
+  if verb == "done" {
+    if misplaced(args, "fix done", ["issue"]) is Some(why) {
+      return Err(why)
+    }
+    return @core.up_timeout(value(args, "up-timeout")).map(up_timeout => {
+      Done(flow~, id~, up_timeout~)
+    })
+  }
+  match given(args, "issue") {
+    Some(issue) => @core.issue(issue).map(issue => Filed(flow~, id~, issue~))
+    None => Err("`fix filed` takes `--issue`, `<checkout>#<n>`")
+  }
+}
+
+///|
 /// The request `command` asks for with `args`, or why it cannot be one.
 fn request(
   command : Command,
@@ -551,7 +617,8 @@ fn request(
   let flow = value(args, "flow")
   match command {
     Doctor => Ok(Doctor(dir~))
-    Check => Ok(Check(dir~))
+    Check => Ok(Check(dir~, open=args.flags.get("open") == Some(true)))
+    Fix => fix(args, flow).map(verb => Fix(verb~, dir~))
     Flow =>
       match (value(args, "verb"), flow) {
         ("list", "") => Ok(Flow(verb=List, dir~))

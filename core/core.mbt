@@ -38,8 +38,8 @@ pub(all) enum FindingVerb {
 pub(all) enum Request {
   /// `trot-cli doctor`.
   Doctor(dir~ : String)
-  /// `trot-cli check`.
-  Check(dir~ : String)
+  /// `trot-cli check`: with `open`, each defect not ended is a problem too.
+  Check(dir~ : String, open~ : Bool)
   /// `trot-cli flow <verb>`.
   Flow(verb~ : FlowVerb, dir~ : String)
   /// `trot-cli finding <verb>`.
@@ -49,6 +49,8 @@ pub(all) enum Request {
   /// `trot-cli replay`: the web flows named, every one when `flows` is
   /// empty, waiting `up_timeout` seconds at most for the product to answer.
   Replay(flows~ : FixedArray[String], up_timeout~ : UpTimeout, dir~ : String)
+  /// `trot-cli fix <verb>`.
+  Fix(verb~ : FixVerb, dir~ : String)
 }
 
 ///|
@@ -56,7 +58,8 @@ pub(all) enum Request {
 pub fn Request::dir(self : Request) -> String {
   match self {
     Doctor(dir~)
-    | Check(dir~)
+    | Check(dir~, ..)
+    | Fix(dir~, ..)
     | Flow(dir~, ..)
     | Finding(dir~, ..)
     | Explore(dir~, ..)
@@ -100,6 +103,12 @@ pub(all) enum Refusal {
   AssertionUnnamed
   /// An assertion was never seen red.
   NeverRed
+  /// No replay saw the defect red on a commit before this one.
+  NoRed
+  /// The defect is still red on this commit.
+  StillRed
+  /// The finding is not a defect waiting for its end.
+  NotOpen
 }
 
 ///|
@@ -120,6 +129,9 @@ pub fn Refusal::all() -> Array[Refusal] {
       NotAsserted,
       AssertionUnnamed,
       NeverRed,
+      NoRed,
+      StillRed,
+      NotOpen,
     ].iter(),
   )
   all
@@ -139,6 +151,9 @@ pub impl @help.Table for Refusal with fn code(self) {
     NotAsserted => "not_asserted"
     AssertionUnnamed => "assertion_unnamed"
     NeverRed => "never_red"
+    NoRed => "no_red"
+    StillRed => "still_red"
+    NotOpen => "not_open"
     Ledger(rule) => @help.Table::code(rule)
   }
 }
@@ -168,6 +183,12 @@ pub impl @help.Table for Refusal with fn help(self) {
       "A test made an assertion in the trial run, and its title names no defect or baseline of the flow that is not withdrawn."
     NeverRed =>
       "An assertion did not fail its test when its expectation was inverted: not awaited, caught, or its matcher never called, it guards nothing."
+    NoRed =>
+      "`fix done` found no red to prove the fix against: no replay recorded the defect failed on a commit before this one (`trot-cli replay` on the commit before the fix records it)."
+    StillRed =>
+      "`fix done` saw the defect red on this commit: a replay recorded it failed here, or the one it ran did not see it pass."
+    NotOpen =>
+      "The finding is no defect waiting for its end: a baseline or a suggestion has none, a withdrawn defect is gone, and a fixed one is not filed."
     Ledger(rule) => @help.Table::help(rule)
   }
 }
@@ -205,8 +226,11 @@ pub(all) enum Answer {
   Doctor(findings~ : FixedArray[Finding])
   /// `finding list`'s answer: each finding with its flow.
   Findings(findings~ : FixedArray[FlowFinding])
-  /// `finding add`, `update` and `withdraw`'s answer: the finding as it is.
+  /// `finding add`, `update` and `withdraw`'s answer, and `fix filed`'s: the
+  /// finding as it is.
   Recorded(finding~ : FlowFinding)
+  /// `fix done`'s answer: the defect fixed, and the replay that saw it green.
+  Fixed(finding~ : FlowFinding, replay~ : FlowReplay)
   /// `explore done`'s answer: the trial run its script passed.
   Tried(trial~ : FlowReplay)
   /// `replay`'s answer: the commit it ran on, and each flow's replay.
@@ -253,9 +277,10 @@ pub fn Refusal::exit_code(
     NotCommitted => ExitCode::new(5)
     NotWeb => ExitCode::new(6)
     NoFinding => ExitCode::new(4)
-    FindingExists => ExitCode::new(7)
+    FindingExists | NotOpen => ExitCode::new(7)
     CutoffUndecided => ExitCode::new(8)
     TrialFailed | NotAsserted | AssertionUnnamed | NeverRed => ExitCode::new(9)
+    NoRed | StillRed => ExitCode::new(10)
   }
 }
 
@@ -337,8 +362,11 @@ pub fn answer(
   scripts : FixedArray[@ledger.File],
 ) -> Answer {
   let dir = request.dir()
-  if request is Check(_) {
+  if request is Check(open~, ..) {
     let problems = @ledger.check(tree, ledger, scripts)
+    if open {
+      problems.push_iter(@ledger.open_defects(ledger).iter())
+    }
     if problems.length() > 0 {
       return Answer::broken(dir, problems)
     }
@@ -384,7 +412,7 @@ pub fn answer(
       }
       Findings(findings=FixedArray::from_array(found))
     }
-    Doctor(_) | Check(_) | Finding(..) | Explore(..) | Replay(..) =>
+    Doctor(_) | Check(..) | Finding(..) | Explore(..) | Replay(..) | Fix(..) =>
       Doctor(findings=[])
   }
 }

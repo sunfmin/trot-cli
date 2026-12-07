@@ -103,7 +103,7 @@ pub fn plan(
   }
   let flows : FixedArray[String] = match request {
     Replay(flows~, ..) => flows
-    Explore(verb=Done(flow~, ..), ..) => [flow]
+    Explore(verb=Done(flow~, ..), ..) | Fix(verb=Done(flow~, ..), ..) => [flow]
     _ => []
   }
   if flows.length() == 0 {
@@ -510,8 +510,14 @@ fn flow_replay(
     let judged = judged(finding, tests, last)
     findings.push(judged)
     match (judged.outcome, last) {
-      (Some(outcome), _) =>
-        seen.push(@ledger.Seen::{ id: finding.id, outcome, commit, })
+      (Some(outcome), _) => {
+        let red = if outcome is Failed {
+          Some(commit)
+        } else {
+          last.bind(last => last.red)
+        }
+        seen.push(@ledger.Seen::{ id: finding.id, outcome, commit, red, })
+      }
       (None, Some(last)) => seen.push(last)
       (None, None) => ()
     }
@@ -541,21 +547,23 @@ fn flow_replay(
 
 ///|
 /// What the replay of `entries` on `commit` answers, from how its `run`
-/// went, and the record each flow's directory gets: `(flow, record)`.
+/// went, and the files it writes: each flow's replay record, and each
+/// `filed` defect it saw pass, `fixed` as of `today`.
 pub fn replayed(
   commit : String,
   entries : Array[@ledger.Entry],
   run : Run,
-) -> (Answer, Array[(String, @ledger.Replay)]) {
+  today : String,
+) -> (Answer, Array[Write]) {
   let report = run.report()
   let replays = []
-  let records = []
+  let writes = []
   for entry in entries {
-    let (replay, record) = flow_replay(entry, report, commit)
+    let (replay, written, _) = replay_writes(entry, report, commit, today)
     replays.push(replay)
-    records.push((entry.flow.name, record))
+    writes.push_iter(written.iter())
   }
-  (Replayed(commit~, replays=FixedArray::from_array(replays)), records)
+  (Replayed(commit~, replays=FixedArray::from_array(replays)), writes)
 }
 
 ///|
