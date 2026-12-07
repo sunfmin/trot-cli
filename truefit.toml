@@ -49,3 +49,21 @@ name = "product-up-within-a-bound"
 says = "**The product answers within a bound** of `--up-timeout` seconds (default 60) at 127.0.0.1:<port>, or the replay ends `setup-failed` with its log's tail."
 source = "docs/adr/0002-replay-of-web-flows.md:7"
 check = ["test replay: a product that never answers ends setup-failed within the bound, its group gone"]
+
+[[promise]]
+name = "only-a-tried-script-replayed"
+says = "**Only a script that passed its trial is replayed**: `explore done` keeps the fingerprint of the script's text in the flow's trial record, and a web flow whose script has another is refused by `replay` and by `check`, `untried`."
+source = "docs/adr/0003-exploring-and-the-trial-run.md:5"
+check = ["test explore: a flow explored and recorded passes its trial, then replays", "test check: untried, a script changed since its trial run"]
+
+[[promise]]
+name = "trial-ends-as-the-findings-say"
+says = "**The trial ends as the findings say**: each defect not fixed is red, every other finding green, nothing cut off; every defect and baseline not withdrawn is asserted, and every assertion is in a test whose title names one."
+source = "docs/adr/0003-exploring-and-the-trial-run.md:6"
+check = ["test explore done: a defect green and a baseline red fail the trial", "test explore done: a finding named with no assertion, and an assertion naming no finding, are refused", "test a trial cut off, or whose product did not run, is refused with why"]
+
+[[promise]]
+name = "every-assertion-seen-red"
+says = "**Every assertion is seen red once**: an assertion is one `expect` in the source, told by its place, and it must fail its test in the plain run or in one that inverts it."
+source = "docs/adr/0003-exploring-and-the-trial-run.md:7"
+check = ["test explore done: an assertion never seen red is refused"]

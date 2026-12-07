@@ -5,12 +5,15 @@ The words of trot-cli, as its help, code and ledger use them.
 - **flow**: one path through the product a user takes, such as buying what is in the cart; a directory of the ledger, replayed by its script.
 - **step**: one point of a flow: the **screen** it is on and the **state** it is in there.
 - **finding**: what exploring or a replay saw of a flow: what should hold, what was seen, its repro and its status history. Of three types: a **defect** (what should hold does not), a **baseline** (what holds now, kept so a change is seen), a **suggestion** (what could be better, nothing broken). Not `doctor`'s findings, which are what to fix before trot-cli can run.
+- **severity**: how bad a defect is, **P1** (worst) to **P3**.
 - **repro**: the steps that make a finding seen again.
 - **ledger**: the flows, findings and decisions, JSON under the product's `qa/`, committed with its code. Screenshots are lightbox's, never the ledger's.
 - **decision**: a choice taken for a flow and kept in the ledger: who, what, the options, the choice and why, how to undo it; the owner may overrule it.
 - **script**: a flow's executable replay: a Playwright Test .spec.ts, or an Appium script. It names each finding it asserts as `[finding:<id>]`.
+- **assertion**: one `expect` in a script's source, however often it runs; it asserts the findings its test's title names.
 - **explore**: driving the product by hand (the Playwright CLI, Appium) to learn a flow or find what is wrong, before there is a script.
 - **replay**: running a flow's script against the product, started by qa/up.sh.
 - **replay record**: a flow's replay.json in the ledger: its last replay's verdict and the commit it ran on, and each finding's last result (passed or failed) with its commit, so the next replay answers it fixed or regressed.
-- **trial run**: a replay of a script just written or changed, to see it run before it guards anything.
+- **trial run**: running a script just written or changed, before it guards anything: once plain, then with each assertion **inverted** (its opposite asserted) to see it red. A script that passed is **tried**; changed since, it is not.
+- **revamp**, **broken**: why a flow was cut off: the product changed on purpose, or it broke.
 - **verdict**: how a replay ended: **green** (every assertion held), **red** (one did not), **cutoff** (an action failed before the assertions after it: the flow no longer walks), **setup-failed** (the product or the device never got ready, so nothing was asserted).

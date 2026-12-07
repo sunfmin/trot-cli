@@ -111,6 +111,23 @@ fn[T : @help.Table] Fields::code(
 }
 
 ///|
+/// One of a table's codes, or `None` when it is `null` or left out.
+fn[T : @help.Table] Fields::optional_code(
+  self : Fields,
+  key : String,
+  all : Array[T],
+  default : T,
+) -> T? {
+  match self.0.get(key) {
+    None | Some(Null) => {
+      self.1.push(key)
+      None
+    }
+    Some(_) => Some(self.code(key, all, default))
+  }
+}
+
+///|
 /// The file's `kind` and `version`: `trot-cli.<kind>`, at this format.
 fn Fields::header(self : Fields, kind : String) -> Unit {
   let want = "trot-cli.\{kind}"
@@ -215,6 +232,7 @@ fn finding_from(json : Json, faults : Array[String]) -> Finding {
     return {
       id: "",
       kind: Defect,
+      severity: None,
       should_hold: "",
       seen: "",
       repro: [],
@@ -225,12 +243,22 @@ fn finding_from(json : Json, faults : Array[String]) -> Finding {
   let finding = {
     id: fields.name("id"),
     kind: fields.code("type", Kind::all(), Defect),
+    severity: fields.optional_code("severity", Severity::all(), P3),
     should_hold: fields.text("should_hold"),
     seen: fields.text("seen"),
     repro: FixedArray::from_array(fields.texts("repro")),
     history: FixedArray::from_array(
       fields.array("history").map(change => change_from(change, faults)),
     ),
+  }
+  match (finding.kind, finding.severity) {
+    (Defect, None) => faults.push("a defect has no `severity`")
+    (Baseline | Suggestion, Some(_)) =>
+      faults.push("`severity` is a defect's, and it is none")
+    _ => ()
+  }
+  if fields.0.get("repro") is Some(Array([])) {
+    faults.push("`repro` is empty: a finding has at least one step")
   }
   fields.finish()
   finding
@@ -298,7 +326,7 @@ fn history_faults(history : FixedArray[Change]) -> Array[String] {
 fn Rule::fix(self : Rule) -> String {
   match self {
     NoLedger =>
-      "make `qa/flows/<flow>/flow.json` for the product's first flow, or point `--dir` at the product's repository"
+      "run `trot-cli explore begin --flow <flow>` for the product's first flow, or point `--dir` at the product's repository"
     BadJson =>
       "write the file as JSON, its kind's shape (`trot-cli help ledger`)"
     Schema => "write the file in its kind's shape (`trot-cli help ledger`)"
@@ -312,7 +340,9 @@ fn Rule::fix(self : Rule) -> String {
     FindingUnnamed =>
       "name it in the script as `[finding:<id>]` (in the title of the test that asserts it), or withdraw it with its reason"
     FindingUnregistered =>
-      "write the finding's JSON in the flow's `findings/`, or take the name out of the script"
+      "register it with `trot-cli finding add`, or take the name out of the script"
+    Untried =>
+      "run `trot-cli explore done --flow <flow>`: it tries the script, and records the one that passed"
     StrayFile =>
       "remove it from the ledger: screenshots belong to lightbox, run artifacts under `~/.cache/trot-cli/`"
   }
@@ -520,9 +550,15 @@ pub fn read(tree : Tree) -> Ledger {
         decisions.push(decision)
       }
     }
-    let record = "\{flows_dir}/\{dir}/\{replay_file}"
+    let record = flow_path(dir, replay_file)
     let replay = if tree.has(record) {
       read_file(tree, record, problems, replay_from, _ => None)
+    } else {
+      None
+    }
+    let tried = flow_path(dir, trial_file)
+    let trial = if tree.has(tried) {
+      read_file(tree, tried, problems, trial_from, _ => None)
     } else {
       None
     }
@@ -531,6 +567,7 @@ pub fn read(tree : Tree) -> Ledger {
       findings: FixedArray::from_array(findings),
       decisions: FixedArray::from_array(decisions),
       replay,
+      trial,
     })
   }
   {
@@ -592,6 +629,7 @@ pub fn check(
       )
       continue
     }
+    let before = problems.length()
     let named = named_findings(script)
     for finding in entry.findings {
       if finding.kind != Suggestion &&
@@ -618,6 +656,23 @@ pub fn check(
           ),
         )
       }
+    }
+    // A script that must change for a problem above is tried after that.
+    if flow.engine == Playwright &&
+      problems.length() == before &&
+      entry.trial != Some(Trial::of(script)) {
+      let why = if entry.trial is None {
+        "never passed a trial run"
+      } else {
+        "was changed since its trial run"
+      }
+      problems.push(
+        problem(
+          Untried,
+          flow.script,
+          "`\{flow.script}`, the script of `\{flow.name}`, \{why}",
+        ),
+      )
     }
   }
   for file in tree.files {

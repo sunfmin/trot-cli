@@ -21,8 +21,14 @@ pub(all) enum FlowVerb {
 /// What `finding` does.
 #derive(Eq, Debug)
 pub(all) enum FindingVerb {
-  /// `trot-cli finding list [--flow <flow>]`.
-  List(flow~ : String?)
+  /// `trot-cli finding list`: of one flow, of one kind, only those `open`.
+  List(flow~ : String?, kind~ : @ledger.Kind?, open~ : Bool)
+  /// `trot-cli finding add <id> --flow <flow> --kind <kind>`.
+  Add(flow~ : String, id~ : String, kind~ : @ledger.Kind, edit~ : FindingEdit)
+  /// `trot-cli finding update <id> --flow <flow>`.
+  Update(flow~ : String, id~ : String, edit~ : FindingEdit)
+  /// `trot-cli finding withdraw <id> --flow <flow> --why <why>`.
+  Withdraw(flow~ : String, id~ : String, why~ : String)
 }
 
 ///|
@@ -38,6 +44,8 @@ pub(all) enum Request {
   Flow(verb~ : FlowVerb, dir~ : String)
   /// `trot-cli finding <verb>`.
   Finding(verb~ : FindingVerb, dir~ : String)
+  /// `trot-cli explore <verb>`.
+  Explore(verb~ : ExploreVerb, dir~ : String)
   /// `trot-cli replay`: the web flows named, every one when `flows` is
   /// empty, waiting `up_timeout` seconds at most for the product to answer.
   Replay(flows~ : FixedArray[String], up_timeout~ : UpTimeout, dir~ : String)
@@ -51,6 +59,7 @@ pub fn Request::dir(self : Request) -> String {
     | Check(dir~)
     | Flow(dir~, ..)
     | Finding(dir~, ..)
+    | Explore(dir~, ..)
     | Replay(dir~, ..) => dir
   }
 }
@@ -75,8 +84,22 @@ pub(all) enum Refusal {
   Ledger(@ledger.Rule)
   /// The repository has changes not committed, or no commit.
   NotCommitted
-  /// A flow named to replay is not a web flow.
+  /// A flow named to run is not a web flow.
   NotWeb
+  /// The flow has no finding of the id given.
+  NoFinding
+  /// The flow has another finding of the id given.
+  FindingExists
+  /// The flow's last replay was cut off, and nothing says why.
+  CutoffUndecided
+  /// The trial run did not end as the findings say.
+  TrialFailed
+  /// No test asserts a finding.
+  NotAsserted
+  /// An assertion names no finding.
+  AssertionUnnamed
+  /// An assertion was never seen red.
+  NeverRed
 }
 
 ///|
@@ -86,8 +109,19 @@ pub fn Refusal::all() -> Array[Refusal] {
   for rule in @ledger.Rule::all() {
     all.push(Ledger(rule))
   }
-  all.push(NotCommitted)
-  all.push(NotWeb)
+  all.push_iter(
+    [
+      NotCommitted,
+      NotWeb,
+      NoFinding,
+      FindingExists,
+      CutoffUndecided,
+      TrialFailed,
+      NotAsserted,
+      AssertionUnnamed,
+      NeverRed,
+    ].iter(),
+  )
   all
 }
 
@@ -98,6 +132,13 @@ pub impl @help.Table for Refusal with fn code(self) {
     NoFlow => "no_flow"
     NotCommitted => "not_committed"
     NotWeb => "not_web"
+    NoFinding => "no_finding"
+    FindingExists => "finding_exists"
+    CutoffUndecided => "cutoff_undecided"
+    TrialFailed => "trial_failed"
+    NotAsserted => "not_asserted"
+    AssertionUnnamed => "assertion_unnamed"
+    NeverRed => "never_red"
     Ledger(rule) => @help.Table::code(rule)
   }
 }
@@ -112,7 +153,21 @@ pub impl @help.Table for Refusal with fn help(self) {
     NotCommitted =>
       "The repository at `--dir` has changes not committed (a replay record aside), or is not a git repository with a commit: a replay is of a commit, which its record names."
     NotWeb =>
-      "A flow named to replay is not a web flow: `replay` runs the flows whose engine is `playwright`."
+      "A flow named to run is not a web flow: `replay` and `explore done` run the flows whose engine is `playwright`."
+    NoFinding =>
+      "The flow has no finding of that id: `trot-cli finding list` lists those it has."
+    FindingExists =>
+      "The flow has a finding of that id that says something else: `finding update` changes it."
+    CutoffUndecided =>
+      "The flow's last replay was cut off, and `explore done` was not told whether the product was revamped or broke."
+    TrialFailed =>
+      "The trial run did not end as it must: every defect not fixed red, every other finding green, no action cut off."
+    NotAsserted =>
+      "No test that names the finding in its title made an assertion (an `expect`) in the trial run."
+    AssertionUnnamed =>
+      "A test made an assertion in the trial run, and its title names no defect or baseline of the flow that is not withdrawn."
+    NeverRed =>
+      "An assertion did not fail its test when its expectation was inverted: not awaited, caught, or its matcher never called, it guards nothing."
     Ledger(rule) => @help.Table::help(rule)
   }
 }
@@ -150,6 +205,10 @@ pub(all) enum Answer {
   Doctor(findings~ : FixedArray[Finding])
   /// `finding list`'s answer: each finding with its flow.
   Findings(findings~ : FixedArray[FlowFinding])
+  /// `finding add`, `update` and `withdraw`'s answer: the finding as it is.
+  Recorded(finding~ : FlowFinding)
+  /// `explore done`'s answer: the trial run its script passed.
+  Tried(trial~ : FlowReplay)
   /// `replay`'s answer: the commit it ran on, and each flow's replay.
   Replayed(commit~ : String, replays~ : FixedArray[FlowReplay])
   /// A refusal, naming every fault at once.
@@ -193,6 +252,10 @@ pub fn Refusal::exit_code(
     NoFlow => ExitCode::new(4)
     NotCommitted => ExitCode::new(5)
     NotWeb => ExitCode::new(6)
+    NoFinding => ExitCode::new(4)
+    FindingExists => ExitCode::new(7)
+    CutoffUndecided => ExitCode::new(8)
+    TrialFailed | NotAsserted | AssertionUnnamed | NeverRed => ExitCode::new(9)
   }
 }
 
@@ -302,7 +365,7 @@ pub fn answer(
         Some(entry) => Flow(entry~)
         None => no_flow(dir, flow)
       }
-    Finding(verb=List(flow~), ..) => {
+    Finding(verb=List(flow~, kind~, open~), ..) => {
       if flow is Some(name) && ledger.entry(name) is None {
         return no_flow(dir, name)
       }
@@ -312,11 +375,16 @@ pub fn answer(
           continue
         }
         for finding in entry.findings {
+          if (kind is Some(kind) && kind != finding.kind) ||
+            (open && finding.status() != Open) {
+            continue
+          }
           found.push({ flow: entry.flow.name, finding, })
         }
       }
       Findings(findings=FixedArray::from_array(found))
     }
-    Doctor(_) | Check(_) | Replay(..) => Doctor(findings=[])
+    Doctor(_) | Check(_) | Finding(..) | Explore(..) | Replay(..) =>
+      Doctor(findings=[])
   }
 }

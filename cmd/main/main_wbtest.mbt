@@ -50,7 +50,7 @@ let checkout_flow : String =
 
 ///|
 let cart_total : String =
-  #|{"kind": "trot-cli.finding", "version": 1, "id": "cart-total", "type": "defect", "should_hold": "The total follows the quantity", "seen": "The total stays at one item's price", "repro": ["add two items", "open the cart"], "history": [{"status": "open", "at": "2026-12-07", "issue": null, "reason": null}]}
+  #|{"kind": "trot-cli.finding", "version": 1, "id": "cart-total", "type": "defect", "severity": "P2", "should_hold": "The total follows the quantity", "seen": "The total stays at one item's price", "repro": ["add two items", "open the cart"], "history": [{"status": "open", "at": "2026-12-07", "issue": null, "reason": null}]}
 
 ///|
 let bigger_button : String =
@@ -75,6 +75,9 @@ fn valid_product() -> Map[String, String] {
     "qa/flows/checkout/findings/cart-total.json": cart_total,
     "qa/flows/checkout/findings/bigger-button.json": bigger_button,
     "qa/flows/checkout/decisions/revamp-cart.json": revamp_cart,
+    "qa/flows/checkout/trial.json": ToJson::to_json(
+      @ledger.Trial::of(checkout_spec),
+    ).stringify(),
     "e2e/checkout.spec.ts": checkout_spec,
     "package.json": "{\"devDependencies\": {\"@playwright/test\": \"1.49.1\"}}",
     "node_modules/@playwright/test/package.json": "{\"name\": \"@playwright/test\", \"version\": \"1.49.1\"}",

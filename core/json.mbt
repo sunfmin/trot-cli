@@ -15,11 +15,59 @@ pub impl ToJson for Request with fn to_json(self) {
         "flow": ToJson::to_json(flow),
         "dir": ToJson::to_json(dir),
       }
-    Finding(verb=List(flow~), dir~) =>
+    Finding(verb=List(flow~, kind~, open~), dir~) =>
       {
         "command": "finding",
         "verb": "list",
         "flow": optional_json(flow),
+        "kind": optional_json(kind),
+        "open": ToJson::to_json(open),
+        "dir": ToJson::to_json(dir),
+      }
+    Finding(verb=Add(flow~, id~, kind~, edit~), dir~) =>
+      {
+        "command": "finding",
+        "verb": "add",
+        "flow": ToJson::to_json(flow),
+        "id": ToJson::to_json(id),
+        "kind": ToJson::to_json(kind),
+        "edit": ToJson::to_json(edit),
+        "dir": ToJson::to_json(dir),
+      }
+    Finding(verb=Update(flow~, id~, edit~), dir~) =>
+      {
+        "command": "finding",
+        "verb": "update",
+        "flow": ToJson::to_json(flow),
+        "id": ToJson::to_json(id),
+        "edit": ToJson::to_json(edit),
+        "dir": ToJson::to_json(dir),
+      }
+    Finding(verb=Withdraw(flow~, id~, why~), dir~) =>
+      {
+        "command": "finding",
+        "verb": "withdraw",
+        "flow": ToJson::to_json(flow),
+        "id": ToJson::to_json(id),
+        "why": ToJson::to_json(why),
+        "dir": ToJson::to_json(dir),
+      }
+    Explore(verb=Begin(flow~, edit~), dir~) =>
+      {
+        "command": "explore",
+        "verb": "begin",
+        "flow": ToJson::to_json(flow),
+        "edit": ToJson::to_json(edit),
+        "dir": ToJson::to_json(dir),
+      }
+    Explore(verb=Done(flow~, cutoff~, up_timeout~), dir~) =>
+      {
+        "command": "explore",
+        "verb": "done",
+        "flow": ToJson::to_json(flow),
+        "cutoff": optional_json(cutoff.map(c => @help.Table::code(c.0))),
+        "basis": optional_json(cutoff.map(c => c.1)),
+        "up_timeout": ToJson::to_json(up_timeout.get()),
         "dir": ToJson::to_json(dir),
       }
     Replay(flows~, up_timeout~, dir~) =>
@@ -29,6 +77,80 @@ pub impl ToJson for Request with fn to_json(self) {
         "up_timeout": ToJson::to_json(up_timeout.get()),
         "dir": ToJson::to_json(dir),
       }
+  }
+}
+
+///|
+/// The field `key` of a request, which it must have.
+fn[T : @json.FromJson] required(
+  object : Map[String, Json],
+  key : String,
+  path : @json.JsonPath,
+) -> T raise @json.JsonDecodeError {
+  guard object.get(key) is Some(value) else {
+    raise path.error("the request has no `\{key}`")
+  }
+  @json.from_json(value, path~)
+}
+
+///|
+/// A request's `up_timeout`, within its bound.
+fn up_timeout_from(
+  object : Map[String, Json],
+  path : @json.JsonPath,
+) -> UpTimeout raise @json.JsonDecodeError {
+  let seconds : Int32 = required(object, "up_timeout", path)
+  match up_timeout(seconds.to_string()) {
+    Ok(up_timeout) => up_timeout
+    Err(why) => raise path.error(why)
+  }
+}
+
+///|
+pub impl ToJson for FlowEdit with fn to_json(self) {
+  {
+    "description": optional_json(self.description),
+    "engine": optional_json(self.engine),
+    "script": optional_json(self.script),
+    "steps": optional_json(self.steps),
+  }
+}
+
+///|
+pub impl @json.FromJson for FlowEdit with fn from_json(json, path) {
+  guard json is Object(object) else { raise path.error("not a flow's fields") }
+  {
+    description: optional_from(object.get("description"), path),
+    engine: optional_code(object.get("engine"), @ledger.Engine::all(), path),
+    script: optional_from(object.get("script"), path),
+    steps: optional_from(object.get("steps"), path),
+  }
+}
+
+///|
+pub impl ToJson for FindingEdit with fn to_json(self) {
+  {
+    "severity": optional_json(self.severity),
+    "should_hold": optional_json(self.should_hold),
+    "seen": optional_json(self.seen),
+    "repro": optional_json(self.repro),
+  }
+}
+
+///|
+pub impl @json.FromJson for FindingEdit with fn from_json(json, path) {
+  guard json is Object(object) else {
+    raise path.error("not a finding's fields")
+  }
+  {
+    severity: optional_code(
+      object.get("severity"),
+      @ledger.Severity::all(),
+      path,
+    ),
+    should_hold: optional_from(object.get("should_hold"), path),
+    seen: optional_from(object.get("seen"), path),
+    repro: optional_from(object.get("repro"), path),
   }
 }
 
@@ -52,18 +174,51 @@ pub impl @json.FromJson for Request with fn from_json(json, path) {
         Some(String(flow)) => Flow(verb=Show(flow~), dir~)
         _ => raise path.error("`flow show` names its `flow`")
       }
-    ("finding", "list") =>
-      Finding(verb=List(flow=optional_from(object.get("flow"), path)), dir~)
-    ("replay", "") =>
-      match (object.get("flows"), object.get("up_timeout")) {
-        (Some(flows), Some(Number(seconds, ..))) =>
-          match up_timeout(seconds.to_int().to_string()) {
-            Ok(up_timeout) =>
-              Replay(flows=@json.from_json(flows, path~), up_timeout~, dir~)
-            Err(why) => raise path.error(why)
-          }
-        _ => raise path.error("`replay` names its `flows` and `up_timeout`")
+    ("finding", "list") => {
+      let flow = optional_from(object.get("flow"), path)
+      let kind = optional_code(object.get("kind"), @ledger.Kind::all(), path)
+      Finding(
+        verb=List(flow~, kind~, open=object.get("open") is Some(True)),
+        dir~,
+      )
+    }
+    ("finding", _) => {
+      let flow = required(object, "flow", path)
+      let id = required(object, "id", path)
+      let verb : FindingVerb = match verb {
+        "add" => {
+          let kind = code_from(object.get("kind"), @ledger.Kind::all(), path)
+          Add(flow~, id~, kind~, edit=required(object, "edit", path))
+        }
+        "update" => Update(flow~, id~, edit=required(object, "edit", path))
+        "withdraw" => Withdraw(flow~, id~, why=required(object, "why", path))
+        _ => raise path.error("no verb `\{verb}` of `finding`")
       }
+      Finding(verb~, dir~)
+    }
+    ("explore", "begin") => {
+      let flow = required(object, "flow", path)
+      Explore(verb=Begin(flow~, edit=required(object, "edit", path)), dir~)
+    }
+    ("explore", "done") => {
+      let flow = required(object, "flow", path)
+      let cause = optional_code(object.get("cutoff"), Cause::all(), path)
+      let basis : String? = optional_from(object.get("basis"), path)
+      let cutoff = match (cause, basis) {
+        (Some(cause), Some(basis)) => Some((cause, basis))
+        _ => None
+      }
+      Explore(
+        verb=Done(flow~, cutoff~, up_timeout=up_timeout_from(object, path)),
+        dir~,
+      )
+    }
+    ("replay", "") =>
+      Replay(
+        flows=required(object, "flows", path),
+        up_timeout=up_timeout_from(object, path),
+        dir~,
+      )
     _ => raise path.error("no command `\{command}` with verb `\{verb}`")
   }
 }
@@ -146,6 +301,7 @@ pub impl ToJson for Answer with fn to_json(self) {
         "findings": ToJson::to_json(entry.findings),
         "decisions": ToJson::to_json(entry.decisions),
         "replay": optional_json(entry.replay),
+        "trial": optional_json(entry.trial),
       }
     Checked(flows~, findings~, decisions~) =>
       {
@@ -158,6 +314,8 @@ pub impl ToJson for Answer with fn to_json(self) {
     Flows(flows~) => { "flows": ToJson::to_json(flows) }
     Doctor(findings~) => { "findings": ToJson::to_json(findings) }
     Findings(findings~) => { "findings": ToJson::to_json(findings) }
+    Recorded(finding~) => ToJson::to_json(finding)
+    Tried(trial~) => { "trial": ToJson::to_json(trial) }
     Replayed(commit~, replays~) =>
       { "commit": ToJson::to_json(commit), "replays": ToJson::to_json(replays) }
     Refused(error~, faults~) =>
@@ -193,7 +351,12 @@ pub impl @json.FromJson for Answer with fn from_json(json, path) {
       findings: @json.from_json(findings, path~),
       decisions: @json.from_json(decisions, path~),
       replay: optional_from(object.get("replay"), path),
+      trial: optional_from(object.get("trial"), path),
     })
+  } else if object.get("finding") is Some(_) {
+    Recorded(finding=@json.from_json(json, path~))
+  } else if object.get("trial") is Some(trial) {
+    Tried(trial=@json.from_json(trial, path~))
   } else if object.get("checked") is Some(Object(checked)) {
     Checked(
       flows=count(checked, "flows", path),

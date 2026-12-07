@@ -42,6 +42,11 @@ pub impl ToJson for Kind with fn to_json(self) {
 }
 
 ///|
+pub impl ToJson for Severity with fn to_json(self) {
+  Json::string(@help.Table::code(self))
+}
+
+///|
 pub impl ToJson for Status with fn to_json(self) {
   Json::string(@help.Table::code(self))
 }
@@ -54,6 +59,11 @@ pub impl ToJson for Rule with fn to_json(self) {
 ///|
 pub impl ToJson for Step with fn to_json(self) {
   { "screen": Json::string(self.screen), "state": Json::string(self.state) }
+}
+
+///|
+pub impl @json.FromJson for Step with fn from_json(json, path) {
+  strictly(json, path, step_from)
 }
 
 ///|
@@ -89,6 +99,7 @@ pub impl ToJson for Finding with fn to_json(self) {
   let object = header("finding")
   object["id"] = Json::string(self.id)
   object["type"] = ToJson::to_json(self.kind)
+  object["severity"] = optional(self.severity.map(s => @help.Table::code(s)))
   object["should_hold"] = Json::string(self.should_hold)
   object["seen"] = Json::string(self.seen)
   object["repro"] = ToJson::to_json(self.repro)
