@@ -18,6 +18,7 @@ run = ["testdata/playwright/reported", "testdata/playwright/playwright"]
 real = ["testdata/playwright/reported", "playwright"]
 needs = "node and npm on PATH, and Playwright's Chromium"
 version = ["testdata/shop/node_modules/.bin/playwright", "--version"]
+no_faults = { why = "it only hands over a recording, and each way a run fails is a recorded case: a failed assertion, a failed action, a test out of time, a script that does not load", sha256 = "22a6798f2b848d9238f43c9a665e160e54e257274e082dab17caac4bc9dfa117" }
 
 [[standin.case]]
 name = "each-end-of-a-test"
