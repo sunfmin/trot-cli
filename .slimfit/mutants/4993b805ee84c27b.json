@@ -1,0 +1,7 @@
+{
+  "tree": "0ad6717e7eea3ff47e9c73e4b51936381e2dfaf3+d1fba762150c532c",
+  "picker": "codex:01a25173-c9ee-7a52-a3d5-b052e0266698:default",
+  "author": "claude-code:016480ec-3631-5fcb-b410-d5621ad3e8c6:opus",
+  "none": "The diff only updates help text and contract prerequisites, leaving no changed decisions or listed mutants to test.",
+  "added_lines": 9
+}
