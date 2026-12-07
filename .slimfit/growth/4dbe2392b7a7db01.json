@@ -1,0 +1,10 @@
+{
+  "tree": "8a6460ace0d05f0addcac724de35dc8008d702de+d1fba762150c532c",
+  "lines": 431,
+  "serves": "trot-cli#4",
+  "considered": "record_finding's lookup and conditional write (now shared by finding verbs and fix filed), plan's entry for fix done, flow_replay and the replay record write (one replay_writes for replay and fix done), the existing finding withdraw as the third end, git history of replay.json instead of a red field",
+  "reviewer": "codex:01a24efd-0552-7d02-b6db-3201793ad9cd:default",
+  "author": "claude-code:b3007811-e9e4-58b6-972a-a0edf25f6a50:opus",
+  "cut": "In core/explore.mbt and core/fix.mbt, route `fix filed` through `record_finding`’s lookup, `Recorded` reply and conditional write, leaving only the filing rules in the new branch. In core/fix.mbt, reuse the single entry returned by `plan` for `fix done` instead of looking up the flow again. In core/replay.mbt and core/fix.mbt, share replay-record and settlement write construction, and return the settled target for the `Fixed` reply instead of appending its history twice. In service/replay.mbt and core/fix.mbt, look up the saved red once and share the `NoRed` refusal construction while keeping the distinct messages.",
+  "answer": "Made all four cuts in 8a6460a: record_finding takes a change closure (finding verbs: edited; fix filed: filing) and owns lookup, Recorded and the conditional write; fixing uses plan's entry and defect(entry, id); replay_writes builds the record write and the fixed findings once for replay and fix done, and fix_done answers the fixed finding it returns; the service looks up red once and unproven takes it, NoRed built by one closure. The rest is the fix command's help, ADR 0004, and +12 lines of an unrelated cache_dir collision fix the gate needed."
+}
