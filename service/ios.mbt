@@ -159,7 +159,11 @@ async fn open_session(
   if output("cp", ["-Rc", wda, own_wda]) is Err(why) {
     return Err(why)
   }
-  let body = @core.new_session(udid, ports[1], ports[2], own_wda)
+  let window = output("pgrep", [
+    "-f", "/(DeviceHub|Simulator)[.]app/Contents/MacOS/",
+  ])
+  let headless = window is Err(_)
+  let body = @core.new_session(udid, ports[1], ports[2], own_wda, headless)
   match appium(ports[0], "/session", body~, seconds=240) {
     Ok({ "sessionId": String(id), .. }) => {
       held.val = { ..held.val, id, }
@@ -199,7 +203,17 @@ async fn give_back(held : @core.Session) -> Unit {
   if held.appium > 0 {
     stop(held.appium)
   }
-  @fs.remove("\{held.cache}/wda", recursive=true, allow_missing=true)
+  // Xcode may still write its diagnostics there for a moment; what is left
+  // after that is a clone in the cache, no reason to fail what ran.
+  for _ in 0..<10 {
+    try
+      @fs.remove("\{held.cache}/wda", recursive=true, allow_missing=true)
+    catch {
+      _ => @async.sleep(500)
+    } noraise {
+      _ => break
+    }
+  }
 }
 
 ///|

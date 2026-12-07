@@ -53,7 +53,7 @@ pub fn manifest(Array[Picture]) -> @json.Json
 
 pub fn needed(@ledger.Ledger) -> Array[String]
 
-pub fn new_session(String, Int32, Int32, String) -> @json.Json
+pub fn new_session(String, Int32, Int32, String, Bool) -> @json.Json
 
 pub fn no_session(String) -> Answer
 

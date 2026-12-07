@@ -99,11 +99,14 @@ pub fn Session::attach(self : Session) -> Json {
 /// The body of the request that makes an Appium session on the simulator
 /// `udid`: its ports and the build of WebDriverAgent at `wda` are its own, so
 /// sessions run beside each other, and that build is never made by Appium.
+/// `headless` says no window shows the host's simulators: told otherwise than
+/// it is, the driver opens that app, or quits it, for everyone on the host.
 pub fn new_session(
   udid : String,
   wda_port : Int32,
   mjpeg_port : Int32,
   wda : String,
+  headless : Bool,
 ) -> Json {
   {
     "capabilities": {
@@ -117,6 +120,7 @@ pub fn new_session(
         "appium:derivedDataPath": Json::string(wda),
         "appium:usePrebuiltWDA": true,
         "appium:newCommandTimeout": 0,
+        "appium:isHeadless": ToJson::to_json(headless),
       },
     },
   }
@@ -346,7 +350,10 @@ pub let boxes_script : String =
   #|    const top = height - rect.y * scale;
   #|    $.NSColor.redColor.setStroke; // drawing a label sets another
   #|    $.NSBezierPath.strokeRect($.NSMakeRect(rect.x * scale, top - rect.height * scale, rect.width * scale, rect.height * scale));
-  #|    $(String(n)).drawAtPointWithAttributes($.NSMakePoint(rect.x * scale, top - size * 1.2), style);
+  #|    // Left of its box, so it hides no text.
+  #|    const label = $(String(n));
+  #|    const left = rect.x * scale - label.sizeWithAttributes(style).width - 1;
+  #|    label.drawAtPointWithAttributes($.NSMakePoint(Math.max(0, left), top - size * 1.2), style);
   #|  }
   #|  const quality = $.NSDictionary.dictionaryWithObjectForKey($(0.7), $.NSImageCompressionFactor);
   #|  const jpeg = to.representationUsingTypeProperties($.NSBitmapImageFileTypeJPEG, quality);
