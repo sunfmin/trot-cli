@@ -119,7 +119,7 @@ impl @help.Command for Command with fn help(self) {
           #|
           #|You drive the product yourself (for the web, the Playwright CLI against `qa/up.sh <port>`; for iOS, `trot-cli ios --help`, which also says how its script differs); trot-cli holds what you record to its rules. The order:
           #|
-          #|1. `explore begin --flow checkout --title "Check out" --description "A shopper buys what is in the cart" --script e2e/checkout.spec.ts --steps "cart: two items | Open the cart | Each item with its price, and the total"` writes the flow's `flow.json`. A new flow takes all four; on a flow the ledger has, each option given replaces that field, and none changes nothing. It answers the flow as `flow show` does: its findings to reconcile, its last replay.
+          #|1. `explore begin --flow checkout --title "Check out" --description "A shopper buys what is in the cart" --script e2e/checkout.spec.ts --steps "cart: two items | Open the cart | Each item with its price, and the total"` writes the flow's `flow.json`. A new flow takes all four; on a flow the ledger has, each option given replaces that field, and none changes nothing. `--order 3` places the flow third in lightbox's list, new or not: the flows from there on move one down, every flow is numbered by its place, and each whose `order` changed is written. It answers the flow as `flow show` does: its findings to reconcile, its last replay.
           #|2. Register what you see with `trot-cli finding add`: each defect, each baseline worth keeping, each suggestion.
           #|3. Write the script: each defect and baseline asserted with `expect`, imported from `@playwright/test`, in a test whose title names it as `[finding:<id>]`. Assert what should hold: a defect's test fails until the defect is fixed. One finding per test is best, the defect's `expect` last: an `expect` after one that fails is not reached, so not tried. Where the script is at a step of the flow, picture it: `await test.info().attach('[step:Open the cart]', { body: await page.screenshot(), contentType: 'image/png' });`. Name every step so, its name written as it is (double quotes around one with an `'`, never `\'`); of several pictures of a step, the first counts.
           #|4. `trot-cli lightbox flows` writes the flow list for lightbox.
@@ -173,6 +173,11 @@ impl @help.Command for Command with fn help(self) {
             "steps",
             help="`begin`: the flow's steps, one per line, each `<screen>: <state> | <name> | <description>`: the screen and its state as the product's render tests name them for lightbox, the step's name and one line on it.",
             value_name="STEPS",
+          ),
+          @help.Arg::option(
+            "order",
+            help="`begin`: the flow's place in lightbox's list, from 1; the flows from there on move one down. A new flow without it comes after those with one.",
+            value_name="N",
           ),
           @help.Arg::option(
             "cutoff",
@@ -297,7 +302,7 @@ impl @help.Command for Command with fn help(self) {
         text=(
           #|Replays flows against the product, as it is at the repository's commit: run it before a release, and to see a defect red before its fix and green after.
           #|
-          #|It refuses a ledger that breaks a rule `check` names (exit {const:ledger_exit}), a script that did not pass its trial run or was changed since (`untried`) among them, a flow the ledger has not (`no_flow`), one without a script (`no_script`), and a repository with changes not committed or no commit (`not_committed`): a replay is of a commit. Then it picks a free port, runs `qa/up.sh <port>` in a process group of its own, waits until http://127.0.0.1:<port> answers (`--up-timeout` seconds at most), runs the flows' scripts with the product's own Playwright (`node_modules/.bin/playwright`) and a config of trot-cli's own (the repository its test directory, the base URL the product, a JSON report; the product's `playwright.config` is not read), and stops the whole process group, also on an error or an interrupt. The web flows run together; an iOS flow runs alone, its product started with `qa/up.sh <port> ios <udid>` on a simulator leased for it and given back after, also on an error or an interrupt (`trot-cli ios --help`). Its logs, config and report go under `~/.cache/trot-cli/replays/`.
+          #|It refuses a ledger that breaks a rule `check` names (exit {const:ledger_exit}), a script that did not pass its trial run or was changed since (`untried`) among them, a flow the ledger has not (`no_flow`), one without a script (`no_script`), and a repository with changes not committed or no commit (`not_committed`): a replay is of a commit. Then, for each flow in turn, it picks a free port, runs `qa/up.sh <port>` in a process group of its own, waits until http://127.0.0.1:<port> answers (`--up-timeout` seconds at most), runs the flow's script with the product's own Playwright (`node_modules/.bin/playwright`) and a config of trot-cli's own (the repository its test directory, the base URL the product, a JSON report; the product's `playwright.config` is not read), and stops the whole process group, also on an error or an interrupt. So each flow runs on a product of its own, started anew, as its trial did, one flow after another: flows of one replay share the repository's commit and nothing else, and what one flow changes in the product no other sees. An iOS flow's product is started with `qa/up.sh <port> ios <udid>` on a simulator leased for it and given back after, also on an error or an interrupt (`trot-cli ios --help`). Each flow's logs, config and report go under `~/.cache/trot-cli/replays/`.
           #|
           #|Answers `{"commit": "<sha>", "replays": [{"flow": "checkout", "verdict": "red", "findings": [{"id": "cart-total", "type": "defect", "result": "failed", "since_last": "regressed", "expected": "\"$20\"", "actual": "\"$10\"", "message": "Error: expect(locator).toHaveText(expected) failed"}], "failures": [], "cutoff": null, "log": null}], "lightbox": null}`, exit 0 whatever the verdicts: red is a result. `failures` are the failed assertions of tests that name no finding, `{"test", "message"}`; `cutoff` the action that failed, `{"test", "message"}`; `log` the tail of the log that says why for `setup-failed`. A verdict is one of:
           #|
@@ -436,13 +441,13 @@ let ledger_topic : @help.Topic = @help.Topic::new(
     #|
     #|Screenshots are never in the ledger: lightbox holds them. Run artifacts (logs) go under `~/.cache/trot-cli/`. A name or an id is lowercase letters, digits and `-`, a letter or digit first.
     #|
-    #|`explore begin` writes a flow's definition and `finding` its findings; `fix` ends a defect; `explore done` writes the decision after a cutoff.
+    #|`explore begin` writes a flow's definition, its `order` and the others' it moves (`--order`), and `finding` its findings; `fix` ends a defect; `explore done` writes the decision after a cutoff.
     #|
     #|## Their shapes
     #|
     #|Every file opens with its `kind`, `trot-cli.flow`, `trot-cli.finding` or `trot-cli.decision`, and the format's `version`, {const:format_version}. A field it does not know, a field missing, empty or of the wrong type is refused, never ignored.
     #|
-    #|A flow: `{"kind": "trot-cli.flow", "version": 1, "name": "checkout", "title": "Check out", "description": "A shopper buys what is in the cart", "order": 1, "engine": "playwright", "script": "e2e/checkout.spec.ts", "steps": [{"name": "Open the cart", "description": "Each item with its price, and the total", "screen": "cart", "state": "two items"}]}`. `title`, `description` and a step's fields are one line each. `title` is the flow's name in the product's words, no other flow's; `order` its place in lightbox's list, from 1, `null` or left out to come after those with one, by name. `script`, from the repository's root, replays the flow, `null` or left out until the flow is explored. `steps` has at least one, each `name` once; its `screen` and `state` are a screen state as lightbox's manifests name it, the one a render test of that screen names too. `engine` is one of:
+    #|A flow: `{"kind": "trot-cli.flow", "version": 1, "name": "checkout", "title": "Check out", "description": "A shopper buys what is in the cart", "order": 1, "engine": "playwright", "script": "e2e/checkout.spec.ts", "steps": [{"name": "Open the cart", "description": "Each item with its price, and the total", "screen": "cart", "state": "two items"}]}`. `title`, `description` and a step's fields are one line each. `title` is the flow's name in the product's words, no other flow's; `order` its place in lightbox's list, from 1, `null` or left out to come after those with one, by name; `explore begin --order` sets it, moving the others. `script`, from the repository's root, replays the flow, `null` or left out until the flow is explored. `steps` has at least one, each `name` once; its `screen` and `state` are a screen state as lightbox's manifests name it, the one a render test of that screen names too. `engine` is one of:
     #|
     #|{table:engine}
     #|
@@ -643,10 +648,15 @@ fn explore(
       } else {
         Some(FixedArray::from_array(steps))
       },
+      order: match given(args, "order").map(@core.flow_order) {
+        None => None
+        Some(Ok(order)) => Some(order)
+        Some(Err(why)) => return Err(why)
+      },
     }
     return Ok(Begin(flow~, edit~))
   }
-  let others = ["title", "description", "engine", "script", "steps"]
+  let others = ["title", "description", "engine", "script", "steps", "order"]
   if value(args, "verb") == "review" {
     if misplaced(args, "explore review", [..others, "cutoff", "basis"])
       is Some(why) {

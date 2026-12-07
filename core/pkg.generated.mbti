@@ -13,8 +13,6 @@ pub fn answer(Request, @ledger.Tree, @ledger.Ledger, FixedArray[@ledger.File]) -
 
 pub let appium_major : String
 
-pub fn batches(Array[@ledger.Entry]) -> Array[Array[@ledger.Entry]]
-
 pub let binary : String
 
 pub let boxes_script : String
@@ -30,6 +28,8 @@ pub fn elements(@json.Json) -> FixedArray[Element]
 pub fn fix_done(@ledger.Entry, @ledger.Finding, String, Run, String) -> (Answer, Array[(String, @json.Json)])
 
 pub fn fixing(Request, @ledger.Tree, @ledger.Ledger, FixedArray[@ledger.File]) -> Result[(@ledger.Entry, @ledger.Finding), Answer]
+
+pub fn flow_order(String) -> Result[Int32, String]
 
 pub fn handed(Array[Picture], Array[FlowStep], @json.Json?) -> Handed
 
@@ -224,6 +224,7 @@ pub(all) struct FlowEdit {
   engine : @ledger.Engine?
   script : String?
   steps : FixedArray[@ledger.Step]?
+  order : Int32?
 }
 pub impl @json.FromJson for FlowEdit
 pub impl @json.ToJson for FlowEdit

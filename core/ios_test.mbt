@@ -74,22 +74,3 @@ test "the screen's tree is pruned to what says something or is acted on" {
     (4, "Keyboard", Some("Keys"), None),
   ])
 }
-
-///|
-test "web flows share a run and each iOS flow has its own" {
-  let of = (name : String, engine : @ledger.Engine) => {
-    ..checkout(None),
-    flow: { ..checkout(None).flow, name, engine, },
-  }
-  let batches = @core.batches([
-    of("a", Appium),
-    of("b", Playwright),
-    of("c", Appium),
-    of("d", Playwright),
-  ])
-  assert_eq(batches.map(batch => batch.map(e => e.flow.name)), [
-    ["b", "d"],
-    ["a"],
-    ["c"],
-  ])
-}

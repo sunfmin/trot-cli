@@ -571,22 +571,6 @@ fn flow_replay(
 }
 
 ///|
-/// The runs a replay of `entries` takes, each the flows it runs: the web
-/// flows share one, each browser context being its own; an iOS flow has one
-/// to itself, the app it finds being as `qa/up.sh` leaves it.
-pub fn batches(entries : Array[@ledger.Entry]) -> Array[Array[@ledger.Entry]] {
-  let (web, ios) = (
-    entries.filter(e => e.flow.engine == Playwright),
-    entries.filter(e => e.flow.engine == Appium),
-  )
-  let batches = ios.map(entry => [entry])
-  if !web.is_empty() {
-    batches.insert(0, web)
-  }
-  batches
-}
-
-///|
 /// Each of `entries`, the flows of `run`, with what it says.
 pub fn reports(
   entries : Array[@ledger.Entry],
@@ -708,16 +692,23 @@ pub fn up_timeout(text : String) -> Result[UpTimeout, String] {
   let refused = Err(
     "`--up-timeout` takes whole seconds from 1 to \{up_timeout_max}, not `\{text}`",
   )
-  if text.length() == 0 || text.length() > 4 {
-    return refused
-  }
-  let mut seconds = 0
-  for char in text {
-    guard char >= '0' && char <= '9' else { return refused }
-    seconds = seconds * 10 + (char.to_int() - '0'.to_int())
-  }
-  if seconds < 1 || seconds > 3600 {
+  guard whole(text) is Some(seconds) && seconds >= 1 && seconds <= 3600 else {
     return refused
   }
   Ok(UpTimeout::new(seconds))
+}
+
+///|
+/// The whole number `text` writes in at most four digits; `None` for any
+/// other text.
+fn whole(text : String) -> Int32? {
+  if text.length() == 0 || text.length() > 4 {
+    return None
+  }
+  let mut n = 0
+  for char in text {
+    guard char >= '0' && char <= '9' else { return None }
+    n = n * 10 + (char.to_int() - '0'.to_int())
+  }
+  Some(n)
 }
