@@ -1,0 +1,337 @@
+///|
+/// The ledger's directory, in the product's repository.
+pub let qa_dir : String = "qa"
+
+///|
+/// Where the flows live: one directory per flow, named as the flow.
+pub let flows_dir : String = "qa/flows"
+
+///|
+/// The file of a flow's directory that holds its definition.
+pub let definition_file : String = "flow.json"
+
+///|
+/// The format of every ledger file: raised when a field is renamed, removed
+/// or changes meaning.
+pub let format_version : Int32 = 1
+
+///|
+/// What drives a flow's script: the browser or the iOS app.
+#derive(Eq, Debug)
+pub(all) enum Engine {
+  /// A web flow: a Playwright Test `.spec.ts`.
+  Playwright
+  /// An iOS flow: an Appium 3 script on the XCUITest driver.
+  Appium
+}
+
+///|
+/// Every engine, in the order the manual lists them.
+pub fn Engine::all() -> Array[Engine] {
+  [Playwright, Appium]
+}
+
+///|
+pub impl @help.Table for Engine with fn code(self) {
+  match self {
+    Playwright => "playwright"
+    Appium => "appium"
+  }
+}
+
+///|
+pub impl @help.Table for Engine with fn help(self) {
+  match self {
+    Playwright =>
+      "A web flow, its script a Playwright Test `.spec.ts`: the product's package.json pins `@playwright/test`."
+    Appium =>
+      "An iOS flow, its script run by Appium 3 on the XCUITest driver: the product's package.json pins `appium` and `appium-xcuitest-driver`."
+  }
+}
+
+///|
+/// One step of a flow: the screen it is on and the state it is in there.
+#derive(Eq, Debug)
+pub(all) struct Step {
+  screen : String
+  state : String
+}
+
+///|
+/// A flow's definition, `qa/flows/<name>/flow.json`.
+#derive(Eq, Debug)
+pub(all) struct Flow {
+  name : String
+  description : String
+  engine : Engine
+  /// The executable script that replays it, from the repository's root.
+  script : String
+  steps : FixedArray[Step]
+}
+
+///|
+/// What a finding is: its file's `type`, as `kind` names the file's own.
+#derive(Eq, Debug)
+pub(all) enum Kind {
+  /// What should hold does not.
+  Defect
+  /// What holds now, kept so a change to it is seen.
+  Baseline
+  /// What could be better; nothing is broken.
+  Suggestion
+}
+
+///|
+/// Every kind, in the order the manual lists them.
+pub fn Kind::all() -> Array[Kind] {
+  [Defect, Baseline, Suggestion]
+}
+
+///|
+pub impl @help.Table for Kind with fn code(self) {
+  match self {
+    Defect => "defect"
+    Baseline => "baseline"
+    Suggestion => "suggestion"
+  }
+}
+
+///|
+pub impl @help.Table for Kind with fn help(self) {
+  match self {
+    Defect => "What should hold does not; its script names it."
+    Baseline =>
+      "What holds now, kept so a change to it is seen; its script names it."
+    Suggestion => "What could be better, nothing broken; no script names it."
+  }
+}
+
+///|
+/// Where a finding stands: the last change of its history.
+#derive(Eq, Debug)
+pub(all) enum Status {
+  Open
+  Fixed
+  Filed
+  Withdrawn
+}
+
+///|
+/// Every status, in the order the manual lists them.
+pub fn Status::all() -> Array[Status] {
+  [Open, Fixed, Filed, Withdrawn]
+}
+
+///|
+pub impl @help.Table for Status with fn code(self) {
+  match self {
+    Open => "open"
+    Fixed => "fixed"
+    Filed => "filed"
+    Withdrawn => "withdrawn"
+  }
+}
+
+///|
+pub impl @help.Table for Status with fn help(self) {
+  match self {
+    Open => "Seen, not settled: every history starts with it."
+    Fixed =>
+      "Fixed on the branch, its replay red before the fix and green after."
+    Filed => "Filed as an issue: the change carries `issue`."
+    Withdrawn => "Not a finding after all: the change carries `reason`."
+  }
+}
+
+///|
+/// One change of a finding's status: when, and what it carries.
+#derive(Eq, Debug)
+pub(all) struct Change {
+  status : Status
+  at : String
+  /// The issue it was filed as: only when `status` is `filed`.
+  issue : String?
+  /// Why it was withdrawn: only when `status` is `withdrawn`.
+  reason : String?
+}
+
+///|
+/// A finding, `qa/flows/<flow>/findings/<id>.json`.
+#derive(Eq, Debug)
+pub(all) struct Finding {
+  id : String
+  kind : Kind
+  should_hold : String
+  seen : String
+  repro : FixedArray[String]
+  history : FixedArray[Change]
+}
+
+///|
+/// Where the finding stands now: its history's last status.
+pub fn Finding::status(self : Finding) -> Status {
+  match self.history.last() {
+    Some(change) => change.status
+    None => Open
+  }
+}
+
+///|
+/// A decision taken for a flow, `qa/flows/<flow>/decisions/<id>.json`.
+#derive(Eq, Debug)
+pub(all) struct Decision {
+  id : String
+  by : String
+  what : String
+  options : FixedArray[String]
+  chose : String
+  because : String
+  undo : String
+}
+
+///|
+/// A flow read whole: its definition, its findings and its decisions, each
+/// list in the order of its files' names.
+#derive(Eq, Debug)
+pub(all) struct Entry {
+  flow : Flow
+  findings : FixedArray[Finding]
+  decisions : FixedArray[Decision]
+}
+
+///|
+/// A rule the ledger keeps; `trot-cli check` names the one a file breaks.
+#derive(Eq, Debug)
+pub(all) enum Rule {
+  NoLedger
+  BadJson
+  Schema
+  History
+  NameMismatch
+  NoDefinition
+  ScriptMissing
+  FindingUnnamed
+  FindingUnregistered
+  StrayFile
+}
+
+///|
+/// Every rule, in the order the manual lists them.
+pub fn Rule::all() -> Array[Rule] {
+  [
+    NoLedger,
+    BadJson,
+    Schema,
+    History,
+    NameMismatch,
+    NoDefinition,
+    ScriptMissing,
+    FindingUnnamed,
+    FindingUnregistered,
+    StrayFile,
+  ]
+}
+
+///|
+/// Whether a file breaking this rule keeps the ledger from being read: the
+/// rules a single file keeps, which every read checks. The others hold
+/// between files, and only `check` reads them.
+pub fn Rule::on_read(self : Rule) -> Bool {
+  match self {
+    NoLedger | BadJson | Schema | History | NameMismatch | NoDefinition => true
+    ScriptMissing | FindingUnnamed | FindingUnregistered | StrayFile => false
+  }
+}
+
+///|
+pub impl @help.Table for Rule with fn code(self) {
+  match self {
+    NoLedger => "no_ledger"
+    BadJson => "bad_json"
+    Schema => "schema"
+    History => "history"
+    NameMismatch => "name_mismatch"
+    NoDefinition => "no_definition"
+    ScriptMissing => "script_missing"
+    FindingUnnamed => "finding_unnamed"
+    FindingUnregistered => "finding_unregistered"
+    StrayFile => "stray_file"
+  }
+}
+
+///|
+pub impl @help.Table for Rule with fn help(self) {
+  match self {
+    NoLedger => "The repository has no `qa/` directory: there is no ledger."
+    BadJson => "A ledger file cannot be read, or is not JSON."
+    Schema =>
+      "A ledger file is not its kind's shape: a field missing, empty, of the wrong type or unknown, a name not lowercase letters, digits and `-`, or an unknown `kind` or `version`."
+    History =>
+      "A finding's history does not start `open`, or a change lacks what its status carries: `filed` its `issue`, `withdrawn` its `reason`; neither is carried by another status."
+    NameMismatch =>
+      "A flow's `name` is not its directory's, or a finding's or decision's `id` is not its file's name."
+    NoDefinition => "A directory of `qa/flows/` has no `flow.json`."
+    ScriptMissing => "A flow's `script` is not a file of the repository."
+    FindingUnnamed =>
+      "A defect or baseline, not withdrawn, is not named in its flow's script as `[finding:<id>]`."
+    FindingUnregistered =>
+      "A flow's script names `[finding:<id>]`, and the flow has no finding of that id."
+    StrayFile =>
+      "A file the ledger does not hold: a screenshot anywhere under `qa/` (lightbox holds them), or a file of `findings/` or `decisions/` that is not a finding's or decision's JSON."
+  }
+}
+
+///|
+/// What breaks a rule: which rule, in which file, what is wrong, its fix.
+#derive(Eq, Debug)
+pub(all) struct Problem {
+  rule : Rule
+  /// The file, from the repository's root.
+  file : String
+  message : String
+  fix : String
+}
+
+///|
+/// A file of the repository the service read: its path from the
+/// repository's root, `/`-separated, and its text when it was read.
+#derive(Eq, Debug)
+pub(all) struct File {
+  path : String
+  text : String?
+}
+
+///|
+/// What the service read of the repository: whether `qa/` is there, and
+/// every file under it, the text of each JSON file under `qa/flows/` read.
+#derive(Debug)
+pub(all) struct Tree {
+  exists : Bool
+  files : FixedArray[File]
+}
+
+///|
+/// Whether the tree has a file at `path`.
+fn Tree::has(self : Tree, path : String) -> Bool {
+  self.files.iter().any(file => file.path == path)
+}
+
+///|
+/// The ledger as read: every flow whose definition reads, with the findings
+/// and decisions that read, and what keeps the rest from reading.
+#derive(Debug)
+pub(all) struct Ledger {
+  entries : FixedArray[Entry]
+  problems : FixedArray[Problem]
+}
+
+///|
+/// The flow named `name`, if the ledger has it.
+pub fn Ledger::entry(self : Ledger, name : String) -> Entry? {
+  for entry in self.entries {
+    if entry.flow.name == name {
+      return Some(entry)
+    }
+  }
+  None
+}

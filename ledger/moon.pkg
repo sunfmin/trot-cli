@@ -1,0 +1,10 @@
+// The ledger under `qa/`, pure: what a product's flows, findings and
+// decisions are, how each file reads, and the rules the whole ledger keeps.
+// No I/O: the service reads the files and hands their text in.
+import {
+  "trot-cli/help",
+  "moonbitlang/core/cmp",
+  "moonbitlang/core/json",
+}
+
+proof_enabled = true
