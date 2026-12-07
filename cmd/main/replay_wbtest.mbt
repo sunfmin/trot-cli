@@ -110,13 +110,24 @@ async test "replay: the fixture shop answers each flow's verdict and records it"
   let commit = sh(dir, "git rev-parse HEAD").trim().to_owned()
   let record = @fs.read_text("\{dir}/qa/flows/checkout/replay.json")
   let status = sh(dir, "git status --porcelain")
+  // Again, on the same commit: its times are the answer's, not the record's.
+  let (again, _) = on(dir, ["replay"], binary())
+  let record_again = @fs.read_text("\{dir}/qa/flows/checkout/replay.json")
   @fs.remove(dir, recursive=true)
   assert_eq(code, 0)
+  assert_eq(again, 0)
+  assert_eq(record_again, record)
   let answer : @core.Answer = @json.from_json(json)
   guard answer is Replayed(commit=ran_on, replays=[browse, checkout], ..) else {
     fail("not two replays: \{json.stringify()}")
   }
   assert_eq(ran_on, commit)
+  for flow in [browse, checkout] {
+    assert_true(
+      flow.script_ms is Some(ms) && ms > 0L && flow.up_ms is Some(ms) && ms > 0L,
+      msg=json.stringify(),
+    )
+  }
   assert_eq((browse.flow, browse.verdict), ("browse", Green))
   assert_eq(browse.findings.map(f => (f.id, f.kind, f.outcome)), [
     ("title-shown", Baseline, Some(Passed)),

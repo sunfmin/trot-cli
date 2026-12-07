@@ -645,6 +645,8 @@ pub impl ToJson for FlowReplay with fn to_json(self) {
     "failures": ToJson::to_json(self.failures),
     "cutoff": optional_json(self.cutoff),
     "log": optional_json(self.log),
+    "script_ms": optional_json(self.script_ms),
+    "up_ms": optional_json(self.up_ms),
   }
 }
 
@@ -663,5 +665,7 @@ pub impl @json.FromJson for FlowReplay with fn from_json(json, path) {
     failures: @json.from_json(failures, path~),
     cutoff: optional_from(object.get("cutoff"), path),
     log: optional_from(object.get("log"), path),
+    script_ms: optional_from(object.get("script_ms"), path),
+    up_ms: optional_from(object.get("up_ms"), path),
   }
 }

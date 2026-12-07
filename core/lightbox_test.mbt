@@ -35,6 +35,7 @@ test "a replay hands one picture per step reached and records its path and versi
       ]),
     ),
     output="",
+    up_ms=None,
   )
   let (pictures, missing) = @core.pictures(@core.reports([entry], run))
   // `Open` and `Back` are one screen state: each has a path of its own.
