@@ -51,6 +51,12 @@ source = "docs/adr/0002-replay-of-web-flows.md:7"
 check = ["test replay: a product that never answers ends setup-failed within the bound, its group gone"]
 
 [[promise]]
+name = "each-flow-its-own-product"
+says = "**Each flow on a product of its own**: a replay of several flows starts the product's up script anew for each, one flow after another, as its trial did, so what one flow changes in the product no other sees."
+source = "docs/adr/0002-replay-of-web-flows.md:8"
+check = ["test replay: each flow has a product of its own, as its trial had"]
+
+[[promise]]
 name = "only-a-tried-script-replayed"
 says = "**Only a script that passed its trial is replayed**: `explore done` keeps the fingerprint of the script's text in the flow's trial record, and a web flow whose script has another is refused by `replay` and by `check`, `untried`."
 source = "docs/adr/0003-exploring-and-the-trial-run.md:5"

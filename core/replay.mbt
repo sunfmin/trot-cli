@@ -579,24 +579,24 @@ fn flow_replay(
 }
 
 ///|
-/// What the replay of `entries` on `commit` answers, from how its `run`
-/// went, and the files it writes: each flow's replay record, and each
-/// `filed` defect it saw pass, `fixed` as of `today`. `handed` is what
-/// lightbox took of it, when it was handed anything.
+/// What the replay on `commit` answers, from how each flow's own run went
+/// (`runs`, in the order replayed), and the files it writes: each flow's
+/// replay record, and each `filed` defect it saw pass, `fixed` as of
+/// `today`. `handed` is what lightbox took of it, when it was handed
+/// anything.
 pub fn replayed(
   commit : String,
-  entries : Array[@ledger.Entry],
-  run : Run,
+  runs : Array[(@ledger.Entry, Run)],
   today : String,
   handed? : Handed,
 ) -> (Answer, Array[Write]) {
-  let report = run.report()
   let replays = []
   let writes = []
-  for entry in entries {
+  for flow_run in runs {
+    let (entry, run) = flow_run
     let (replay, written, _) = replay_writes(
       entry,
-      report,
+      run.report(),
       commit,
       today,
       handed?,

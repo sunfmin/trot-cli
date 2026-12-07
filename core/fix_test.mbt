@@ -131,16 +131,20 @@ test "a filed defect turns fixed when a replay sees it green" {
   let replayed = (result : String) => {
     @core.replayed(
       "c2",
-      [seen_red(Some("c1"), history=[filed])],
-      Ran(
-        report=Some(
-          report([
-            ("[finding:cart-total] the total follows", result),
-            ("[finding:pay-shown] pay is shown", passed),
-          ]),
+      [
+        (
+          seen_red(Some("c1"), history=[filed]),
+          Ran(
+            report=Some(
+              report([
+                ("[finding:cart-total] the total follows", result),
+                ("[finding:pay-shown] pay is shown", passed),
+              ]),
+            ),
+            output="",
+          ),
         ),
-        output="",
-      ),
+      ],
       "2026-12-09",
     ).1
   }
@@ -153,13 +157,17 @@ test "a filed defect turns fixed when a replay sees it green" {
   // An open defect seen green is not fixed by a replay: `fix done` says so.
   let open = @core.replayed(
       "c2",
-      [seen_red(Some("c1"))],
-      Ran(
-        report=Some(
-          report([("[finding:cart-total] the total follows", passed)]),
+      [
+        (
+          seen_red(Some("c1")),
+          Ran(
+            report=Some(
+              report([("[finding:cart-total] the total follows", passed)]),
+            ),
+            output="",
+          ),
         ),
-        output="",
-      ),
+      ],
       "2026-12-09",
     ).1
   assert_eq(open.map(w => w.0), ["qa/flows/checkout/replay.json"])

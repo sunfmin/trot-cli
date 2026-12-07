@@ -51,7 +51,7 @@ pub fn[T : @json.FromJson] optional_from(@json.Json?, @json.DecodeContext) -> T?
 
 pub fn[T : @json.ToJson] optional_json(T?) -> @json.Json
 
-pub fn pictures(Array[@ledger.Entry], Run) -> (Array[Picture], Array[FlowStep])
+pub fn pictures(Array[(@ledger.Entry, Run)]) -> (Array[Picture], Array[FlowStep])
 
 pub let pictures_dir : String
 
@@ -61,7 +61,7 @@ pub fn playwright_config(String, Array[String], Int32, report~ : String, results
 
 pub fn record(Request, @ledger.Ledger, String) -> (Answer, Array[(String, @json.Json)])
 
-pub fn replayed(String, Array[@ledger.Entry], Run, String, handed? : Handed) -> (Answer, Array[(String, @json.Json)])
+pub fn replayed(String, Array[(@ledger.Entry, Run)], String, handed? : Handed) -> (Answer, Array[(String, @json.Json)])
 
 pub fn script_of(@ledger.Entry) -> String
 

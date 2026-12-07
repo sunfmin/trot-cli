@@ -110,14 +110,14 @@ async fn log_text(path : String) -> String {
 let log_lines : Int32 = 30
 
 ///|
-/// Runs `scripts` of the product at `dir` with its own Playwright against
-/// the product `qa/up.sh` starts, waiting `up_timeout` seconds at most for
+/// Runs `script`, a flow's, of the product at `dir` with its own Playwright
+/// against a product `qa/up.sh` starts for it alone, waiting `up_timeout` seconds at most for
 /// it, and stops the product's process group after, whatever happens; its
 /// logs, config and report go under `cache`. A trial's run gives
 /// `inverting`, as the config takes it.
 async fn run(
   dir : String,
-  scripts : Array[String],
+  script : String,
   up_timeout : Int32,
   cache : String,
   inverting? : Int32,
@@ -160,7 +160,7 @@ async fn run(
       TimedOut =>
         "127.0.0.1:\{port} did not answer within \{up_timeout}s of `\{@core.up_script} \{port}`"
       Up => {
-        run = playwright_run(dir, scripts, port, playwright, cache, inverting)
+        run = playwright_run(dir, [script], port, playwright, cache, inverting)
         return
       }
     }
@@ -252,7 +252,7 @@ async fn cache_dir(what : String) -> String {
 
 ///|
 /// Answers `replay`: refuses a ledger that breaks a rule and a tree that is
-/// not one commit, runs the flows, hands lightbox each step's picture when
+/// not one commit, runs each flow on a product of its own, hands lightbox each step's picture when
 /// `lightbox` says so, and records each flow's verdict in its directory,
 /// also when lightbox did not take the pictures.
 async fn replay(
@@ -272,20 +272,19 @@ async fn replay(
     Ok(commit) => commit
     Err(refused) => return refused
   }
-  let run = if entries.is_empty() {
-    @core.Run::Ran(report=Some("{}"), output="")
-  } else {
-    run(
-      dir,
-      entries.map(@core.script_of),
-      up_timeout,
-      cache_dir("replays/\{commit.clamped_view(end=12)}"),
+  // Each flow on a product of its own, started anew, one after another: what
+  // its trial gave it, so one flow's changes to the product reach no other.
+  let runs = []
+  for entry in entries {
+    let cache = cache_dir(
+      "replays/\{commit.clamped_view(end=12)}-\{entry.flow.name}",
     )
+    runs.push((entry, run(dir, @core.script_of(entry), up_timeout, cache)))
   }
   let mut handed = None
   let mut refused = None
   if lightbox {
-    let (pictures, missing) = @core.pictures(entries, run)
+    let (pictures, missing) = @core.pictures(runs)
     if pictures.is_empty() {
       handed = Some(@core.handed(pictures, missing, None))
     } else {
@@ -295,10 +294,7 @@ async fn replay(
       }
     }
   }
-  let answer = write(
-    dir,
-    @core.replayed(commit, entries, run, today(), handed?),
-  )
+  let answer = write(dir, @core.replayed(commit, runs, today(), handed?))
   refused.unwrap_or(answer)
 }
 
@@ -365,8 +361,8 @@ async fn review(
     Err(refused) => return refused
   }
   let cache = cache_dir("reviews/\{entry.flow.name}")
-  let run = run(dir, [@core.script_of(entry)], up_timeout, cache)
-  let (pictures, _) = @core.pictures([entry], run)
+  let run = run(dir, @core.script_of(entry), up_timeout, cache)
+  let (pictures, _) = @core.pictures([(entry, run)])
   if pictures.is_empty() {
     return @core.nothing_pictured(entry, run)
   }
@@ -431,7 +427,7 @@ async fn fix(
   }
   let run = run(
     dir,
-    [@core.script_of(entry)],
+    @core.script_of(entry),
     up_timeout,
     cache_dir("fixes/\{entry.flow.name}-\{commit.clamped_view(end=12)}"),
   )
@@ -463,7 +459,7 @@ async fn trial(
   let script = @core.script_of(entry)
   let once = (nth : Int32) => {
     let cache = cache_dir("trials/\{entry.flow.name}-\{nth}")
-    run(dir, [script], up_timeout, cache, inverting=nth)
+    run(dir, script, up_timeout, cache, inverting=nth)
   }
   let plain = @core.PlainRun::new(entry, once(0))
   let inverted = []
