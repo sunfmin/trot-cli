@@ -2,9 +2,11 @@
 # (`tide-cli help gate`).
 [gate]
 fast = "./gate.sh"
-# About twice what `./gate.sh` takes from an empty _build: 13s, timed on
-# 2026-12-07 through `factorium worker exclusive` on a loaded host.
-fast_limit = 30
+# About twice what `./gate.sh` takes from a fresh checkout: 28s, the median
+# of three runs (59s, 28s, 28s; no _build, no testdata/shop/node_modules),
+# timed on 2026-12-07 through `factorium worker exclusive` on a loaded host,
+# once the Playwright replay and trial tests were in the suite.
+fast_limit = 60
 # Records a command rewrites whole: on a merge conflict take either side and
 # run it again.
 regenerated = [".slimfit/baseline.json", ".docfit/baseline.json"]
