@@ -1,0 +1,9 @@
+#!/bin/sh
+# lease <agent-xcode>: what trot-cli reads of a lease taken, listed and given
+# back, for truefit's contract of the stub.
+set -eu
+udid=$("$@" simulator lease --holder $$ | node -p 'JSON.parse(fs.readFileSync(0)).udid')
+held() { "$@" simulator status | node -p "JSON.parse(fs.readFileSync(0)).devices.some((d) => d.udid === '$udid' && d.leased_by === $$)"; }
+echo "leased to its holder: $(held "$@")"
+"$@" simulator release "$udid" > /dev/null
+echo "released: exit $?, leased to its holder: $(held "$@")"

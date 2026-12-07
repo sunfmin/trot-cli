@@ -7,6 +7,23 @@ sources = ["docs/adr/*.md"]
 # moon test -v prints `[module] test <file>:<line> ("<name>") ok` for each test.
 tests = "PATH=$HOME/.moon/bin:$PATH moon test --target native -v 2>&1 | sed -n 's/.*(\"\\(.*\\)\") ok$/\\1/p'"
 
+[contract]
+standins = ["testdata/ios-stubs/bin/*"]
+
+# The pool trot-cli leases simulators from. Its real run boots one: run it
+# through the host's `ios-simulator` resource.
+[[standin]]
+name = "agent-xcode"
+run = ["testdata/ios-stubs/lease", "testdata/ios-stubs/bin/agent-xcode"]
+real = ["testdata/ios-stubs/lease", "agent-xcode"]
+needs = "agent-xcode on PATH, and an iOS simulator runtime"
+version = ["agent-xcode", "--version"]
+
+[[standin.case]]
+name = "leased-listed-released"
+args = []
+env = { STUB_POOL = "pool" }
+
 [[promise]]
 name = "screenshots-never-in-the-ledger"
 says = "Screenshots are never in the ledger, and `trot-cli check` names one there."
