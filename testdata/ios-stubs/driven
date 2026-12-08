@@ -1,8 +1,10 @@
 #!/usr/bin/env node
-// driven <module>: what trot-cli and a script read of the counter in front,
+// driven <module> [refused|missing]: what trot-cli and a script read of the counter in front,
 // for truefit's contracts of the stubs of Appium and WebdriverIO. A path is
 // the stub in modules/; a name is the module testdata/counter pins, in a
-// session trot-cli starts on a leased simulator.
+// session trot-cli starts on a leased simulator. `refused` is what Appium
+// answers a session on a simulator there is not: it needs none. `missing` is
+// what a tap on an element not on the screen fails with.
 import { execFileSync, spawn } from 'node:child_process';
 import { once } from 'node:events';
 import { createRequire } from 'node:module';
@@ -10,7 +12,7 @@ import { createServer } from 'node:net';
 import { setTimeout } from 'node:timers/promises';
 
 const at = (path) => new URL(path, import.meta.url).pathname;
-const [module] = process.argv.slice(2);
+const [module, what] = process.argv.slice(2);
 const real = !module.includes('/');
 const trot = (...args) => JSON.parse(execFileSync('moon',
   ['run', '--target', 'native', 'cmd/main', '--', '--dir', at('../counter'), 'ios', ...args],
@@ -20,22 +22,46 @@ const trot = (...args) => JSON.parse(execFileSync('moon',
 const ask = async (port, path, body) => (await (await fetch(`http://127.0.0.1:${port}${path}`,
   body && { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify(body) })).json()).value;
 
-const stub = async () => {
+// Appium at `command`, started as trot-cli starts it, once it answers.
+const serve = async (command, options) => {
   const server = createServer().listen(0, '127.0.0.1');
   await once(server, 'listening');
   const { port } = server.address();
   server.close();
-  const appium = spawn(at('modules/appium/main.mjs'), ['server', '--port', port], { env: { ...process.env, HOME: process.cwd() }, stdio: 'inherit' });
-  for (let tries = 0; tries < 100; tries++) {
+  const appium = spawn(command, ['server', '--address', '127.0.0.1', '--port', port, '--use-drivers', 'xcuitest'], { stdio: ['ignore', 2, 2], ...options });
+  for (let tries = 0; tries < 600; tries++) {
     try {
-      return { port, id: (await ask(port, '/session', { capabilities: {} })).sessionId, stop: () => appium.kill() };
+      await ask(port, '/status');
+      return { port, stop: () => appium.kill() };
     } catch { await setTimeout(50); }
   }
-  throw new Error('the stub of Appium did not answer');
+  appium.kill();
+  throw new Error(`${command} did not answer`);
+};
+
+const stubbed = () => serve(at('modules/appium/main.mjs'), { env: { ...process.env, HOME: process.cwd() } });
+
+const stub = async () => {
+  const served = await stubbed();
+  return { ...served, id: (await ask(served.port, '/session', { capabilities: {} })).sessionId };
+};
+
+const install = () => execFileSync(at('../install'), ['counter'], { stdio: ['ignore', 2, 2] });
+
+const refusal = async () => {
+  if (real) install();
+  const { port, stop } = real ? await serve(at('../counter/node_modules/.bin/appium'), { cwd: at('../counter') }) : await stubbed();
+  try {
+    const { error, message, sessionId } = await ask(port, '/session', { capabilities: { firstMatch: [{}], alwaysMatch: {
+      platformName: 'iOS', 'appium:automationName': 'XCUITest', 'appium:udid': '00000000-0000-0000-0000-000000000000' } } });
+    return { error, message: typeof message, session: typeof sessionId };
+  } finally {
+    stop();
+  }
 };
 
 const pinned = () => {
-  execFileSync(at('../install'), ['counter'], { stdio: ['ignore', 2, 2] });
+  install();
   trot('wda');
   const { session } = trot('session', 'start');
   return { port: session.appium_port, id: session.id, stop: () => trot('session', 'stop') };
@@ -56,6 +82,9 @@ const appium = async ({ port, id }) => {
 const webdriverio = async ({ port, id }) => {
   const { attach } = await import(createRequire(import.meta.url).resolve(at(`${real ? '../counter/node_modules' : 'modules'}/webdriverio`)));
   const driver = await attach({ sessionId: id, hostname: '127.0.0.1', port, path: '/', capabilities: { platformName: 'iOS', 'appium:automationName': 'XCUITest' }, logLevel: 'error' });
+  if (what === 'missing') {
+    return driver.$('~nowhere').click().then(() => 'tapped', (error) => error.message);
+  }
   const text = (selector) => driver.$(selector).getText();
   const seen = [await text('~price'), await text('~count')];
   await driver.$('~add').click();
@@ -66,9 +95,14 @@ const webdriverio = async ({ port, id }) => {
   return { seen, screenshot: typeof await driver.takeScreenshot() };
 };
 
-const session = real ? pinned() : await stub();
-try {
-  console.log(JSON.stringify(await (module.includes('webdriverio') ? webdriverio : appium)(session), null, 1));
-} finally {
-  session.stop();
+const print = (answer) => console.log(JSON.stringify(answer, null, 1));
+if (what === 'refused') {
+  print(await refusal());
+} else {
+  const session = real ? pinned() : await stub();
+  try {
+    print(await (module.includes('webdriverio') ? webdriverio : appium)(session));
+  } finally {
+    session.stop();
+  }
 }

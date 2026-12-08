@@ -2,24 +2,20 @@
 # (`tide-cli help gate`).
 [gate]
 fast = "./gate.sh"
-# About twice what `./gate.sh` takes as a landing runs it: 64s, the median
-# of three runs (34s, 64s, 70s; _build warm, .slimfit/out removed), timed on
-# 2026-12-07 through `factorium worker exclusive` on a host at load 220-230.
-# Of a run, the release build is built twice from scratch (`moon build
-# --release`, then `packaging/release.sh dry` after removing the version
-# stamp): 34-76s of four warm runs, against 15s of tests. Take this down
-# when tide-cli's skeleton builds it once.
-fast_limit = 150
+# About twice the slowest of three runs of `./gate.sh` as a landing runs it
+# (35s, 42s, 56s; _build warm, the tests measured anew), timed on 2026-12-09
+# through `factorium worker exclusive` on a host at load 115-165.
+fast_limit = 120
 # Records a command rewrites whole: on a merge conflict take either side and
 # run it again.
 regenerated = [".slimfit/baseline.json", ".docfit/baseline.json"]
 
 # What finds debt, not regressions: each fit, and tide-cli for the tool's
-# drift from its rules, files its tasks as issues here. The daemon's PATH
-# holds no moon: the line puts $HOME/.moon/bin first, as gate.sh does, the
-# moon gate.sh checks against .moon-version.
+# drift from its rules, files its tasks as issues here. The daemon's PATH has
+# no moon: slimfit's moonbit suite builds and tests with the one
+# scripts/moon-path names.
 [idle]
-tasks = "PATH=\"$HOME/.moon/bin:$PATH\"; tide-cli --version && slimfit --version && truefit --version && docfit --version && slimfit next --all --sample 5 && truefit next --all && docfit next --all && tide-cli next --all"
+tasks = ". scripts/moon-path && tide-cli --version && slimfit --version && truefit --version && docfit --version && slimfit next --all --sample 5 && truefit next --all && docfit next --all && tide-cli next --all"
 every = 86400
 limit = 600
 

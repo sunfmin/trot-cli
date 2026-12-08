@@ -5,7 +5,7 @@
 [promises]
 sources = ["docs/adr/*.md"]
 # moon test -v prints `[module] test <file>:<line> ("<name>") ok` for each test.
-tests = "PATH=$HOME/.moon/bin:$PATH moon test --target native -v 2>&1 | sed -n 's/.*(\"\\(.*\\)\") ok$/\\1/p'"
+tests = ". scripts/moon-path && moon test --target native -v 2>&1 | sed -n 's/.*(\"\\(.*\\)\") ok$/\\1/p'"
 
 [contract]
 standins = ["testdata/playwright/playwright", "testdata/ios-stubs/bin/*", "testdata/ios-stubs/modules/*/*.mjs"]
@@ -37,11 +37,22 @@ run = ["testdata/ios-stubs/lease", "testdata/ios-stubs/bin/agent-xcode"]
 real = ["testdata/ios-stubs/lease", "agent-xcode"]
 needs = "agent-xcode on PATH, and an iOS simulator runtime; run holding one `ios-simulator` slot: `factorium worker exclusive --resource host --resource ios-simulator -- truefit contract --real agent-xcode`"
 version = ["agent-xcode", "--version"]
+faults = ["lease-refused", "release-refused"]
 
 [[standin.case]]
 name = "leased-listed-released"
 args = []
 env = { STUB_POOL = "pool" }
+
+[[standin.case]]
+name = "a-lease-refused"
+fault = "lease-refused"
+args = ["refused", "lease"]
+
+[[standin.case]]
+name = "a-release-refused"
+fault = "release-refused"
+args = ["refused", "release"]
 
 # Its real build is of the WebDriverAgent testdata/counter pins, about a
 # minute.
@@ -51,6 +62,7 @@ run = ["testdata/ios-stubs/xcode", "testdata/ios-stubs/bin/xcodebuild"]
 real = ["testdata/ios-stubs/xcode", "xcodebuild"]
 needs = "Xcode with an iOS simulator runtime, and node and npm on PATH"
 version = ["xcodebuild", "-version"]
+faults = ["build-failed"]
 
 [[standin.case]]
 name = "its-build-names-it"
@@ -60,6 +72,11 @@ args = ["version"]
 name = "webdriveragent-built"
 args = ["build"]
 
+[[standin.case]]
+name = "a-build-that-fails"
+fault = "build-failed"
+args = ["fail"]
+
 # The real runs of these two lease a simulator each: each is run holding one
 # slot of the host's `ios-simulator`, never the two at once on one slot.
 [[standin]]
@@ -68,10 +85,16 @@ run = ["testdata/ios-stubs/driven", "testdata/ios-stubs/modules/appium/main.mjs"
 real = ["testdata/ios-stubs/driven", "appium"]
 needs = "moon, node, npm and agent-xcode on PATH, and Xcode with an iOS simulator runtime; run holding one `ios-simulator` slot: `factorium worker exclusive --resource host --resource ios-simulator -- truefit contract --real appium`"
 version = ["testdata/counter/node_modules/.bin/appium", "--version"]
+faults = ["session-refused"]
 
 [[standin.case]]
 name = "the-counter-in-front"
 args = []
+
+[[standin.case]]
+name = "a-session-refused"
+fault = "session-refused"
+args = ["refused"]
 
 [[standin]]
 name = "webdriverio"
@@ -79,10 +102,16 @@ run = ["testdata/ios-stubs/driven", "testdata/ios-stubs/modules/webdriverio/inde
 real = ["testdata/ios-stubs/driven", "webdriverio"]
 needs = "moon, node, npm and agent-xcode on PATH, and Xcode with an iOS simulator runtime; run holding one `ios-simulator` slot: `factorium worker exclusive --resource host --resource ios-simulator -- truefit contract --real webdriverio`"
 version = ["node", "-p", "require('./testdata/counter/node_modules/webdriverio/package.json').version"]
+faults = ["no-element"]
 
 [[standin.case]]
 name = "the-counter-tapped"
 args = []
+
+[[standin.case]]
+name = "a-tap-on-nothing"
+fault = "no-element"
+args = ["missing"]
 
 [[promise]]
 name = "screenshots-never-in-the-ledger"

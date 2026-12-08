@@ -1,6 +1,7 @@
 #!/bin/sh
-# xcode <xcodebuild> version|build: what trot-cli reads of its version and of
-# a build of WebDriverAgent, for truefit's contract of the stub.
+# xcode <xcodebuild> version|build|fail: what trot-cli reads of its version, of
+# a build of WebDriverAgent and of one that fails, for truefit's contract of
+# the stub.
 set -eu
 here=$(cd "$(dirname "$0")" && pwd)
 counter=$here/../counter
@@ -12,9 +13,16 @@ if [ "$2" = version ]; then
   # The last word names the build of Xcode, a directory of the cache.
   "$1" -version | tr '\n' ' ' | sed -E 's/Xcode [0-9.]+ Build version [A-Z0-9]+ $/Xcode <version> Build version <build>/'
 else
+  # No Xcode builds for an architecture there is not.
+  arch=arm64
+  [ "$2" = build ] || arch=no_such_arch
+  code=0
   "$1" build-for-testing -quiet -scheme WebDriverAgentRunner \
     -project "$counter/node_modules/appium-xcuitest-driver/node_modules/appium-webdriveragent/WebDriverAgent.xcodeproj" \
     -destination 'generic/platform=iOS Simulator' -derivedDataPath wda \
-    CODE_SIGNING_ALLOWED=NO ARCHS=arm64 GCC_TREAT_WARNINGS_AS_ERRORS=0 COMPILER_INDEX_STORE_ENABLE=NO >&2
-  ls -d wda/Build
+    CODE_SIGNING_ALLOWED=NO ARCHS=$arch GCC_TREAT_WARNINGS_AS_ERRORS=0 COMPILER_INDEX_STORE_ENABLE=NO > said 2>&1 || code=$?
+  cat said >&2
+  # What a failed build leaves is there too: the exit code alone tells.
+  echo "exit $code, $(ls -d wda/Build)"
+  grep -F '** TEST BUILD FAILED **' said || [ "$2" = build ]
 fi

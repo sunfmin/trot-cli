@@ -20,6 +20,94 @@
       "commits_90d": 8,
       "commits_total": 8,
       "reason": "The binary's composition root, already deep: its interface is the CLI itself, and the tests drive it only by spawning the binary. About 460 of its lines are the manual: each command's help declared once, on the Command enum, and the parser, the --help output and the help topics are derived from it. The rest translates parsed argv into one @core.Request per command, checking each verb's options (misplaced, the --steps syntax, --cutoff with --basis) before @service.handle. The 8 commits in 90 days each added a command, which touches help and request together. Splitting it into files in the same package would change no interface and would separate two halves that change together."
+    },
+    {
+      "suite": "moonbit",
+      "file": "core/json.mbt",
+      "prod_lines": 590,
+      "commits_90d": 11,
+      "commits_total": 11,
+      "reason": "Already deep: its interface is ToJson and FromJson of Request and Answer, nothing else to learn. tide-cli's rules (help handle) ask for both by hand, tagged by command and verb, since derive writes an enum as an array, with a round-trip test of each variant (core/core_test.mbt). It grows by one arm per command or field, in the commit that adds it; splitting the file would part a variant's writer from its reader and change no interface."
+    },
+    {
+      "suite": "moonbit",
+      "file": "service/replay.mbt",
+      "prod_lines": 473,
+      "commits_90d": 17,
+      "commits_total": 17,
+      "reason": "Its runs now take one flow's script, as every caller gives. Deep after that: run and run_each hide the product's start, its process group, its port, the session and giving all of it back, whatever happens, behind one call that replay, explore done, explore review and fix done share; what each decides of a run is core's. The churn was a command added at a time."
+    },
+    {
+      "suite": "moonbit",
+      "file": "core/replay.mbt",
+      "prod_lines": 551,
+      "commits_90d": 14,
+      "commits_total": 14,
+      "reason": "Its list-shaped reports is gone: a Run answers its own report. Deep after that: Playwright's JSON, its colours, marks and endings are read here alone, behind plan, Run::report and replayed, which the tests cross as the service does. The churn was what a replay answers, growing a field at a time."
+    }
+  ],
+  "kept_spans": [
+    {
+      "suite": "moonbit",
+      "file": "service/replay.mbt",
+      "start": 91,
+      "end": 604,
+      "hash": "eac4badb57437f9f",
+      "reason": "run through the built program by cmd/main/replay_wbtest.mbt (\"replay: the fixture shop answers each flow's verdict and records it\", \"replay: a product that never answers ends setup-failed within the bound and its group is gone\", \"replay: an interrupt stops the product's group too\", \"replay: a tree with changes not committed is refused\"), explore_wbtest.mbt (\"explore: a flow explored and recorded passes its trial and then replays\"), fix_wbtest.mbt (\"fix done: red on an earlier commit then green now is fixed\"), lightbox_wbtest.mbt (\"replay --lightbox: ...\", \"explore review: ...\") and beside_wbtest.mbt: it only starts and stops real processes (the product, Playwright, git, lightbox); what it decides of their answers is in core, under core/replay_test.mbt"
+    },
+    {
+      "suite": "moonbit",
+      "file": "cmd/main/main.mbt",
+      "start": 658,
+      "end": 678,
+      "hash": "e4537b5f083e8020",
+      "reason": "run through the built program by \"explore begin: a repository's first flow, and every field it lacks\" (cmd/main/explore_wbtest.mbt), which asserts the steps and the order it reads"
+    },
+    {
+      "suite": "moonbit",
+      "file": "cmd/main/main.mbt",
+      "start": 861,
+      "end": 885,
+      "hash": "aa20c18bfd653010",
+      "reason": "main itself, run through the built program by \"--version names the binary and its stamped version\", \"--help answers the manual's index\" and \"a command there is not is refused: usage, exit 2\" (cmd/main/main_wbtest.mbt)"
+    },
+    {
+      "suite": "moonbit",
+      "file": "service/ios.mbt",
+      "start": 15,
+      "end": 379,
+      "hash": "b67bb232600ef54b",
+      "reason": "run through the built program by cmd/main/ios_wbtest.mbt, on stand-ins held to the real programs by truefit contract: the \"ios replay: ...\" tests (a run, and a product, lease, session, element or release that fails, and an interrupt), \"ios session: started once then looked at and stopped and given back\", \"ios session: a simulator leased to another since is not released\", \"doctor names WebDriverAgent not built and ios wda builds it once\" and \"ios wda: a build that fails leaves nothing a session would take\""
+    },
+    {
+      "suite": "moonbit",
+      "file": "service/service.mbt",
+      "start": 13,
+      "end": 198,
+      "hash": "767b05014cb534c0",
+      "reason": "run through the built program by every test of cmd/main that gives it a product: handle only reads the repository and writes what core answers. \"check: stray_file for a screenshot in the ledger\" and \"check: a ledger that keeps every rule answers what it checked\" hold the walk, the \"doctor names ...\" tests up.sh and node_modules, \"explore begin: a repository's first flow, and every field it lacks\" the writes"
+    },
+    {
+      "suite": "moonbit",
+      "file": "core/product.mbt",
+      "start": 13,
+      "end": 213,
+      "hash": "8d845d7ab710fefe",
+      "reason": "run through the built program by the seven \"doctor ...\" tests of cmd/main/main_wbtest.mbt, which assert each finding and its fix, \"doctor names WebDriverAgent not built and ios wda builds it once\" (ios_wbtest.mbt), and, for says_several, \"replay: flows go beside each other only where the product says so\" (beside_wbtest.mbt)"
+    }
+  ],
+  "kept_levels": [
+    {
+      "suite": "moonbit",
+      "metric": "uncovered_lines",
+      "level": 1135.0,
+      "reason": "The rise is one step, not a climb: the baselines before trot-cli#12 were the empty skeleton's (9 tests, 1094 source lines), and it measured the whole tool for the first time (93 tests, 6822 lines). It bought replay, explore, fix, iOS and lightbox, whose process code runs through the built program, unseen by coverage. Since then it is level (1153, 1129, 1135), and 1000 with argv read in process by request_wbtest.mbt"
+    },
+    {
+      "suite": "moonbit",
+      "metric": "test_seconds",
+      "level": 96.932,
+      "reason": "From 3.3 the step is the first measure of the whole tool (9 tests to 93). The rest bought a test per promise on real processes: a product and a browser for each flow, and runs beside each other with more of them than the bound, where fewer would not show it. CPU time also moves with the host's load. The no-op moon build each test makes is 0.06 s, so there is no shared setup to save; the gate is 42 s in all"
     }
   ],
   "measured": {

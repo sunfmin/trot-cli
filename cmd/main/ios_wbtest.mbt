@@ -110,6 +110,83 @@ async test "ios replay: the simulator is given back when the product fails" {
 }
 
 ///|
+async test "ios replay: a lease refused is setup-failed and Appium is stopped" {
+  let (dir, env) = counter(server_up)
+  env["TRUEFIT_FAULT"] = "lease-refused"
+  let (_, answer) = in_env(dir, env, ["replay"], binary())
+  let home = env["HOME"]
+  let appium = @fs.read_text("\{home}/appium.pid")
+  let touched = @fs.exists("\{home}/pool.log")
+  let started = @fs.exists("\{dir}/up.args")
+  @fs.remove(@fs.realpath("\{dir}/.."), recursive=true)
+  guard answer is Replayed(replays=[count], ..) else {
+    fail(ToJson::to_json(answer).stringify())
+  }
+  assert_eq(count.verdict, SetupFailed)
+  assert_true(
+    count.log.unwrap_or("").contains("the stub has no simulator"),
+    msg=count.log.unwrap_or(""),
+  )
+  assert_eq((touched, started), (false, false))
+  assert_false(group_alive(appium))
+}
+
+///|
+async test "ios replay: a release refused keeps the verdict and says why in its cache" {
+  let (dir, env) = counter(server_up)
+  env["TRUEFIT_FAULT"] = "release-refused"
+  let (code, answer) = in_env(dir, env, ["replay"], binary())
+  let home = env["HOME"]
+  let appium = @fs.read_text("\{home}/appium.pid")
+  let why = sh(home, "cat .cache/trot-cli/replays/*/release.log")
+  @fs.remove(@fs.realpath("\{dir}/.."), recursive=true)
+  guard answer is Replayed(replays=[count], ..) else {
+    fail(ToJson::to_json(answer).stringify())
+  }
+  assert_eq((code, count.verdict), (0, Green))
+  assert_true(why.contains("the stub holds no lease of STUB"), msg=why)
+  assert_false(group_alive(appium))
+}
+
+///|
+async test "ios replay: a session refused is setup-failed and the simulator is given back" {
+  let (dir, env) = counter(server_up)
+  env["TRUEFIT_FAULT"] = "session-refused"
+  let (_, answer) = in_env(dir, env, ["replay"], binary())
+  let started = @fs.exists("\{dir}/up.args")
+  given_back(dir, env)
+  guard answer is Replayed(replays=[count], ..) else {
+    fail(ToJson::to_json(answer).stringify())
+  }
+  assert_eq((count.verdict, started), (SetupFailed, false))
+  assert_true(
+    count.log.unwrap_or("").contains("Appium: the stub starts no session"),
+    msg=count.log.unwrap_or(""),
+  )
+}
+
+///|
+async test "ios replay: an element not on the screen cuts the flow off and the simulator is given back" {
+  let (dir, env) = counter(server_up)
+  env["TRUEFIT_FAULT"] = "no-element"
+  let (_, answer) = in_env(dir, env, ["replay"], binary())
+  given_back(dir, env)
+  guard answer is Replayed(replays=[count], ..) else {
+    fail(ToJson::to_json(answer).stringify())
+  }
+  assert_eq(count.verdict, Cutoff)
+  let why = count.cutoff.map(cutoff => cutoff.message).unwrap_or("")
+  assert_true(
+    why.contains("selector \"~add\" because element wasn't found"),
+    msg=why,
+  )
+  assert_eq(count.findings.map(f => (f.id, f.outcome)), [
+    ("add-counts", None),
+    ("price-shown", Some(Passed)),
+  ])
+}
+
+///|
 async test "ios replay: the simulator is given back on an interrupt" {
   let exe = binary()
   let (dir, env) = counter(never_up)
@@ -222,6 +299,31 @@ async test "doctor names WebDriverAgent not built and ios wda builds it once" {
   assert_true(found.fix.contains("ios wda"), msg=found.fix)
   assert_eq(built, Wda(path=wda, built=true))
   assert_eq(again, Wda(path=wda, built=false))
+}
+
+///|
+async test "ios wda: a build that fails leaves nothing a session would take" {
+  let exe = binary()
+  let (dir, env) = counter(server_up)
+  let builds = "\{env["HOME"]}/.cache/trot-cli/wda"
+  let wda = "\{builds}/16.17.7-STUB"
+  @fs.remove(wda, recursive=true)
+  let failing = env.copy()
+  failing["TRUEFIT_FAULT"] = "build-failed"
+  let (code, failed) = in_env(dir, failing, ["ios", "wda"], exe)
+  let left = @fs.readdir(builds)
+  let (_, built) = in_env(dir, env, ["ios", "wda"], exe)
+  @fs.remove(@fs.realpath("\{dir}/.."), recursive=true)
+  guard failed is Refused(faults=[fault], ..) else {
+    fail(ToJson::to_json(failed).stringify())
+  }
+  assert_true(code != 0)
+  assert_true(
+    fault.message.contains("** TEST BUILD FAILED **"),
+    msg=fault.message,
+  )
+  assert_eq(left.length(), 0)
+  assert_eq(built, Wda(path=wda, built=true))
 }
 
 ///|

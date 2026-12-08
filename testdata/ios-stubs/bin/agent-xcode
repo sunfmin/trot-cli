@@ -1,7 +1,14 @@
 #!/bin/sh
 # agent-xcode's simulator pool of one device, for the tests: it keeps the
 # lease in $STUB_POOL, else $HOME/pool, and each lease and release beside it.
+# $TRUEFIT_FAULT has it refuse a lease or a release.
 pool=${STUB_POOL:-$HOME/pool}
+refuse() { echo "{\"error\": \"$1\"}"; exit 1; }
+case "$TRUEFIT_FAULT $1 $2" in
+  # After a moment, as the real pool asks simctl first: Appium is up by then.
+  "lease-refused simulator lease") sleep 0.5; refuse "the stub has no simulator" ;;
+  "release-refused simulator release") refuse "the stub holds no lease of $3" ;;
+esac
 case "$1 $2" in
   "simulator lease") echo "$4" > "$pool"; echo lease >> "$pool.log"; echo '{"udid": "STUB"}' ;;
   "simulator release") rm "$pool"; echo "release $3" >> "$pool.log"; echo '{"released": "STUB"}' ;;
