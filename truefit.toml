@@ -62,6 +62,7 @@ run = ["testdata/ios-stubs/xcode", "testdata/ios-stubs/bin/xcodebuild"]
 real = ["testdata/ios-stubs/xcode", "xcodebuild"]
 needs = "Xcode with an iOS simulator runtime, and node and npm on PATH"
 version = ["xcodebuild", "-version"]
+faults = ["build-failed"]
 
 [[standin.case]]
 name = "its-build-names-it"
@@ -70,6 +71,11 @@ args = ["version"]
 [[standin.case]]
 name = "webdriveragent-built"
 args = ["build"]
+
+[[standin.case]]
+name = "a-build-that-fails"
+fault = "build-failed"
+args = ["fail"]
 
 # The real runs of these two lease a simulator each: each is run holding one
 # slot of the host's `ios-simulator`, never the two at once on one slot.

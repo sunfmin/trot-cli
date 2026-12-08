@@ -264,6 +264,31 @@ async test "doctor names WebDriverAgent not built and ios wda builds it once" {
 }
 
 ///|
+async test "ios wda: a build that fails leaves nothing a session would take" {
+  let exe = binary()
+  let (dir, env) = counter(server_up)
+  let builds = "\{env["HOME"]}/.cache/trot-cli/wda"
+  let wda = "\{builds}/16.17.7-STUB"
+  @fs.remove(wda, recursive=true)
+  let failing = env.copy()
+  failing["TRUEFIT_FAULT"] = "build-failed"
+  let (code, failed) = in_env(dir, failing, ["ios", "wda"], exe)
+  let left = @fs.readdir(builds)
+  let (_, built) = in_env(dir, env, ["ios", "wda"], exe)
+  @fs.remove(@fs.realpath("\{dir}/.."), recursive=true)
+  guard failed is Refused(faults=[fault], ..) else {
+    fail(ToJson::to_json(failed).stringify())
+  }
+  assert_true(code != 0)
+  assert_true(
+    fault.message.contains("** TEST BUILD FAILED **"),
+    msg=fault.message,
+  )
+  assert_eq(left.length(), 0)
+  assert_eq(built, Wda(path=wda, built=true))
+}
+
+///|
 async test "ios session: a simulator leased to another since is not released" {
   let exe = binary()
   let (dir, env) = counter(server_up)

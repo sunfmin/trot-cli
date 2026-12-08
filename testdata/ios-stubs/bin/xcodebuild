@@ -1,6 +1,7 @@
 #!/bin/sh
 # Xcode, for the tests: its version, and a build that makes the directory
-# after -derivedDataPath.
+# after -derivedDataPath; with $TRUEFIT_FAULT build-failed it fails after that.
 [ "$1" = -version ] && { printf 'Xcode 27.2\nBuild version STUB\n'; exit; }
 while [ "$1" != -derivedDataPath ]; do shift; done
 mkdir -p "$2/Build"
+[ "${TRUEFIT_FAULT-}" != build-failed ] || { echo '** TEST BUILD FAILED **' >&2; exit 65; }
