@@ -80,6 +80,14 @@
       "reason": "run through the built program by the seven \"doctor ...\" tests of cmd/main/main_wbtest.mbt, which assert each finding and its fix, \"doctor names WebDriverAgent not built and ios wda builds it once\" (ios_wbtest.mbt), and, for says_several, \"replay: flows go beside each other only where the product says so\" (beside_wbtest.mbt)"
     }
   ],
+  "kept_levels": [
+    {
+      "suite": "moonbit",
+      "metric": "uncovered_lines",
+      "level": 1135.0,
+      "reason": "The rise is one step, not a climb: the baselines before trot-cli#12 were the empty skeleton's (9 tests, 1094 source lines), and it measured the whole tool for the first time (93 tests, 6822 lines). It bought replay, explore, fix, iOS and lightbox, whose process code runs through the built program, unseen by coverage. Since then it is level (1153, 1129, 1135), and 1000 with argv read in process by request_wbtest.mbt"
+    }
+  ],
   "measured": {
     "moonbit": {
       "uncovered_lines": 1135,
