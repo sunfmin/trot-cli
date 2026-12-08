@@ -1,0 +1,133 @@
+///|
+/// The request `argv` asks for, or why it is refused, as `main` reads it: no
+/// process started.
+fn asked(argv : Array[String]) -> Result[@core.Request, String] {
+  match manual().parse(argv) {
+    Run(command, args) => request(command, args)
+    Refused(why) => Err(why)
+    Answer(_) => Err("help")
+  }
+}
+
+///|
+test "a command's argument missing or another verb's is refused with what it takes" {
+  let refusals : Array[(String, String)] = [
+    ("explore begin", "`explore` takes `--flow`, the flow it is about"),
+    (
+      "explore begin --flow cart --basis b --timeout 5m", "`explore begin` takes no `--basis`, `--timeout`",
+    ),
+    (
+      "explore begin --flow cart --steps home|Open|shop", "a step of `--steps` is `<screen>: <state> | <name> | <description>`, not `home|Open|shop`",
+    ),
+    (
+      "explore review --flow cart --title t", "`explore review` takes no `--title`",
+    ),
+    (
+      "explore done --flow cart --timeout 5m", "`explore done` takes no `--timeout`",
+    ),
+    (
+      "explore done --flow cart --cutoff broken", "`--cutoff` and `--basis` are given together",
+    ),
+    (
+      "explore done --flow cart --basis b", "`--cutoff` and `--basis` are given together",
+    ),
+    ("finding list total", "`finding list` takes no finding"),
+    ("finding list --severity P1", "`finding list` takes no `--severity`"),
+    (
+      "finding add --flow cart --kind defect", "`finding add` takes the finding's id and its `--flow`",
+    ),
+    (
+      "finding add total --kind defect", "`finding add` takes the finding's id and its `--flow`",
+    ),
+    ("finding add total --flow cart", "`finding add` takes `--kind`"),
+    (
+      "finding add total --flow cart --kind defect --open", "`finding add` takes no `--open`",
+    ),
+    (
+      "finding update total --flow cart --kind defect", "`finding update` takes no `--kind`",
+    ),
+    (
+      "finding withdraw total --flow cart", "`finding withdraw` takes `--why`, its reason",
+    ),
+    (
+      "finding withdraw total --flow cart --seen s --why w", "`finding withdraw` takes no `--seen`",
+    ),
+    ("fix done total", "`fix done` takes the defect's id and its `--flow`"),
+    (
+      "fix done total --flow cart --issue shop#3", "`fix done` takes no `--issue`",
+    ),
+    (
+      "fix filed total --flow cart", "`fix filed` takes `--issue`, `<checkout>#<n>`",
+    ),
+    ("flow list cart", "`flow list` takes no flow"),
+    ("flow show cart --engine appium", "`flow show` takes no `--engine`"),
+    ("flow import", "`flow import` takes the file, `lightbox.flows.json`"),
+    (
+      "replay --flow cart,,browse", "`--flow` takes flow names, comma-separated, none empty",
+    ),
+    ("ios session", "`ios session` takes `start` or `stop`"),
+    ("ios screen start", "`ios screen` takes no action"),
+    ("ios wda --quality high", "`ios wda` takes no `--quality`"),
+  ]
+  for refusal in refusals {
+    let (line, why) = refusal
+    assert_eq(
+      asked(line.split(" ").map(word => word.to_owned()).to_array()),
+      Err(why),
+      msg=line,
+    )
+  }
+}
+
+///|
+test "a command's arguments are its request and what is not given its default" {
+  let up_timeout = @core.UpTimeout::new(@core.up_timeout_default)
+  let requests : Array[(Array[String], @core.Request)] = [
+    (
+      ["--dir", "shop", "replay", "--flow", "cart, browse", "--lightbox"],
+      Replay(flows=["cart", "browse"], up_timeout~, lightbox=true, dir="shop"),
+    ),
+    (["replay"], Replay(flows=[], up_timeout~, lightbox=false, dir=".")),
+    (
+      [
+        "explore", "done", "--flow", "cart", "--cutoff", "broken", "--basis", "b",
+      ],
+      Explore(
+        verb=Done(flow="cart", cutoff=Some((Broken, "b")), up_timeout~),
+        dir=".",
+      ),
+    ),
+    (
+      ["explore", "review", "--flow", "cart"],
+      Explore(verb=Review(flow="cart", timeout="30m", up_timeout~), dir="."),
+    ),
+    (
+      [
+        "finding", "update", "total", "--flow", "cart", "--severity", "P1", "--repro",
+        " add a mug \n\nadd another",
+      ],
+      Finding(
+        verb=Update(flow="cart", id="total", edit={
+          severity: Some(P1),
+          should_hold: None,
+          seen: None,
+          repro: Some(["add a mug", "add another"]),
+        }),
+        dir=".",
+      ),
+    ),
+    (
+      ["flow", "import", "flows.json"],
+      Flow(verb=Import(file="flows.json", engine=Playwright), dir="."),
+    ),
+    (["ios", "screen"], Ios(verb=Look(quality=Low), dir=".")),
+    (
+      ["ios", "screen", "--quality", "high"],
+      Ios(verb=Look(quality=High), dir="."),
+    ),
+  ]
+  for expected in requests {
+    let (argv, request) = expected
+    assert_eq(asked(argv), Ok(request), msg=argv.join(" "))
+  }
+}
