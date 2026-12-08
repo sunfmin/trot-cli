@@ -118,7 +118,7 @@ check = ["test replay: a tree with changes not committed is refused", "test a tr
 name = "product-group-always-stopped"
 says = "**The product's group is always stopped**: `qa/up.sh <port>` starts in a process group of its own, and trot-cli stops that whole group (SIGTERM, then SIGKILL after a grace) whenever the replay ends: done, failed, or interrupted."
 source = "docs/adr/0002-replay-of-web-flows.md:6"
-check = ["test replay: a product that never answers ends setup-failed within the bound and its group is gone", "test replay: an interrupt stops the product's group too"]
+check = ["test replay: a product that never answers ends setup-failed within the bound and its group is gone", "test replay: an interrupt stops the product's group too", "test replay: an interrupt stops every product that is up"]
 
 [[promise]]
 name = "product-up-within-a-bound"
@@ -128,7 +128,7 @@ check = ["test replay: a product that never answers ends setup-failed within the
 
 [[promise]]
 name = "each-flow-its-own-product"
-says = "**Each flow on a product of its own**: a replay of several flows starts the product's up script anew for each, one flow after another, as its trial did, so what one flow changes in the product no other sees."
+says = "**Each flow on a product of its own**: a replay of several flows starts the product's up script anew for each, as its trial did, so what one flow changes in the product no other sees."
 source = "docs/adr/0002-replay-of-web-flows.md:8"
 check = ["test replay: each flow has a product of its own as its trial had"]
 
@@ -244,8 +244,9 @@ check = ["test doctor names WebDriverAgent not built and ios wda builds it once"
 name = "ios-flow-runs-alone"
 says = "**Each iOS flow runs alone**, on a lease and a start of the product of its own: an app keeps what the last flow did, where a browser context does not."
 source = "docs/adr/0006-ios-flows-on-leased-simulators.md:11"
-check = ["test replay: each flow has a product of its own as its trial had"]
-why = "Every flow of a replay, web or iOS, runs alone, one after another, on a start of the product of its own; the test shows it with web flows, the loop being the same for either engine: nothing here runs at once."
+check = ["test replay: an iOS flow runs alone also where web flows go beside each other", "test replay: each flow has a product of its own as its trial had"]
+why = "run_each starts the runs that go alone only after @async.all has ended every run beside another, so no interleaving puts the two together; the test logs each start and end of the real processes, an iOS flow between web ones by name."
+why_forever = true
 
 [[promise]]
 name = "element-found-by"
@@ -264,3 +265,33 @@ name = "check-holds-for-both-engines"
 says = "So findings, steps, pictures, the trial and its inverted assertions are the web's, one mechanism, and every rule of `check` holds for both engines."
 source = "docs/adr/0006-ios-flows-on-leased-simulators.md:7"
 check = ["test check: an iOS flow's script is held to its steps and its trial too"]
+
+[[promise]]
+name = "beside-only-where-said"
+says = "**Only where the product says so**: a web flow's inverted runs, and a replay's web flows, go beside each other when its up script has the line `# trot-cli: several at once`; without it, never two at once."
+source = "docs/adr/0007-runs-beside-each-other.md:5"
+check = ["test explore done: inverted runs go beside each other only where the product says so", "test replay: flows go beside each other only where the product says so"]
+why = "Without the line every run goes through @async.all with max_concurrency 1: which run ends first changes nothing. The tests log each start and end of the real processes, with the line and without."
+why_forever = true
+
+[[promise]]
+name = "runs-up-at-once-bounded"
+says = "**At most six are up at once**, however many runs there are."
+source = "docs/adr/0007-runs-beside-each-other.md:6"
+check = ["test explore done: inverted runs go beside each other only where the product says so", "test replay: flows go beside each other only where the product says so"]
+why = "The bound is the semaphore of @async.all, the library's, held until a run has stopped its product; trot-cli adds no state the runs share. The tests log each start and end of the real processes with more runs than the bound."
+why_forever = true
+
+[[promise]]
+name = "same-answer-beside"
+says = "**The same answer either way**: answers, records and refusals are those of the runs one after another, in the same order, but for times, paths and ports."
+source = "docs/adr/0007-runs-beside-each-other.md:7"
+check = ["test explore done: inverted runs go beside each other only where the product says so", "test explore done: a refused trial answers the same with its runs beside each other", "test replay: flows go beside each other only where the product says so"]
+
+[[promise]]
+name = "no-port-given-twice"
+says = "**No port is given twice** by one trot-cli: the product listens on its port only some time after it was picked."
+source = "docs/adr/0007-runs-beside-each-other.md:8"
+check = ["test a port given before is not given again though nothing listens on it"]
+why = "One thread picks and records the port with nothing awaited between the two, so two runs cannot interleave there; the test asks for a port while the system's next ones are given and not yet listened on."
+why_forever = true

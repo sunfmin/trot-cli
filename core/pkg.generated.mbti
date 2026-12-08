@@ -79,11 +79,17 @@ pub fn replayed(String, Array[(@ledger.Entry, Report)], String, handed? : Handed
 
 pub fn reports(Array[@ledger.Entry], Run) -> Array[(@ledger.Entry, Report)]
 
+pub let runs_at_once : Int32
+
+pub fn says_several(String) -> Bool
+
 pub fn screen_width(@json.Json) -> Int32
 
 pub fn script_of(@ledger.Entry) -> String
 
 pub let session_hours : Int32
+
+pub let several_line : String
 
 pub fn tail(String, Int32) -> String
 

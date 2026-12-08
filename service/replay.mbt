@@ -61,16 +61,25 @@ async fn stop(group : Int32) -> Unit {
 }
 
 ///|
-/// `count` ports of 127.0.0.1 nothing listens on, each another: the system's
-/// pick.
+/// Every port `free_ports` gave: whoever got one listens on it only later, and
+/// until then the system would pick it again.
+let given_ports : Set[Int32] = Set([])
+
+///|
+/// `count` ports of 127.0.0.1 nothing listens on, the system's pick, each
+/// given once by this process.
 async fn free_ports(count : Int32) -> Array[Int32] {
-  let servers = []
-  for _ in 0..<count {
-    servers.push(@socket.TcpServer(@socket.Addr::parse("127.0.0.1:0")))
-  }
-  let ports = servers.map(server => server.local_addr().port.to_int())
-  for server in servers {
-    server.close()
+  let servers : Array[@socket.TcpServer] = []
+  defer servers.each(server => server.close())
+  let ports = []
+  while ports.length() < count {
+    let server = @socket.TcpServer(@socket.Addr::parse("127.0.0.1:0"))
+    // Open until all are picked, so none is picked twice here.
+    servers.push(server)
+    let port = server.local_addr().port.to_int()
+    if given_ports.insert_and_check(port) {
+      ports.push(port)
+    }
   }
   ports
 }
@@ -238,6 +247,46 @@ async fn run(
 }
 
 ///|
+/// One run of a flow's script: where its files go, as `cache_dir` takes it,
+/// and for a trial's the assertion it inverts.
+priv struct Wanted {
+  entry : @ledger.Entry
+  cache : String
+  inverting : Int32?
+}
+
+///|
+/// Each of `wanted` run, on a product of its own, answered in their order. Where
+/// the product says its up script may run several times at once, the web ones
+/// go beside each other, `runs_at_once` at most; the others one after another,
+/// after them.
+async fn run_each(
+  dir : String,
+  wanted : Array[Wanted],
+  up_timeout : Int32,
+) -> Array[@core.Run] {
+  let up = text("\{dir}/\{@core.up_script}").unwrap_or("")
+  let several = @core.says_several(up)
+  let runs : Array[@core.Run?] = Array::make(wanted.length(), None)
+  let beside : Array[async () -> Unit] = []
+  let alone : Array[async () -> Unit] = []
+  for i, one in wanted {
+    let { entry, cache, inverting, } = one
+    let group = if several && entry.flow.engine == Playwright {
+      beside
+    } else {
+      alone
+    }
+    group.push(() => {
+      runs[i] = Some(run(dir, entry, up_timeout, cache_dir(cache), inverting?))
+    })
+  }
+  ignore(@async.all(beside, max_concurrency=@core.runs_at_once))
+  ignore(@async.all(alone, max_concurrency=1))
+  runs.filter_map(run => run)
+}
+
+///|
 /// Runs `scripts` with the product's `playwright` against the product `held`
 /// runs, which took `up_ms` to come up, with trot-cli's own config, its
 /// report and output in its cache.
@@ -350,15 +399,15 @@ async fn replay(
     Ok(commit) => commit
     Err(refused) => return refused
   }
-  // Each flow on a product of its own, started anew, one after another: what
-  // its trial gave it, so one flow's changes to the product reach no other.
+  // Each flow on a product of its own, started anew: what its trial gave it,
+  // so one flow's changes to the product reach no other.
+  let wanted = entries.map(entry => {
+    let cache = "replays/\{commit.clamped_view(end=12)}-\{entry.flow.name}"
+    Wanted::{ entry, cache, inverting: None, }
+  })
   let reports = []
-  for entry in entries {
-    let cache = cache_dir(
-      "replays/\{commit.clamped_view(end=12)}-\{entry.flow.name}",
-    )
-    let run = run(dir, entry, up_timeout, cache)
-    reports.push_iter(@core.reports([entry], run).iter())
+  for i, run in run_each(dir, wanted, up_timeout) {
+    reports.push_iter(@core.reports([entries[i]], run).iter())
   }
   let mut handed = None
   let mut refused = None
@@ -536,15 +585,17 @@ async fn trial(
     Err(refused) => return refused
   }
   let script = @core.script_of(entry)
-  let once = (nth : Int32) => {
-    let cache = cache_dir("trials/\{entry.flow.name}-\{nth}")
-    run(dir, entry, up_timeout, cache, inverting=nth)
+  let nth = (nth : Int32) => {
+    let cache = "trials/\{entry.flow.name}-\{nth}"
+    Wanted::{ entry, cache, inverting: Some(nth), }
   }
-  let plain = @core.PlainRun::new(entry, once(0))
-  let inverted = []
-  for nth in 1..<=plain.inversions() {
-    inverted.push(once(nth))
-  }
+  // Alone and first: it says how many inversions there are.
+  let plain = @core.PlainRun::new(entry, run_each(dir, [nth(0)], up_timeout)[0])
+  let inverted = run_each(
+    dir,
+    Array::makei(plain.inversions(), i => nth(i + 1)),
+    up_timeout,
+  )
   let text = scripts
     .iter()
     .find_first(file => file.path == script)
