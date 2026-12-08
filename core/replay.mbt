@@ -646,14 +646,14 @@ pub fn replayed(
 ///|
 /// The Playwright config a run has, trot-cli's own rather than the
 /// product's: the product's repository at `dir` (an absolute path) its test
-/// directory, only `scripts` run, its base URL the product at `port`, its
+/// directory, only `script` run, its base URL the product at `port`, its
 /// JSON report written to `report`, its artifacts under `results`. A trial
 /// run gives `inverting`: which assertion of each test to invert, from 1, or
 /// 0 for none. An iOS run gives its `session`, which each test is handed as
 /// `driver`.
 pub fn playwright_config(
   dir : String,
-  scripts : Array[String],
+  script : String,
   port : Int32,
   report~ : String,
   results~ : String,
@@ -661,9 +661,6 @@ pub fn playwright_config(
   session~ : Session?,
 ) -> String {
   let text = (value : String) => Json::string(value).stringify()
-  let scripts = Json::array(
-    scripts.map(script => Json::string(script_path(script))),
-  )
   let watched = match inverting {
     Some(nth) => watched_expect(dir, nth)
     None => ""
@@ -680,7 +677,7 @@ pub fn playwright_config(
     #|const escape = (s) => s.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
     #|export default {
   ) +
-  "\n  testDir: \{text(dir)},\n  testMatch: \{scripts.stringify()}.map((s) => new RegExp('(^|/)' + escape(s) + '$')),\n  outputDir: \{text(results)},\n  reporter: [['json', { outputFile: \{text(report)} }]],\n  retries: 0,\n\{one_device}  use: { baseURL: \{text("http://127.0.0.1:\{port}")} },\n};\n"
+  "\n  testDir: \{text(dir)},\n  testMatch: new RegExp('(^|/)' + escape(\{text(script_path(script))}) + '$'),\n  outputDir: \{text(results)},\n  reporter: [['json', { outputFile: \{text(report)} }]],\n  retries: 0,\n\{one_device}  use: { baseURL: \{text("http://127.0.0.1:\{port}")} },\n};\n"
 }
 
 ///|

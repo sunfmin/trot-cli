@@ -236,7 +236,7 @@ async fn run(
     Ok(_) =>
       playwright_run(
         dir,
-        [@core.script_of(entry)],
+        @core.script_of(entry),
         held.val,
         playwright,
         inverting,
@@ -287,12 +287,12 @@ async fn run_each(
 }
 
 ///|
-/// Runs `scripts` with the product's `playwright` against the product `held`
+/// Runs `script` with the product's `playwright` against the product `held`
 /// runs, which took `up_ms` to come up, with trot-cli's own config, its
 /// report and output in its cache.
 async fn playwright_run(
   dir : String,
-  scripts : Array[String],
+  script : String,
   held : @core.Session,
   playwright : String,
   inverting : Int32?,
@@ -305,7 +305,7 @@ async fn playwright_run(
     config,
     @core.playwright_config(
       dir,
-      scripts,
+      script,
       held.product_port,
       report~,
       results="\{cache}/results",

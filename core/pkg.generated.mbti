@@ -71,7 +71,7 @@ pub let pictures_dir : String
 
 pub fn plan(Request, @ledger.Tree, @ledger.Ledger, FixedArray[@ledger.File]) -> Result[Array[@ledger.Entry], Answer]
 
-pub fn playwright_config(String, Array[String], Int32, report~ : String, results~ : String, inverting~ : Int32?, session~ : Session?) -> String
+pub fn playwright_config(String, String, Int32, report~ : String, results~ : String, inverting~ : Int32?, session~ : Session?) -> String
 
 pub fn record(Request, @ledger.Ledger, String) -> (Answer, Array[(String, @json.Json)])
 
