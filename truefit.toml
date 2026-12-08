@@ -85,10 +85,16 @@ run = ["testdata/ios-stubs/driven", "testdata/ios-stubs/modules/appium/main.mjs"
 real = ["testdata/ios-stubs/driven", "appium"]
 needs = "moon, node, npm and agent-xcode on PATH, and Xcode with an iOS simulator runtime; run holding one `ios-simulator` slot: `factorium worker exclusive --resource host --resource ios-simulator -- truefit contract --real appium`"
 version = ["testdata/counter/node_modules/.bin/appium", "--version"]
+faults = ["session-refused"]
 
 [[standin.case]]
 name = "the-counter-in-front"
 args = []
+
+[[standin.case]]
+name = "a-session-refused"
+fault = "session-refused"
+args = ["refused"]
 
 [[standin]]
 name = "webdriverio"

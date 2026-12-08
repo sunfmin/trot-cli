@@ -149,6 +149,23 @@ async test "ios replay: a release refused keeps the verdict and says why in its 
 }
 
 ///|
+async test "ios replay: a session refused is setup-failed and the simulator is given back" {
+  let (dir, env) = counter(server_up)
+  env["TRUEFIT_FAULT"] = "session-refused"
+  let (_, answer) = in_env(dir, env, ["replay"], binary())
+  let started = @fs.exists("\{dir}/up.args")
+  given_back(dir, env)
+  guard answer is Replayed(replays=[count], ..) else {
+    fail(ToJson::to_json(answer).stringify())
+  }
+  assert_eq((count.verdict, started), (SetupFailed, false))
+  assert_true(
+    count.log.unwrap_or("").contains("Appium: the stub starts no session"),
+    msg=count.log.unwrap_or(""),
+  )
+}
+
+///|
 async test "ios replay: the simulator is given back on an interrupt" {
   let exe = binary()
   let (dir, env) = counter(never_up)
