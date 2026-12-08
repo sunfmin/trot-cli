@@ -22,6 +22,16 @@
       "reason": "The binary's composition root, already deep: its interface is the CLI itself, and the tests drive it only by spawning the binary. About 460 of its lines are the manual: each command's help declared once, on the Command enum, and the parser, the --help output and the help topics are derived from it. The rest translates parsed argv into one @core.Request per command, checking each verb's options (misplaced, the --steps syntax, --cutoff with --basis) before @service.handle. The 8 commits in 90 days each added a command, which touches help and request together. Splitting it into files in the same package would change no interface and would separate two halves that change together."
     }
   ],
+  "kept_spans": [
+    {
+      "suite": "moonbit",
+      "file": "service/replay.mbt",
+      "start": 91,
+      "end": 604,
+      "hash": "a8caebf3be7bae6f",
+      "reason": "run through the built program by cmd/main/replay_wbtest.mbt (\"replay: the fixture shop answers each flow's verdict and records it\", \"replay: a product that never answers ends setup-failed within the bound and its group is gone\", \"replay: an interrupt stops the product's group too\", \"replay: a tree with changes not committed is refused\"), explore_wbtest.mbt (\"explore: a flow explored and recorded passes its trial and then replays\"), fix_wbtest.mbt (\"fix done: red on an earlier commit then green now is fixed\"), lightbox_wbtest.mbt (\"replay --lightbox: ...\", \"explore review: ...\") and beside_wbtest.mbt: it only starts and stops real processes (the product, Playwright, git, lightbox); what it decides of their answers is in core, under core/replay_test.mbt"
+    }
+  ],
   "measured": {
     "moonbit": {
       "uncovered_lines": 1135,
