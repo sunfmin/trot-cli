@@ -1,0 +1,16 @@
+{
+  "tree": "6f5c5e177c5c236c4648e7a6d00d5e3662379112+d1fba762150c532c",
+  "picker": "codex:01a25496-f87f-7d62-ad1b-1a13a4e95cff:default",
+  "author": "claude-code:f7e92672-eae7-5baa-a895-47344bfa4e66:opus",
+  "picks": {
+    "moonbit": [
+      {
+        "name": "service/replay.mbt:80:8: replace given_ports.insert_and_check(port) with true in free_ports [m-0062266d4a8ee12d]",
+        "why": "The port test can pass if the OS skips the preloaded range, and keeping sockets open during each allocation still prevents duplicates within that call.",
+        "outcome": "killed",
+        "first_outcome": "killed"
+      }
+    ]
+  },
+  "added_lines": 73
+}

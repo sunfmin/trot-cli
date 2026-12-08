@@ -1,0 +1,29 @@
+{
+  "tip": "6f5c5e177c5c236c4648e7a6d00d5e3662379112",
+  "from": "253188bbed326ea630118a9da6af6d90b86bd57a",
+  "pool": 8,
+  "drawn": {
+    "moonbit": [
+      {
+        "name": "service/replay.mbt:275:20: replace several && entry.flow.engine == Playwright with false in run_each [m-3ef020bdce73f325]",
+        "outcome": "killed"
+      },
+      {
+        "name": "service/replay.mbt:275:20: replace several && entry.flow.engine == Playwright with true in run_each [m-faf739b4616665c0]",
+        "outcome": "killed"
+      },
+      {
+        "name": "service/replay.mbt:80:8: replace given_ports.insert_and_check(port) with false in free_ports [m-275e69c67ad6a18a]",
+        "outcome": "killed"
+      },
+      {
+        "name": "service/replay.mbt:596:49: replace + with - in trial [m-c7d9c54e7d96c1b4]",
+        "outcome": "killed"
+      },
+      {
+        "name": "service/replay.mbt:275:28: replace && with || in run_each [m-86efc8b3b2780e49]",
+        "outcome": "killed"
+      }
+    ]
+  }
+}
