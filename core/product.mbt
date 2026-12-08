@@ -15,8 +15,8 @@ pub fn says_several(up : String) -> Bool {
 
 ///|
 /// How many web runs of a product that says so are up at once, at most: ADR
-/// 0002 holds the measurement it was chosen by.
-pub let runs_at_once : Int32 = 4
+/// 0007 holds the measurement it was chosen by.
+pub let runs_at_once : Int32 = 6
 
 ///|
 /// The major version of Appium trot-cli runs.

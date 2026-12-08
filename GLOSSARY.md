@@ -17,6 +17,7 @@ The words of trot-cli, as its help, code and ledger use them.
 - **session**: Appium driving the product's app on a simulator **leased** from agent-xcode's pool; a run has its own, and the agent exploring starts and stops one.
 - **WDA**, WebDriverAgent: the runner Appium drives an app through, built once and reused.
 - **replay**: running a flow's script against the product, started by qa/up.sh.
+- **beside each other**: several runs at once, each on a start of the product of its own; only web runs, and only where qa/up.sh says it may run **several at once**.
 - **replay record**: a flow's replay.json in the ledger: its last replay's verdict and the commit it ran on, and each finding's last result (passed or failed) with its commit, so the next replay answers it fixed or regressed, and its **red**, the commit of the last replay that saw it fail.
 - **end**: how a defect stops being open: **fixed** (`fix done`, a red on an earlier commit then a green on this one), **filed** (`fix filed`, its issue recorded) or **withdrawn** (`finding withdraw`, its reason given). An **open defect** has none.
 - **trial run**: running a script just written or changed, before it guards anything: once plain, then with each assertion **inverted** (its opposite asserted) to see it red. A script that passed is **tried**; changed since, it is not.
