@@ -1,0 +1,7 @@
+{
+  "tree": "25585738b8860590c497689c1fe67f5fcec2830f+d1fba762150c532c",
+  "picker": "codex:01a255a6-45aa-7121-b947-75b78783123e:default",
+  "author": "claude-code:6b05d151-73fc-5f56-b4f3-d9204ed10fb0:opus",
+  "none": "The diff only changes ledger help text, and slimfit lists no mutation candidates.",
+  "added_lines": 10
+}
