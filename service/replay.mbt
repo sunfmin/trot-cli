@@ -407,7 +407,7 @@ async fn replay(
   })
   let reports = []
   for i, run in run_each(dir, wanted, up_timeout) {
-    reports.push_iter(@core.reports([entries[i]], run).iter())
+    reports.push((entries[i], run.report()))
   }
   let mut handed = None
   let mut refused = None
@@ -490,7 +490,7 @@ async fn review(
   }
   let cache = cache_dir("reviews/\{entry.flow.name}")
   let run = run(dir, entry, up_timeout, cache)
-  let (pictures, _) = @core.pictures(@core.reports([entry], run))
+  let (pictures, _) = @core.pictures([(entry, run.report())])
   if pictures.is_empty() {
     return @core.nothing_pictured(entry, run)
   }

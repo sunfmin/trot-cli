@@ -77,8 +77,6 @@ pub fn record(Request, @ledger.Ledger, String) -> (Answer, Array[(String, @json.
 
 pub fn replayed(String, Array[(@ledger.Entry, Report)], String, handed? : Handed) -> (Answer, Array[(String, @json.Json)])
 
-pub fn reports(Array[@ledger.Entry], Run) -> Array[(@ledger.Entry, Report)]
-
 pub let runs_at_once : Int32
 
 pub fn says_several(String) -> Bool
@@ -381,6 +379,7 @@ pub(all) enum Run {
   NotUp(log~ : String)
   Ran(report~ : String?, output~ : String, up_ms~ : Int64?)
 }
+pub fn Run::report(Self) -> Report
 
 #derive(Eq, @debug.Debug, @json.FromJson, @json.ToJson)
 pub(all) struct Screen {

@@ -113,10 +113,12 @@ fn replay(
 ) -> (@core.FlowReplay, @ledger.Replay) {
   let (answer, writes) = @core.replayed(
     "c2",
-    @core.reports(
-      [checkout(last)],
-      @core.Run::Ran(report=Some(report), output="", up_ms=None),
-    ),
+    [
+      (
+        checkout(last),
+        @core.Run::Ran(report=Some(report), output="", up_ms=None).report(),
+      ),
+    ],
     "2026-12-09",
   )
   guard answer is Replayed(commit="c2", replays=[flow], ..) &&
@@ -279,10 +281,7 @@ test "a product that never came up: setup-failed with its log, no result recorde
   }
   let (answer, writes) = @core.replayed(
     "c2",
-    @core.reports(
-      [checkout(Some(last))],
-      @core.Run::NotUp(log="listen EADDRINUSE"),
-    ),
+    [(checkout(Some(last)), @core.Run::NotUp(log="listen EADDRINUSE").report())],
     "2026-12-09",
   )
   guard answer is Replayed(replays=[flow], ..) else { fail("not one replay") }
@@ -297,10 +296,12 @@ test "a product that never came up: setup-failed with its log, no result recorde
   assert_eq(writes, [("qa/flows/checkout/replay.json", ToJson::to_json(record))])
   let (none, _) = @core.replayed(
     "c2",
-    @core.reports(
-      [checkout(None)],
-      @core.Run::Ran(report=None, output="Error: no config", up_ms=None),
-    ),
+    [
+      (
+        checkout(None),
+        @core.Run::Ran(report=None, output="Error: no config", up_ms=None).report(),
+      ),
+    ],
     "2026-12-09",
   )
   guard none is Replayed(replays=[flow], ..) else { fail("not one replay") }
@@ -354,26 +355,28 @@ fn lasting(spec : Json, ms : Int32) -> Json {
 test "a replay answers how long its script took and the product took to come up" {
   let (answer, _) = @core.replayed(
     "c2",
-    @core.reports(
-      [checkout(None)],
-      @core.Run::Ran(
-        report=Some(
-          report([
-            ("[finding:cart-total] the total follows", lasting(passed, 1200)),
-            ("[finding:pay-shown] pay is shown", lasting(asserted, 34)),
-          ]),
-        ),
-        output="",
-        up_ms=Some(2500),
+    [
+      (
+        checkout(None),
+        @core.Run::Ran(
+          report=Some(
+            report([
+              ("[finding:cart-total] the total follows", lasting(passed, 1200)),
+              ("[finding:pay-shown] pay is shown", lasting(asserted, 34)),
+            ]),
+          ),
+          output="",
+          up_ms=Some(2500),
+        ).report(),
       ),
-    ),
+    ],
     "2026-12-09",
   )
   guard answer is Replayed(replays=[flow], ..) else { fail("not one replay") }
   assert_eq((flow.script_ms, flow.up_ms), (Some(1234), Some(2500)))
   let (none, _) = @core.replayed(
     "c2",
-    @core.reports([checkout(None)], @core.Run::NotUp(log="listen EADDRINUSE")),
+    [(checkout(None), @core.Run::NotUp(log="listen EADDRINUSE").report())],
     "2026-12-09",
   )
   guard none is Replayed(replays=[flow], ..) else { fail("not one replay") }

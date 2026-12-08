@@ -480,7 +480,7 @@ pub struct Report {
 ///|
 /// What a run says: its report's tests and errors, or the log of why it has
 /// none.
-fn Run::report(self : Run) -> Report {
+pub fn Run::report(self : Run) -> Report {
   match self {
     NotUp(log~) => { ran: Unreported(log), up_ms: None, }
     Ran(report~, output~, up_ms~) => {
@@ -600,16 +600,6 @@ fn flow_replay(
       pictures: last_pictures(entry, handed),
     },
   )
-}
-
-///|
-/// Each of `entries`, the flows of `run`, with what it says.
-pub fn reports(
-  entries : Array[@ledger.Entry],
-  run : Run,
-) -> Array[(@ledger.Entry, Report)] {
-  let report = run.report()
-  entries.map(entry => (entry, report))
 }
 
 ///|
