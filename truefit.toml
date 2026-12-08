@@ -5,7 +5,7 @@
 [promises]
 sources = ["docs/adr/*.md"]
 # moon test -v prints `[module] test <file>:<line> ("<name>") ok` for each test.
-tests = "PATH=$HOME/.moon/bin:$PATH moon test --target native -v 2>&1 | sed -n 's/.*(\"\\(.*\\)\") ok$/\\1/p'"
+tests = ". scripts/moon-path && moon test --target native -v 2>&1 | sed -n 's/.*(\"\\(.*\\)\") ok$/\\1/p'"
 
 [contract]
 standins = ["testdata/playwright/playwright", "testdata/ios-stubs/bin/*", "testdata/ios-stubs/modules/*/*.mjs"]
