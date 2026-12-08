@@ -28,6 +28,22 @@
       "commits_90d": 11,
       "commits_total": 11,
       "reason": "Already deep: its interface is ToJson and FromJson of Request and Answer, nothing else to learn. tide-cli's rules (help handle) ask for both by hand, tagged by command and verb, since derive writes an enum as an array, with a round-trip test of each variant (core/core_test.mbt). It grows by one arm per command or field, in the commit that adds it; splitting the file would part a variant's writer from its reader and change no interface."
+    },
+    {
+      "suite": "moonbit",
+      "file": "service/replay.mbt",
+      "prod_lines": 473,
+      "commits_90d": 17,
+      "commits_total": 17,
+      "reason": "Its runs now take one flow's script, as every caller gives. Deep after that: run and run_each hide the product's start, its process group, its port, the session and giving all of it back, whatever happens, behind one call that replay, explore done, explore review and fix done share; what each decides of a run is core's. The churn was a command added at a time."
+    },
+    {
+      "suite": "moonbit",
+      "file": "core/replay.mbt",
+      "prod_lines": 551,
+      "commits_90d": 14,
+      "commits_total": 14,
+      "reason": "Its list-shaped reports is gone: a Run answers its own report. Deep after that: Playwright's JSON, its colours, marks and endings are read here alone, behind plan, Run::report and replayed, which the tests cross as the service does. The churn was what a replay answers, growing a field at a time."
     }
   ],
   "kept_spans": [
