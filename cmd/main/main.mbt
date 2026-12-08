@@ -459,7 +459,7 @@ let ledger_topic : @help.Topic = @help.Topic::new(
     #|
     #|## Their shapes
     #|
-    #|Every file opens with its `kind`, `trot-cli.flow`, `trot-cli.finding` or `trot-cli.decision`, and the format's `version`, {const:format_version}. A field it does not know, a field missing, empty or of the wrong type is refused, never ignored.
+    #|Every file opens with its `kind`, `trot-cli.flow`, `trot-cli.finding`, `trot-cli.decision`, `trot-cli.replay` or `trot-cli.trial`, and the format's `version`, {const:format_version}. A field it does not know, a field missing, empty or of the wrong type is refused, never ignored.
     #|
     #|A flow: `{"kind": "trot-cli.flow", "version": 1, "name": "checkout", "title": "Check out", "description": "A shopper buys what is in the cart", "order": 1, "engine": "playwright", "script": "e2e/checkout.spec.ts", "steps": [{"name": "Open the cart", "description": "Each item with its price, and the total", "screen": "cart", "state": "two items"}]}`. `title`, `description` and a step's fields are one line each. `title` is the flow's name in the product's words, no other flow's; `order` its place in lightbox's list, from 1, `null` or left out to come after those with one, by name; `explore begin --order` sets it, moving the others. `script`, from the repository's root, replays the flow, `null` or left out until the flow is explored. `steps` has at least one, each `name` once; its `screen` and `state` are a screen state as lightbox's manifests name it, the one a render test of that screen names too. `engine` is one of:
     #|
@@ -479,7 +479,15 @@ let ledger_topic : @help.Topic = @help.Topic::new(
     #|
     #|A defect ends `fixed` (its replay red before the fix, green after: `fix done`), `filed` (its issue recorded: `fix filed`) or `withdrawn` (its reason given: `finding withdraw`); `check --open` names each that has not.
     #|
-    #|A replay record, `qa/flows/<flow>/replay.json`, written by `replay`: `{"kind": "trot-cli.replay", "version": 1, "commit": "<sha>", "verdict": "red", "findings": [{"id": "cart-total", "result": "failed", "commit": "<sha>", "red": "<sha>"}], "pictures": [{"step": "Open the cart", "path": ".trot-cli/lightbox/checkout/cart-two-items.png", "version": 3}]}`. `commit` and `verdict` are the flow's last replay's; each finding's `result` and `commit` are those of the last replay that asserted it, and `red` the commit of the last replay that saw it fail (`null` or left out when none did), kept after it passes: the red `fix done` proves a fix against. `pictures` are the path and version in lightbox of each step's last picture handed there.
+    #|A replay record, `qa/flows/<flow>/replay.json`, written by `replay` and by the replay `fix done` runs, absent until the flow's first: `{"kind": "trot-cli.replay", "version": 1, "commit": "<sha>", "verdict": "red", "findings": [{"id": "cart-total", "result": "failed", "commit": "<sha>", "red": "<sha>"}], "pictures": [{"step": "Open the cart", "path": ".trot-cli/lightbox/checkout/cart-two-items.png", "version": 3}]}`. `commit` and `verdict` are the flow's last replay's; each finding's `result` and `commit` are those of the last replay that asserted it, and `red` the commit of the last replay that saw it fail (`null` or left out when none did), kept after it passes: the red `fix done` proves a fix against. `pictures` are the path and version in lightbox of each step's last picture handed there. `verdict` is one of:
+    #|
+    #|{table:verdict}
+    #|
+    #|A finding's `result` is one of these, never `null`: a finding no replay has asserted is not in the record.
+    #|
+    #|{table:result}
+    #|
+    #|A program that reads the record takes how the flow stands from `verdict`, not from `findings`: a finding the last replay did not assert (cut off, skipped) keeps its earlier result, and a `red` may have no failed finding, when the failed test names none. The findings that failed on the record's commit are those whose `result` is `failed` and whose `commit` is the record's. The record is committed after its replay, so its `commit` is always before the commit that holds it: a change since under `qa/flows/` alone leaves the verdict standing; one of the product, the flow's script or `qa/up.sh` calls for a new replay.
     #|
     #|A trial, `qa/flows/<flow>/trial.json`: `{"kind": "trot-cli.trial", "version": 1, "script": "fnv1a64:<hash>"}`, the fingerprint of the script's text as it passed.
     #|
