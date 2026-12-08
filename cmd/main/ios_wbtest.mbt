@@ -110,6 +110,45 @@ async test "ios replay: the simulator is given back when the product fails" {
 }
 
 ///|
+async test "ios replay: a lease refused is setup-failed and Appium is stopped" {
+  let (dir, env) = counter(server_up)
+  env["TRUEFIT_FAULT"] = "lease-refused"
+  let (_, answer) = in_env(dir, env, ["replay"], binary())
+  let home = env["HOME"]
+  let appium = @fs.read_text("\{home}/appium.pid")
+  let touched = @fs.exists("\{home}/pool.log")
+  let started = @fs.exists("\{dir}/up.args")
+  @fs.remove(@fs.realpath("\{dir}/.."), recursive=true)
+  guard answer is Replayed(replays=[count], ..) else {
+    fail(ToJson::to_json(answer).stringify())
+  }
+  assert_eq(count.verdict, SetupFailed)
+  assert_true(
+    count.log.unwrap_or("").contains("the stub has no simulator"),
+    msg=count.log.unwrap_or(""),
+  )
+  assert_eq((touched, started), (false, false))
+  assert_false(group_alive(appium))
+}
+
+///|
+async test "ios replay: a release refused keeps the verdict and says why in its cache" {
+  let (dir, env) = counter(server_up)
+  env["TRUEFIT_FAULT"] = "release-refused"
+  let (code, answer) = in_env(dir, env, ["replay"], binary())
+  let home = env["HOME"]
+  let appium = @fs.read_text("\{home}/appium.pid")
+  let why = sh(home, "cat .cache/trot-cli/replays/*/release.log")
+  @fs.remove(@fs.realpath("\{dir}/.."), recursive=true)
+  guard answer is Replayed(replays=[count], ..) else {
+    fail(ToJson::to_json(answer).stringify())
+  }
+  assert_eq((code, count.verdict), (0, Green))
+  assert_true(why.contains("the stub holds no lease of STUB"), msg=why)
+  assert_false(group_alive(appium))
+}
+
+///|
 async test "ios replay: the simulator is given back on an interrupt" {
   let exe = binary()
   let (dir, env) = counter(never_up)

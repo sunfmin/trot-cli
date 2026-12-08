@@ -37,11 +37,22 @@ run = ["testdata/ios-stubs/lease", "testdata/ios-stubs/bin/agent-xcode"]
 real = ["testdata/ios-stubs/lease", "agent-xcode"]
 needs = "agent-xcode on PATH, and an iOS simulator runtime; run holding one `ios-simulator` slot: `factorium worker exclusive --resource host --resource ios-simulator -- truefit contract --real agent-xcode`"
 version = ["agent-xcode", "--version"]
+faults = ["lease-refused", "release-refused"]
 
 [[standin.case]]
 name = "leased-listed-released"
 args = []
 env = { STUB_POOL = "pool" }
+
+[[standin.case]]
+name = "a-lease-refused"
+fault = "lease-refused"
+args = ["refused", "lease"]
+
+[[standin.case]]
+name = "a-release-refused"
+fault = "release-refused"
+args = ["refused", "release"]
 
 # Its real build is of the WebDriverAgent testdata/counter pins, about a
 # minute.
