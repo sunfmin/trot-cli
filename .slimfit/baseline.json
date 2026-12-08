@@ -36,7 +36,7 @@
       "file": "service/replay.mbt",
       "start": 91,
       "end": 604,
-      "hash": "a8caebf3be7bae6f",
+      "hash": "eac4badb57437f9f",
       "reason": "run through the built program by cmd/main/replay_wbtest.mbt (\"replay: the fixture shop answers each flow's verdict and records it\", \"replay: a product that never answers ends setup-failed within the bound and its group is gone\", \"replay: an interrupt stops the product's group too\", \"replay: a tree with changes not committed is refused\"), explore_wbtest.mbt (\"explore: a flow explored and recorded passes its trial and then replays\"), fix_wbtest.mbt (\"fix done: red on an earlier commit then green now is fixed\"), lightbox_wbtest.mbt (\"replay --lightbox: ...\", \"explore review: ...\") and beside_wbtest.mbt: it only starts and stops real processes (the product, Playwright, git, lightbox); what it decides of their answers is in core, under core/replay_test.mbt"
     }
   ],
