@@ -527,6 +527,8 @@ fn manual() -> @help.Help[Command] {
   .constant("up_timeout_default", @core.up_timeout_default)
   .constant("up_timeout_max", @core.up_timeout_max)
   .constant("session_hours", @core.session_hours)
+  .constant("several_line", @core.several_line)
+  .constant("runs_at_once", @core.runs_at_once)
   .constant("ledger_exit", @core.ledger_exit)
   .constant("format_version", @ledger.format_version)
 }

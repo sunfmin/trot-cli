@@ -3,6 +3,22 @@
 pub let up_script : String = "qa/up.sh"
 
 ///|
+/// The line of `qa/up.sh` by which the product says the script may run several
+/// times at once, each on a port of its own, sharing no state a flow changes.
+pub let several_line : String = "# trot-cli: several at once"
+
+///|
+/// Whether `up`, the text of `qa/up.sh`, says it may run several times at once.
+pub fn says_several(up : String) -> Bool {
+  up.split("\n").any(line => line.trim() == several_line)
+}
+
+///|
+/// How many web runs of a product that says so are up at once, at most: ADR
+/// 0002 holds the measurement it was chosen by.
+pub let runs_at_once : Int32 = 4
+
+///|
 /// The major version of Appium trot-cli runs.
 pub let appium_major : String = "3"
 
