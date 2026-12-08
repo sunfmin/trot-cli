@@ -54,6 +54,14 @@
       "end": 885,
       "hash": "aa20c18bfd653010",
       "reason": "main itself, run through the built program by \"--version names the binary and its stamped version\", \"--help answers the manual's index\" and \"a command there is not is refused: usage, exit 2\" (cmd/main/main_wbtest.mbt)"
+    },
+    {
+      "suite": "moonbit",
+      "file": "service/ios.mbt",
+      "start": 15,
+      "end": 379,
+      "hash": "b67bb232600ef54b",
+      "reason": "run through the built program by cmd/main/ios_wbtest.mbt, on stand-ins held to the real programs by truefit contract: the \"ios replay: ...\" tests (a run, and a product, lease, session, element or release that fails, and an interrupt), \"ios session: started once then looked at and stopped and given back\", \"ios session: a simulator leased to another since is not released\", \"doctor names WebDriverAgent not built and ios wda builds it once\" and \"ios wda: a build that fails leaves nothing a session would take\""
     }
   ],
   "measured": {
