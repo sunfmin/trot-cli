@@ -1,0 +1,6 @@
+{
+  "mark": "not",
+  "sentence": "The tech lead decided for the owner (2026-12-08) that a trial's inverted runs and a replay's web flows run at once, each still on a product started anew, \"only where the product says so, because an up script that shares a database between two runs would fail trials at random\". The worker of that issue chose the form and the bound.",
+  "source": "docs/adr/0007-runs-beside-each-other.md:3",
+  "why": "a rejected option, the decision's source and a consequence; the promises are the ADR's bullets"
+}

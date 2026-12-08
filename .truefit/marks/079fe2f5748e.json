@@ -1,0 +1,6 @@
+{
+  "mark": "not",
+  "sentence": "A line misspelt is not told, only slow.",
+  "source": "docs/adr/0007-runs-beside-each-other.md:33",
+  "why": "a rejected option, the decision's source and a consequence; the promises are the ADR's bullets"
+}

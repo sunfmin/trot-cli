@@ -245,6 +245,8 @@ name = "ios-flow-runs-alone"
 says = "**Each iOS flow runs alone**, on a lease and a start of the product of its own: an app keeps what the last flow did, where a browser context does not."
 source = "docs/adr/0006-ios-flows-on-leased-simulators.md:11"
 check = ["test replay: an iOS flow runs alone also where web flows go beside each other", "test replay: each flow has a product of its own as its trial had"]
+why = "run_each starts the runs that go alone only after @async.all has ended every run beside another, so no interleaving puts the two together; the test logs each start and end of the real processes, an iOS flow between web ones by name."
+why_forever = true
 
 [[promise]]
 name = "element-found-by"
@@ -269,12 +271,16 @@ name = "beside-only-where-said"
 says = "**Only where the product says so**: a web flow's inverted runs, and a replay's web flows, go beside each other when its up script has the line `# trot-cli: several at once`; without it, never two at once."
 source = "docs/adr/0007-runs-beside-each-other.md:5"
 check = ["test explore done: inverted runs go beside each other only where the product says so", "test replay: flows go beside each other only where the product says so"]
+why = "Without the line every run goes through @async.all with max_concurrency 1: which run ends first changes nothing. The tests log each start and end of the real processes, with the line and without."
+why_forever = true
 
 [[promise]]
 name = "runs-up-at-once-bounded"
 says = "**At most six are up at once**, however many runs there are."
 source = "docs/adr/0007-runs-beside-each-other.md:6"
 check = ["test explore done: inverted runs go beside each other only where the product says so", "test replay: flows go beside each other only where the product says so"]
+why = "The bound is the semaphore of @async.all, the library's, held until a run has stopped its product; trot-cli adds no state the runs share. The tests log each start and end of the real processes with more runs than the bound."
+why_forever = true
 
 [[promise]]
 name = "same-answer-beside"
@@ -287,3 +293,5 @@ name = "no-port-given-twice"
 says = "**No port is given twice** by one trot-cli: the product listens on its port only some time after it was picked."
 source = "docs/adr/0007-runs-beside-each-other.md:8"
 check = ["test a port given before is not given again though nothing listens on it"]
+why = "One thread picks and records the port with nothing awaited between the two, so two runs cannot interleave there; the test asks for a port while the system's next ones are given and not yet listened on."
+why_forever = true
