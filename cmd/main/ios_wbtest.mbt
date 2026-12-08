@@ -166,6 +166,27 @@ async test "ios replay: a session refused is setup-failed and the simulator is g
 }
 
 ///|
+async test "ios replay: an element not on the screen cuts the flow off and the simulator is given back" {
+  let (dir, env) = counter(server_up)
+  env["TRUEFIT_FAULT"] = "no-element"
+  let (_, answer) = in_env(dir, env, ["replay"], binary())
+  given_back(dir, env)
+  guard answer is Replayed(replays=[count], ..) else {
+    fail(ToJson::to_json(answer).stringify())
+  }
+  assert_eq(count.verdict, Cutoff)
+  let why = count.cutoff.map(cutoff => cutoff.message).unwrap_or("")
+  assert_true(
+    why.contains("selector \"~add\" because element wasn't found"),
+    msg=why,
+  )
+  assert_eq(count.findings.map(f => (f.id, f.outcome)), [
+    ("add-counts", None),
+    ("price-shown", Some(Passed)),
+  ])
+}
+
+///|
 async test "ios replay: the simulator is given back on an interrupt" {
   let exe = binary()
   let (dir, env) = counter(never_up)

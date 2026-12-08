@@ -102,10 +102,16 @@ run = ["testdata/ios-stubs/driven", "testdata/ios-stubs/modules/webdriverio/inde
 real = ["testdata/ios-stubs/driven", "webdriverio"]
 needs = "moon, node, npm and agent-xcode on PATH, and Xcode with an iOS simulator runtime; run holding one `ios-simulator` slot: `factorium worker exclusive --resource host --resource ios-simulator -- truefit contract --real webdriverio`"
 version = ["node", "-p", "require('./testdata/counter/node_modules/webdriverio/package.json').version"]
+faults = ["no-element"]
 
 [[standin.case]]
 name = "the-counter-tapped"
 args = []
+
+[[standin.case]]
+name = "a-tap-on-nothing"
+fault = "no-element"
+args = ["missing"]
 
 [[promise]]
 name = "screenshots-never-in-the-ledger"

@@ -1,9 +1,10 @@
 #!/usr/bin/env node
-// driven <module> [refused]: what trot-cli and a script read of the counter in front,
+// driven <module> [refused|missing]: what trot-cli and a script read of the counter in front,
 // for truefit's contracts of the stubs of Appium and WebdriverIO. A path is
 // the stub in modules/; a name is the module testdata/counter pins, in a
 // session trot-cli starts on a leased simulator. `refused` is what Appium
-// answers a session on a simulator there is not: it needs none.
+// answers a session on a simulator there is not: it needs none. `missing` is
+// what a tap on an element not on the screen fails with.
 import { execFileSync, spawn } from 'node:child_process';
 import { once } from 'node:events';
 import { createRequire } from 'node:module';
@@ -81,6 +82,9 @@ const appium = async ({ port, id }) => {
 const webdriverio = async ({ port, id }) => {
   const { attach } = await import(createRequire(import.meta.url).resolve(at(`${real ? '../counter/node_modules' : 'modules'}/webdriverio`)));
   const driver = await attach({ sessionId: id, hostname: '127.0.0.1', port, path: '/', capabilities: { platformName: 'iOS', 'appium:automationName': 'XCUITest' }, logLevel: 'error' });
+  if (what === 'missing') {
+    return driver.$('~nowhere').click().then(() => 'tapped', (error) => error.message);
+  }
   const text = (selector) => driver.$(selector).getText();
   const seen = [await text('~price'), await text('~count')];
   await driver.$('~add').click();
