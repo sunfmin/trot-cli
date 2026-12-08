@@ -38,6 +38,22 @@
       "end": 604,
       "hash": "eac4badb57437f9f",
       "reason": "run through the built program by cmd/main/replay_wbtest.mbt (\"replay: the fixture shop answers each flow's verdict and records it\", \"replay: a product that never answers ends setup-failed within the bound and its group is gone\", \"replay: an interrupt stops the product's group too\", \"replay: a tree with changes not committed is refused\"), explore_wbtest.mbt (\"explore: a flow explored and recorded passes its trial and then replays\"), fix_wbtest.mbt (\"fix done: red on an earlier commit then green now is fixed\"), lightbox_wbtest.mbt (\"replay --lightbox: ...\", \"explore review: ...\") and beside_wbtest.mbt: it only starts and stops real processes (the product, Playwright, git, lightbox); what it decides of their answers is in core, under core/replay_test.mbt"
+    },
+    {
+      "suite": "moonbit",
+      "file": "cmd/main/main.mbt",
+      "start": 658,
+      "end": 678,
+      "hash": "e4537b5f083e8020",
+      "reason": "run through the built program by \"explore begin: a repository's first flow, and every field it lacks\" (cmd/main/explore_wbtest.mbt), which asserts the steps and the order it reads"
+    },
+    {
+      "suite": "moonbit",
+      "file": "cmd/main/main.mbt",
+      "start": 861,
+      "end": 885,
+      "hash": "aa20c18bfd653010",
+      "reason": "main itself, run through the built program by \"--version names the binary and its stamped version\", \"--help answers the manual's index\" and \"a command there is not is refused: usage, exit 2\" (cmd/main/main_wbtest.mbt)"
     }
   ],
   "measured": {
