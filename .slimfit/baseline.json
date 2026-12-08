@@ -20,6 +20,14 @@
       "commits_90d": 8,
       "commits_total": 8,
       "reason": "The binary's composition root, already deep: its interface is the CLI itself, and the tests drive it only by spawning the binary. About 460 of its lines are the manual: each command's help declared once, on the Command enum, and the parser, the --help output and the help topics are derived from it. The rest translates parsed argv into one @core.Request per command, checking each verb's options (misplaced, the --steps syntax, --cutoff with --basis) before @service.handle. The 8 commits in 90 days each added a command, which touches help and request together. Splitting it into files in the same package would change no interface and would separate two halves that change together."
+    },
+    {
+      "suite": "moonbit",
+      "file": "core/json.mbt",
+      "prod_lines": 590,
+      "commits_90d": 11,
+      "commits_total": 11,
+      "reason": "Already deep: its interface is ToJson and FromJson of Request and Answer, nothing else to learn. tide-cli's rules (help handle) ask for both by hand, tagged by command and verb, since derive writes an enum as an array, with a round-trip test of each variant (core/core_test.mbt). It grows by one arm per command or field, in the commit that adds it; splitting the file would part a variant's writer from its reader and change no interface."
     }
   ],
   "kept_spans": [
