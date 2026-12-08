@@ -70,6 +70,14 @@
       "end": 198,
       "hash": "767b05014cb534c0",
       "reason": "run through the built program by every test of cmd/main that gives it a product: handle only reads the repository and writes what core answers. \"check: stray_file for a screenshot in the ledger\" and \"check: a ledger that keeps every rule answers what it checked\" hold the walk, the \"doctor names ...\" tests up.sh and node_modules, \"explore begin: a repository's first flow, and every field it lacks\" the writes"
+    },
+    {
+      "suite": "moonbit",
+      "file": "core/product.mbt",
+      "start": 13,
+      "end": 213,
+      "hash": "8d845d7ab710fefe",
+      "reason": "run through the built program by the seven \"doctor ...\" tests of cmd/main/main_wbtest.mbt, which assert each finding and its fix, \"doctor names WebDriverAgent not built and ios wda builds it once\" (ios_wbtest.mbt), and, for says_several, \"replay: flows go beside each other only where the product says so\" (beside_wbtest.mbt)"
     }
   ],
   "measured": {
