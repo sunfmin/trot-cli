@@ -86,6 +86,12 @@
       "metric": "uncovered_lines",
       "level": 1135.0,
       "reason": "The rise is one step, not a climb: the baselines before trot-cli#12 were the empty skeleton's (9 tests, 1094 source lines), and it measured the whole tool for the first time (93 tests, 6822 lines). It bought replay, explore, fix, iOS and lightbox, whose process code runs through the built program, unseen by coverage. Since then it is level (1153, 1129, 1135), and 1000 with argv read in process by request_wbtest.mbt"
+    },
+    {
+      "suite": "moonbit",
+      "metric": "test_seconds",
+      "level": 96.932,
+      "reason": "From 3.3 the step is the first measure of the whole tool (9 tests to 93). The rest bought a test per promise on real processes: a product and a browser for each flow, and runs beside each other with more of them than the bound, where fewer would not show it. CPU time also moves with the host's load. The no-op moon build each test makes is 0.06 s, so there is no shared setup to save; the gate is 42 s in all"
     }
   ],
   "measured": {
