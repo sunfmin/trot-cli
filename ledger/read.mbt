@@ -63,15 +63,21 @@ fn Fields::optional_count(self : Fields, key : String) -> Int32? {
 }
 
 ///|
-/// A text that may be `null` or left out.
-fn Fields::optional_text(self : Fields, key : String) -> String? {
+/// What `read` makes of `key`, or `None` when it is `null` or left out.
+fn[T] Fields::optional(self : Fields, key : String, read : () -> T) -> T? {
   match self.0.get(key) {
     None | Some(Null) => {
       self.1.push(key)
       None
     }
-    Some(_) => Some(self.text(key))
+    Some(_) => Some(read())
   }
+}
+
+///|
+/// A text that may be `null` or left out.
+fn Fields::optional_text(self : Fields, key : String) -> String? {
+  self.optional(key, () => self.text(key))
 }
 
 ///|
@@ -143,13 +149,7 @@ fn[T : @help.Table] Fields::optional_code(
   all : Array[T],
   default : T,
 ) -> T? {
-  match self.0.get(key) {
-    None | Some(Null) => {
-      self.1.push(key)
-      None
-    }
-    Some(_) => Some(self.code(key, all, default))
-  }
+  self.optional(key, () => self.code(key, all, default))
 }
 
 ///|

@@ -132,13 +132,7 @@ pub fn import_flows(
     return Err(faults)
   }
   file.opens(flows_kind, flows_version)
-  let language = match file.0.get("language") {
-    None | Some(Null) => {
-      file.1.push("language")
-      None
-    }
-    Some(_) => Some(file.language())
-  }
+  let language = file.optional("language", () => file.language())
   let flows : Array[Flow] = []
   for i, item in file.array("flows") {
     guard Fields::new(item, "a flow", faults) is Some(fields) else { continue }
