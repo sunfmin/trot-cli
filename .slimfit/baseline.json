@@ -102,6 +102,22 @@
       "end": 489,
       "hash": "3fe363fa32bf9afc",
       "reason": "run through the built program by the cmd/main tests that start it: main_wbtest.mbt (\"check: a ledger that keeps every rule answers what it checked\", the \"check: ...\" rules, \"flow list and show answer the ledger's flows\", \"finding list answers each finding with its flow\", \"a read of a ledger that does not read is refused with exit 3\"), explore_wbtest.mbt (\"finding list: the suggestions not yet decided\") and fix_wbtest.mbt (\"check --open names each open defect\"); the last arm is the exhaustive match's, for requests handled before answer is called"
+    },
+    {
+      "suite": "moonbit",
+      "file": "help/help.mbt",
+      "start": 618,
+      "end": 625,
+      "hash": "8eaeb9b70ef0d48e",
+      "reason": "tide-cli's generated skeleton (\"do not edit\"): the fault of a command there is not, which trot-cli never reaches: its one caller, Help::parse, names only a command the manual has"
+    },
+    {
+      "suite": "moonbit",
+      "file": "help/help.mbt",
+      "start": 662,
+      "end": 679,
+      "hash": "c888c995a0e62d3e",
+      "reason": "tide-cli's generated skeleton (\"do not edit\"): Help::paths gives each command a server's path, and trot-cli serves none, so it has no caller here; deleting it would be undone by the next tide-cli regeneration"
     }
   ],
   "kept_levels": [

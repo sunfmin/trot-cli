@@ -558,3 +558,20 @@ fn field(json : Json, key : String) -> Json? {
     None
   }
 }
+
+///|
+test "help <topic> answers its page, all the whole manual, and refuses one there is not" {
+  let manual = manual()
+  assert_eq(manual.topic_help("all"), manual.manual())
+  let ledger = manual.topic_help("ledger")
+  assert_true(ledger.contains("ledger"), msg=ledger)
+  assert_false(ledger == manual.manual())
+  let fault = try manual.topic_help("nosuch") catch {
+    @help.Faults([fault]) => fault
+    error => fail("not one fault: \{error}")
+  } noraise {
+    page => fail("answered a page: \{page}")
+  }
+  assert_true(fault.has_prefix("no topic `nosuch`; topics are "), msg=fault)
+  assert_true(fault.contains("ledger"), msg=fault)
+}
