@@ -78,6 +78,14 @@
       "end": 199,
       "hash": "3bfc00462f65d0d1",
       "reason": "run through the built program by the cmd/main tests that start it: main_wbtest.mbt (the \"check: ...\" rules, \"flow list and show answer the ledger's flows\", \"finding list answers each finding with its flow\", the \"doctor ...\" tests), explore_wbtest.mbt (\"explore begin: a repository's first flow, and every field it lacks\", \"explore: a flow explored and recorded passes its trial and then replays\"), fix_wbtest.mbt (\"fix filed records the issue and refuses a malformed one\", \"fix done: ...\"), lightbox_wbtest.mbt (\"lightbox flows: ...\", \"flow import: ...\", \"explore review: ...\"), replay_wbtest.mbt and ios_wbtest.mbt: it only reads and writes the product's files and hands each request to core, which decides every answer"
+    },
+    {
+      "suite": "moonbit",
+      "file": "ledger/read.mbt",
+      "start": 734,
+      "end": 853,
+      "hash": "31b78fd21f1d8b6a",
+      "reason": "run through the built program by the cmd/main tests that start it, each asserting the rule and the file named: main_wbtest.mbt (\"check: script_missing, a flow whose script is not there\", \"check: finding_unnamed, a defect its script does not name\", \"check: a withdrawn defect needs no name in its script\", \"check: finding_unregistered, a script naming a finding not there\", \"check: stray_file for a screenshot in the ledger\", \"check: a ledger that keeps every rule answers what it checked\"), lightbox_wbtest.mbt (\"check: step_unnamed for a step the script does not picture\", \"lightbox flows: writes what check takes and refuses a title twice\"), explore_wbtest.mbt (\"check: untried for a script changed since its trial run\") and fix_wbtest.mbt (\"check --open names each open defect\")"
     }
   ],
   "kept_levels": [
