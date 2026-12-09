@@ -283,10 +283,8 @@ pub fn lightbox_flows(
     )
     return (refused, [])
   }
-  let ledger = match language {
-    Some(_) => { ..ledger, language, }
-    None => ledger
-  }
+  let kept = if language is None { ledger.language } else { language }
+  let ledger = { ..ledger, language: kept, }
   (
     Flows(flows=FixedArray::from_array(ledger.ordered())),
     [..labels_write(language), (@ledger.flows_file, ledger.lightbox_flows())],
