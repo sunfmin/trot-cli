@@ -15,14 +15,6 @@
   "kept_files": [
     {
       "suite": "moonbit",
-      "file": "cmd/main/main.mbt",
-      "prod_lines": 714,
-      "commits_90d": 8,
-      "commits_total": 8,
-      "reason": "The binary's composition root, already deep: its interface is the CLI itself, and the tests drive it only by spawning the binary. About 460 of its lines are the manual: each command's help declared once, on the Command enum, and the parser, the --help output and the help topics are derived from it. The rest translates parsed argv into one @core.Request per command, checking each verb's options (misplaced, the --steps syntax, --cutoff with --basis) before @service.handle. The 8 commits in 90 days each added a command, which touches help and request together. Splitting it into files in the same package would change no interface and would separate two halves that change together."
-    },
-    {
-      "suite": "moonbit",
       "file": "core/json.mbt",
       "prod_lines": 590,
       "commits_90d": 11,
@@ -44,6 +36,30 @@
       "commits_90d": 14,
       "commits_total": 14,
       "reason": "Its list-shaped reports is gone: a Run answers its own report. Deep after that: Playwright's JSON, its colours, marks and endings are read here alone, behind plan, Run::report and replayed, which the tests cross as the service does. The churn was what a replay answers, growing a field at a time."
+    },
+    {
+      "suite": "moonbit",
+      "file": "cmd/main/main.mbt",
+      "prod_lines": 847,
+      "commits_90d": 18,
+      "commits_total": 18,
+      "reason": "Still the composition root kept at 714 lines: its interface is the CLI itself, and the tests drive it by starting the binary or, for argv, by request_wbtest.mbt. About 470 of its 847 lines are the manual: each command's help declared once on the Command enum, from which the parser, --help and the topics are derived; the rest turns parsed argv into one @core.Request per command before @service.handle. The commits since each added or reworded a command (--language, --order, runs beside each other, the lightbox calls), which touches help and request together; splitting it into files of the same package would change no interface and part two halves that change together."
+    },
+    {
+      "suite": "moonbit",
+      "file": "ledger/read.mbt",
+      "prod_lines": 722,
+      "commits_90d": 10,
+      "commits_total": 10,
+      "reason": "Deep: read(tree) -> Ledger, check, open_defects and named_findings/named_steps hide the ledger's whole on-disk format: every file's schema checked by Fields with each fault named at once, the flows' directory layout, histories that must start open, and the rules between files. Its churn is the format growing a field (language, order, steps, pictures) in the commit that adds it; parting the reader from the checker would split rules that read the same layout, and change no interface."
+    },
+    {
+      "suite": "moonbit",
+      "file": "core/explore.mbt",
+      "prod_lines": 507,
+      "commits_90d": 8,
+      "commits_total": 8,
+      "reason": "Deep: record, cutoff_decision, PlainRun::new, PlainRun::inversions and tried hold all of explore and finding's recording and the trial's judgment (every finding asserted as registered, each assertion inverted in turn, every fault at once) behind calls service makes in a line each (service.mbt, replay.mbt's trial). Its churn was commands growing a field (--order, the report's shape, lightbox); recording and the trial share the shaped writer, and splitting the file would change no interface."
     }
   ],
   "kept_spans": [
@@ -70,6 +86,54 @@
       "end": 213,
       "hash": "8d845d7ab710fefe",
       "reason": "run through the built program by the seven \"doctor ...\" tests of cmd/main/main_wbtest.mbt, which assert each finding and its fix, \"doctor names WebDriverAgent not built and ios wda builds it once\" (ios_wbtest.mbt), and, for says_several, \"replay: flows go beside each other only where the product says so\" (beside_wbtest.mbt)"
+    },
+    {
+      "suite": "moonbit",
+      "file": "service/service.mbt",
+      "start": 13,
+      "end": 199,
+      "hash": "3bfc00462f65d0d1",
+      "reason": "run through the built program by the cmd/main tests that start it: main_wbtest.mbt (the \"check: ...\" rules, \"flow list and show answer the ledger's flows\", \"finding list answers each finding with its flow\", the \"doctor ...\" tests), explore_wbtest.mbt (\"explore begin: a repository's first flow, and every field it lacks\", \"explore: a flow explored and recorded passes its trial and then replays\"), fix_wbtest.mbt (\"fix filed records the issue and refuses a malformed one\", \"fix done: ...\"), lightbox_wbtest.mbt (\"lightbox flows: ...\", \"flow import: ...\", \"explore review: ...\"), replay_wbtest.mbt and ios_wbtest.mbt: it only reads and writes the product's files and hands each request to core, which decides every answer"
+    },
+    {
+      "suite": "moonbit",
+      "file": "ledger/read.mbt",
+      "start": 734,
+      "end": 853,
+      "hash": "31b78fd21f1d8b6a",
+      "reason": "run through the built program by the cmd/main tests that start it, each asserting the rule and the file named: main_wbtest.mbt (\"check: script_missing, a flow whose script is not there\", \"check: finding_unnamed, a defect its script does not name\", \"check: a withdrawn defect needs no name in its script\", \"check: finding_unregistered, a script naming a finding not there\", \"check: stray_file for a screenshot in the ledger\", \"check: a ledger that keeps every rule answers what it checked\"), lightbox_wbtest.mbt (\"check: step_unnamed for a step the script does not picture\", \"lightbox flows: writes what check takes and refuses a title twice\"), explore_wbtest.mbt (\"check: untried for a script changed since its trial run\") and fix_wbtest.mbt (\"check --open names each open defect\")"
+    },
+    {
+      "suite": "moonbit",
+      "file": "core/lightbox.mbt",
+      "start": 274,
+      "end": 364,
+      "hash": "6d509632c76bb376",
+      "reason": "run through the built program by cmd/main/lightbox_wbtest.mbt, which asserts what lightbox_flows and import_flows answer and write: \"lightbox flows: writes what check takes and refuses a title twice\", \"lightbox flows --language: the ledger keeps it and check and lightbox take the file\", \"flow import: imealagent's five flows in order generate its file again\" (flow_exists, bad_flows) and \"flow import: a file's language is the ledger's and one in another is refused\"; nothing_pictured, above it, is held by core/lightbox_test.mbt"
+    },
+    {
+      "suite": "moonbit",
+      "file": "core/core.mbt",
+      "start": 412,
+      "end": 489,
+      "hash": "3fe363fa32bf9afc",
+      "reason": "run through the built program by the cmd/main tests that start it: main_wbtest.mbt (\"check: a ledger that keeps every rule answers what it checked\", the \"check: ...\" rules, \"flow list and show answer the ledger's flows\", \"finding list answers each finding with its flow\", \"a read of a ledger that does not read is refused with exit 3\"), explore_wbtest.mbt (\"finding list: the suggestions not yet decided\") and fix_wbtest.mbt (\"check --open names each open defect\"); the last arm is the exhaustive match's, for requests handled before answer is called"
+    },
+    {
+      "suite": "moonbit",
+      "file": "help/help.mbt",
+      "start": 618,
+      "end": 625,
+      "hash": "8eaeb9b70ef0d48e",
+      "reason": "tide-cli's generated skeleton (\"do not edit\"): the fault of a command there is not, which trot-cli never reaches: its one caller, Help::parse, names only a command the manual has"
+    },
+    {
+      "suite": "moonbit",
+      "file": "help/help.mbt",
+      "start": 662,
+      "end": 679,
+      "hash": "c888c995a0e62d3e",
+      "reason": "tide-cli's generated skeleton (\"do not edit\"): Help::paths gives each command a server's path, and trot-cli serves none, so it has no caller here; deleting it would be undone by the next tide-cli regeneration"
     }
   ],
   "kept_levels": [

@@ -1,0 +1,6 @@
+{
+  "mark": "not",
+  "sentence": "A command that only sets it: the flow file is stale until a second one runs, and `check` red.",
+  "source": "docs/adr/0008-one-language-of-the-labels.md:14",
+  "why": "d7e4ed5082ff records the owner's agreement and the language the owner writes labels in (trot-cli translates nothing); its behaviour is the next bullet's promise. b75bc90dd382 is a considered option the ADR rejected."
+}

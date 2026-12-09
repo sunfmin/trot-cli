@@ -1,0 +1,5 @@
+{
+  "mark": "promise",
+  "sentence": "**One language for the whole ledger**: qa/flows/labels.json holds it, `lightbox flows --language` sets it and writes the flow file in one go, and every later `lightbox flows` writes it again.",
+  "source": "docs/adr/0008-one-language-of-the-labels.md:5"
+}
