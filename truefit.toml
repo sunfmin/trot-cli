@@ -79,6 +79,10 @@ args = ["fail"]
 
 # The real runs of these two lease a simulator each: each is run holding one
 # slot of the host's `ios-simulator`, never the two at once on one slot.
+# `driven` reads of its first word only whether it is a path (a stand-in) or
+# a name (the real one), and finds the stub beside itself: Appium's it starts
+# as a program (executable, its `#!` line node), WebdriverIO's it imports as
+# a module (no `#!` line, not executable).
 [[standin]]
 name = "appium"
 run = ["testdata/ios-stubs/driven", "testdata/ios-stubs/modules/appium/main.mjs"]
