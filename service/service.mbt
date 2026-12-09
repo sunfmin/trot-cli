@@ -37,7 +37,8 @@ pub async fn handle(request : @core.Request) -> @core.Answer {
         dir,
         @core.import_flows(dir, ledger, file, text("\{dir}/\{file}"), engine),
       )
-    LightboxFlows(_) => write(dir, @core.lightbox_flows(dir, ledger))
+    LightboxFlows(language~, ..) =>
+      write(dir, @core.lightbox_flows(dir, ledger, language))
     Explore(verb=Done(cutoff~, up_timeout~, ..), ..) =>
       trial(
         request,

@@ -6,7 +6,7 @@ fn record(
 ) -> (@core.Answer, Array[@core.Write]) {
   @core.record(
     Finding(verb~, dir="."),
-    { entries: [entry], problems: [], },
+    { entries: [entry], language: None, problems: [], },
     "2026-12-08",
   )
 }
@@ -153,7 +153,7 @@ fn four_flows() -> @ledger.Ledger {
     ..entry,
     flow: { ..entry.flow, name, title: name, order: Some(i + 1), },
   })
-  { entries: FixedArray::from_array(entries), problems: [], }
+  { entries: FixedArray::from_array(entries), language: None, problems: [], }
 }
 
 ///|

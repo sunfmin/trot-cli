@@ -1,0 +1,10 @@
+{
+  "tree": "ace0ecacfdfb5ef0a818faa232d54c7da58577b5+d26dff5e6629e43a",
+  "lines": 87,
+  "serves": "trot-cli#31",
+  "considered": "optional_text and optional_code's repeated null-or-absent match, folded into Fields::optional and reused for the language; a file and a command of its own for setting the language, folded into lightbox flows --language; is_name for the tag, which refuses capitals lightbox takes",
+  "reviewer": "codex:01a2589f-a61a-7032-a369-1320565ed430:default",
+  "author": "claude-code:a7e4a79c-2a03-56c0-8744-91940a76c293:opus",
+  "cut": "In ledger/read.mbt, route optional_count through Fields::optional alongside optional_text and optional_code, keeping its count parser and diagnostics; in core/lightbox.mbt, select the supplied language or the stored fallback and construct the updated ledger once, keeping labels.json writes conditional on an explicit language.",
+  "answer": "core/lightbox.mbt: done, the ledger is built once. optional_count: left, it is not the change's and would be no shorter: no other reader of a count exists to pass, so the closure would hold the key's record, the match and a stand-in value for the fault, as many lines as now"
+}

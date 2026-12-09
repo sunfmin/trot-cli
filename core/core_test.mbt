@@ -95,7 +95,8 @@ test "a request is its command under `command`, its verb under `verb`" {
         verb=Import(file="lightbox.flows.json", engine=Appium),
         dir=".",
       ),
-      @core.Request::LightboxFlows(dir="."),
+      @core.Request::LightboxFlows(language=None, dir="."),
+      @core.Request::LightboxFlows(language=Some("zh-Hans"), dir="."),
       @core.Request::Ios(
         verb=Start(up_timeout=@core.UpTimeout::new(60)),
         dir=".",

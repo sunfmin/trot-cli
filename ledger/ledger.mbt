@@ -11,6 +11,12 @@ pub let flows_dir : String = "qa/flows"
 pub let definition_file : String = "flow.json"
 
 ///|
+/// The file, from the repository's root, that says the one language the
+/// flows' labels are written in: beside the flows it speaks for. A ledger may
+/// lack it.
+pub let labels_path : String = "qa/flows/labels.json"
+
+///|
 /// The format of every ledger file: raised when a field is renamed, removed
 /// or changes meaning.
 pub let format_version : Int32 = 1
@@ -392,6 +398,9 @@ fn Tree::has(self : Tree, path : String) -> Bool {
 #derive(Debug)
 pub(all) struct Ledger {
   entries : FixedArray[Entry]
+  /// The tag of the language the flows' labels are written in, such as
+  /// `zh-Hans`: `None` when the ledger does not say.
+  language : String?
   problems : FixedArray[Problem]
 }
 

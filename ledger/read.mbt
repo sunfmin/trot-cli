@@ -63,15 +63,21 @@ fn Fields::optional_count(self : Fields, key : String) -> Int32? {
 }
 
 ///|
-/// A text that may be `null` or left out.
-fn Fields::optional_text(self : Fields, key : String) -> String? {
+/// What `read` makes of `key`, or `None` when it is `null` or left out.
+fn[T] Fields::optional(self : Fields, key : String, read : () -> T) -> T? {
   match self.0.get(key) {
     None | Some(Null) => {
       self.1.push(key)
       None
     }
-    Some(_) => Some(self.text(key))
+    Some(_) => Some(read())
   }
+}
+
+///|
+/// A text that may be `null` or left out.
+fn Fields::optional_text(self : Fields, key : String) -> String? {
+  self.optional(key, () => self.text(key))
 }
 
 ///|
@@ -143,13 +149,7 @@ fn[T : @help.Table] Fields::optional_code(
   all : Array[T],
   default : T,
 ) -> T? {
-  match self.0.get(key) {
-    None | Some(Null) => {
-      self.1.push(key)
-      None
-    }
-    Some(_) => Some(self.code(key, all, default))
-  }
+  self.optional(key, () => self.code(key, all, default))
 }
 
 ///|
@@ -201,6 +201,44 @@ fn is_name(text : String) -> Bool {
     first = false
   }
   !first
+}
+
+///|
+/// Whether `text` is a language tag as lightbox takes one: letters and digits,
+/// `-` between its parts.
+pub fn is_language(text : String) -> Bool {
+  text
+  .split("-")
+  .all(part => {
+    !part.is_empty() &&
+    part
+    .iter()
+    .all(c => {
+      (c >= 'a' && c <= 'z') || (c >= 'A' && c <= 'Z') || (c >= '0' && c <= '9')
+    })
+  })
+}
+
+///|
+/// The `language` of labels: a tag.
+fn Fields::language(self : Fields) -> String {
+  let language = self.text("language")
+  if language != "" && !is_language(language) {
+    self.2.push(
+      "`language` `\{language}` is no language tag, such as `en` or `zh-Hans`",
+    )
+  }
+  language
+}
+
+///|
+/// The language `labels.json` holds; what is wrong with it, in `faults`.
+fn labels_from(json : Json, faults : Array[String]) -> String {
+  guard Fields::new(json, "the file", faults) is Some(fields) else { return "" }
+  fields.header("labels")
+  let language = fields.language()
+  fields.finish()
+  language
 }
 
 ///|
@@ -543,7 +581,7 @@ fn[T] read_file(
 }
 
 ///|
-/// `read_file` of a file a flow may lack, that names nothing.
+/// `read_file` of a file the ledger may lack, that names nothing.
 fn[T] read_optional(
   tree : Tree,
   file : String,
@@ -567,8 +605,13 @@ pub fn read(tree : Tree) -> Ledger {
     problems.push(
       problem(NoLedger, qa_dir + "/", "there is no `\{qa_dir}/` directory"),
     )
-    return { entries: [], problems: FixedArray::from_array(problems), }
+    return {
+      entries: [],
+      language: None,
+      problems: FixedArray::from_array(problems),
+    }
   }
+  let language = read_optional(tree, labels_path, problems, labels_from)
   let entries = []
   for dir in flow_dirs(tree) {
     let file = "\{flows_dir}/\{dir}/\{definition_file}"
@@ -647,6 +690,7 @@ pub fn read(tree : Tree) -> Ledger {
   }
   {
     entries: FixedArray::from_array(entries),
+    language,
     problems: FixedArray::from_array(problems),
   }
 }

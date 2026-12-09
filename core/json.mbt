@@ -60,8 +60,13 @@ pub impl ToJson for Request with fn to_json(self) {
         "engine": ToJson::to_json(engine),
         "dir": ToJson::to_json(dir),
       }
-    LightboxFlows(dir~) =>
-      { "command": "lightbox", "verb": "flows", "dir": ToJson::to_json(dir) }
+    LightboxFlows(language~, dir~) =>
+      {
+        "command": "lightbox",
+        "verb": "flows",
+        "language": optional_json(language),
+        "dir": ToJson::to_json(dir),
+      }
     Finding(verb=List(flow~, kind~, open~), dir~) =>
       verb_json("finding", "list", flow, dir, {
         "kind": optional_json(kind),
@@ -251,7 +256,8 @@ pub impl @json.FromJson for Request with fn from_json(json, path) {
         ),
         dir~,
       )
-    ("lightbox", "flows") => LightboxFlows(dir~)
+    ("lightbox", "flows") =>
+      LightboxFlows(language=optional_from(object.get("language"), path), dir~)
     ("finding", "list") => {
       let flow = optional_from(object.get("flow"), path)
       let kind = optional_code(object.get("kind"), @ledger.Kind::all(), path)

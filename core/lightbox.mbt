@@ -265,10 +265,11 @@ pub fn nothing_pictured(entry : @ledger.Entry, run : Run) -> Answer {
 
 ///|
 /// What `lightbox flows` answers and writes: the ledger's flows as
-/// `lightbox.flows.json`.
+/// `lightbox.flows.json`, and `language`, when given, as their labels' one.
 pub fn lightbox_flows(
   dir : String,
   ledger : @ledger.Ledger,
+  language : String?,
 ) -> (Answer, Array[Write]) {
   let problems = [..ledger.problems, ..@ledger.titles_twice(ledger)]
   if problems.length() > 0 {
@@ -282,16 +283,27 @@ pub fn lightbox_flows(
     )
     return (refused, [])
   }
+  let kept = if language is None { ledger.language } else { language }
+  let ledger = { ..ledger, language: kept, }
   (
     Flows(flows=FixedArray::from_array(ledger.ordered())),
-    [(@ledger.flows_file, ledger.lightbox_flows())],
+    [..labels_write(language), (@ledger.flows_file, ledger.lightbox_flows())],
   )
 }
 
 ///|
+/// The write that keeps `language` as the labels'; none for `None`.
+fn labels_write(language : String?) -> Array[Write] {
+  match language {
+    Some(language) => [(@ledger.labels_path, @ledger.labels_json(language))]
+    None => []
+  }
+}
+
+///|
 /// What `flow import` answers and writes: the definition of each flow of
-/// `file`, of text `text` (`None` when it is not a file), driven by `engine`.
-/// All of them or none.
+/// `file`, of text `text` (`None` when it is not a file), driven by `engine`,
+/// and the language of their labels, when the file says it. All or none.
 pub fn import_flows(
   dir : String,
   ledger : @ledger.Ledger,
@@ -310,8 +322,8 @@ pub fn import_flows(
     Some(text) => @ledger.import_flows(text, engine)
     None => Err(["it is not a file of `\{dir}`"])
   }
-  let flows = match read {
-    Ok(flows) => flows
+  let (flows, language) = match read {
+    Ok(read) => read
     Err(faults) => {
       let refused = Answer::refuse(
         BadFlows,
@@ -320,6 +332,16 @@ pub fn import_flows(
       )
       return (refused, [])
     }
+  }
+  if !ledger.entries.is_empty() &&
+    (ledger.language, language) is (Some(ours), Some(theirs)) &&
+    ours != theirs {
+    let refused = Answer::refuse(
+      BadFlows,
+      "`\{file}` cannot be imported: its `language` is `\{theirs}`, and the ledger's labels are in `\{ours}`",
+      "write its names and descriptions in `\{ours}`, then import it",
+    )
+    return (refused, [])
   }
   let had = flows.filter(flow => ledger.entry(flow.name) is Some(_))
   if had.length() > 0 {
@@ -331,13 +353,14 @@ pub fn import_flows(
     )
     return (refused, [])
   }
+  let writes = flows.map(flow => {
+    (
+      @ledger.flow_path(flow.name, @ledger.definition_file),
+      ToJson::to_json(flow),
+    )
+  })
   (
     Flows(flows=FixedArray::from_array(flows)),
-    flows.map(flow => {
-      (
-        @ledger.flow_path(flow.name, @ledger.definition_file),
-        ToJson::to_json(flow),
-      )
-    }),
+    [..labels_write(language), ..writes],
   )
 }

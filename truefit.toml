@@ -324,3 +324,21 @@ source = "docs/adr/0007-runs-beside-each-other.md:8"
 check = ["test a port given before is not given again though nothing listens on it"]
 why = "One thread picks and records the port with nothing awaited between the two, so two runs cannot interleave there; the test asks for a port while the system's next ones are given and not yet listened on."
 why_forever = true
+
+[[promise]]
+name = "one-language-of-the-labels"
+says = "**One language for the whole ledger**: qa/flows/labels.json holds it, `lightbox flows --language` sets it and writes the flow file in one go, and every later `lightbox flows` writes it again. A ledger without one is whole, and writes none."
+source = "docs/adr/0008-one-language-of-the-labels.md:5"
+check = ["test lightbox flows --language: the ledger keeps it and check and lightbox take the file", "test lightbox flows: writes what check takes and refuses a title twice", "test check: schema for a labels.json whose language is no tag"]
+
+[[promise]]
+name = "import-takes-the-language"
+says = "**An import takes the file's language**: `flow import` keeps it as the ledger's, and refuses a file in another language than the flows the ledger has."
+source = "docs/adr/0008-one-language-of-the-labels.md:6"
+check = ["test flow import: a file's language is the ledger's and one in another is refused"]
+
+[[promise]]
+name = "import-names-any-title"
+says = "**An import names any title**: a title with no letter a-z or digit, or whose letters make a name an earlier flow has, is named by its place in the file, `flow-3`; labels in Chinese could not be imported otherwise."
+source = "docs/adr/0008-one-language-of-the-labels.md:7"
+check = ["test flow import: a file's language is the ledger's and one in another is refused"]

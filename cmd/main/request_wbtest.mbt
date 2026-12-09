@@ -65,6 +65,9 @@ test "a command's argument missing or another verb's is refused with what it tak
     (
       "replay --flow cart,,browse", "`--flow` takes flow names, comma-separated, none empty",
     ),
+    (
+      "lightbox flows --language zh_Hans", "`--language` is a language tag, such as `en` or `zh-Hans`, not `zh_Hans`",
+    ),
     ("ios session", "`ios session` takes `start` or `stop`"),
     ("ios screen start", "`ios screen` takes no action"),
     ("ios wda --quality high", "`ios wda` takes no `--quality`"),
