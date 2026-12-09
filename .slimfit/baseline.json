@@ -44,6 +44,14 @@
       "commits_90d": 18,
       "commits_total": 18,
       "reason": "Still the composition root kept at 714 lines: its interface is the CLI itself, and the tests drive it by starting the binary or, for argv, by request_wbtest.mbt. About 470 of its 847 lines are the manual: each command's help declared once on the Command enum, from which the parser, --help and the topics are derived; the rest turns parsed argv into one @core.Request per command before @service.handle. The commits since each added or reworded a command (--language, --order, runs beside each other, the lightbox calls), which touches help and request together; splitting it into files of the same package would change no interface and part two halves that change together."
+    },
+    {
+      "suite": "moonbit",
+      "file": "ledger/read.mbt",
+      "prod_lines": 722,
+      "commits_90d": 10,
+      "commits_total": 10,
+      "reason": "Deep: read(tree) -> Ledger, check, open_defects and named_findings/named_steps hide the ledger's whole on-disk format: every file's schema checked by Fields with each fault named at once, the flows' directory layout, histories that must start open, and the rules between files. Its churn is the format growing a field (language, order, steps, pictures) in the commit that adds it; parting the reader from the checker would split rules that read the same layout, and change no interface."
     }
   ],
   "kept_spans": [
