@@ -15,14 +15,6 @@
   "kept_files": [
     {
       "suite": "moonbit",
-      "file": "cmd/main/main.mbt",
-      "prod_lines": 714,
-      "commits_90d": 8,
-      "commits_total": 8,
-      "reason": "The binary's composition root, already deep: its interface is the CLI itself, and the tests drive it only by spawning the binary. About 460 of its lines are the manual: each command's help declared once, on the Command enum, and the parser, the --help output and the help topics are derived from it. The rest translates parsed argv into one @core.Request per command, checking each verb's options (misplaced, the --steps syntax, --cutoff with --basis) before @service.handle. The 8 commits in 90 days each added a command, which touches help and request together. Splitting it into files in the same package would change no interface and would separate two halves that change together."
-    },
-    {
-      "suite": "moonbit",
       "file": "core/json.mbt",
       "prod_lines": 590,
       "commits_90d": 11,
@@ -44,6 +36,14 @@
       "commits_90d": 14,
       "commits_total": 14,
       "reason": "Its list-shaped reports is gone: a Run answers its own report. Deep after that: Playwright's JSON, its colours, marks and endings are read here alone, behind plan, Run::report and replayed, which the tests cross as the service does. The churn was what a replay answers, growing a field at a time."
+    },
+    {
+      "suite": "moonbit",
+      "file": "cmd/main/main.mbt",
+      "prod_lines": 847,
+      "commits_90d": 18,
+      "commits_total": 18,
+      "reason": "Still the composition root kept at 714 lines: its interface is the CLI itself, and the tests drive it by starting the binary or, for argv, by request_wbtest.mbt. About 470 of its 847 lines are the manual: each command's help declared once on the Command enum, from which the parser, --help and the topics are derived; the rest turns parsed argv into one @core.Request per command before @service.handle. The commits since each added or reworded a command (--language, --order, runs beside each other, the lightbox calls), which touches help and request together; splitting it into files of the same package would change no interface and part two halves that change together."
     }
   ],
   "kept_spans": [
