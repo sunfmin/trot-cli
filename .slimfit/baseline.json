@@ -94,6 +94,14 @@
       "end": 364,
       "hash": "6d509632c76bb376",
       "reason": "run through the built program by cmd/main/lightbox_wbtest.mbt, which asserts what lightbox_flows and import_flows answer and write: \"lightbox flows: writes what check takes and refuses a title twice\", \"lightbox flows --language: the ledger keeps it and check and lightbox take the file\", \"flow import: imealagent's five flows in order generate its file again\" (flow_exists, bad_flows) and \"flow import: a file's language is the ledger's and one in another is refused\"; nothing_pictured, above it, is held by core/lightbox_test.mbt"
+    },
+    {
+      "suite": "moonbit",
+      "file": "core/core.mbt",
+      "start": 412,
+      "end": 489,
+      "hash": "3fe363fa32bf9afc",
+      "reason": "run through the built program by the cmd/main tests that start it: main_wbtest.mbt (\"check: a ledger that keeps every rule answers what it checked\", the \"check: ...\" rules, \"flow list and show answer the ledger's flows\", \"finding list answers each finding with its flow\", \"a read of a ledger that does not read is refused with exit 3\"), explore_wbtest.mbt (\"finding list: the suggestions not yet decided\") and fix_wbtest.mbt (\"check --open names each open defect\"); the last arm is the exhaustive match's, for requests handled before answer is called"
     }
   ],
   "kept_levels": [
