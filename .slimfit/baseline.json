@@ -89,7 +89,7 @@
   "measured": {
     "moonbit": {
       "uncovered_lines": 994,
-      "test_seconds": 83.612
+      "test_seconds": 97.937
     }
   }
 }
