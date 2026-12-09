@@ -86,6 +86,14 @@
       "end": 853,
       "hash": "31b78fd21f1d8b6a",
       "reason": "run through the built program by the cmd/main tests that start it, each asserting the rule and the file named: main_wbtest.mbt (\"check: script_missing, a flow whose script is not there\", \"check: finding_unnamed, a defect its script does not name\", \"check: a withdrawn defect needs no name in its script\", \"check: finding_unregistered, a script naming a finding not there\", \"check: stray_file for a screenshot in the ledger\", \"check: a ledger that keeps every rule answers what it checked\"), lightbox_wbtest.mbt (\"check: step_unnamed for a step the script does not picture\", \"lightbox flows: writes what check takes and refuses a title twice\"), explore_wbtest.mbt (\"check: untried for a script changed since its trial run\") and fix_wbtest.mbt (\"check --open names each open defect\")"
+    },
+    {
+      "suite": "moonbit",
+      "file": "core/lightbox.mbt",
+      "start": 274,
+      "end": 364,
+      "hash": "6d509632c76bb376",
+      "reason": "run through the built program by cmd/main/lightbox_wbtest.mbt, which asserts what lightbox_flows and import_flows answer and write: \"lightbox flows: writes what check takes and refuses a title twice\", \"lightbox flows --language: the ledger keeps it and check and lightbox take the file\", \"flow import: imealagent's five flows in order generate its file again\" (flow_exists, bad_flows) and \"flow import: a file's language is the ledger's and one in another is refused\"; nothing_pictured, above it, is held by core/lightbox_test.mbt"
     }
   ],
   "kept_levels": [

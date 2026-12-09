@@ -102,3 +102,40 @@ test "what lightbox refuses is answered with its own message and fix" {
   })
   assert_true(@core.lightbox_answer(0, "") is Err(_))
 }
+
+///|
+test "a review whose run pictured no step is refused with why it pictured none" {
+  let entry = checkout(None)
+  let why = run => {
+    guard @core.nothing_pictured(entry, run) is Refused(faults=[fault], ..) else {
+      fail("not one fault")
+    }
+    assert_eq(fault.code, Lightbox)
+    let said = "lightbox: the run of `e2e/checkout.spec.ts` pictured no step to review: "
+    guard fault.message.strip_prefix(said) is Some(why) else {
+      fail(fault.message)
+    }
+    why.to_owned()
+  }
+  // The product never came up: its log says why.
+  assert_eq(
+    why(@core.Run::NotUp(log="port 3000 is taken")),
+    "port 3000 is taken",
+  )
+  // A test broke before it pictured anything: where it was cut off.
+  let cut = why(
+    @core.Run::Ran(report=Some(report([("a", broke)])), output="", up_ms=None),
+  )
+  assert_true(cut.has_prefix("cut off in `a`: "), msg=cut)
+  // Every test passed, and none attached a picture.
+  assert_eq(
+    why(
+      @core.Run::Ran(
+        report=Some(report([("a", passed)])),
+        output="",
+        up_ms=None,
+      ),
+    ),
+    "no test attached a picture named `[step:<name>]`",
+  )
+}
