@@ -1,12 +1,12 @@
 {
   "suites": {
     "moonbit": {
-      "prod_lines": 6950,
-      "test_lines": 3251,
-      "tests": 109,
+      "prod_lines": 7037,
+      "test_lines": 3346,
+      "tests": 114,
       "failures": 0,
       "test_seconds": 3.342,
-      "covered_lines": 1629,
+      "covered_lines": 1668,
       "uncovered_lines": 193
     }
   },
@@ -57,35 +57,11 @@
     },
     {
       "suite": "moonbit",
-      "file": "cmd/main/main.mbt",
-      "start": 658,
-      "end": 678,
-      "hash": "e4537b5f083e8020",
-      "reason": "run through the built program by \"explore begin: a repository's first flow, and every field it lacks\" (cmd/main/explore_wbtest.mbt), which asserts the steps and the order it reads"
-    },
-    {
-      "suite": "moonbit",
-      "file": "cmd/main/main.mbt",
-      "start": 861,
-      "end": 885,
-      "hash": "aa20c18bfd653010",
-      "reason": "main itself, run through the built program by \"--version names the binary and its stamped version\", \"--help answers the manual's index\" and \"a command there is not is refused: usage, exit 2\" (cmd/main/main_wbtest.mbt)"
-    },
-    {
-      "suite": "moonbit",
       "file": "service/ios.mbt",
       "start": 15,
       "end": 379,
       "hash": "b67bb232600ef54b",
       "reason": "run through the built program by cmd/main/ios_wbtest.mbt, on stand-ins held to the real programs by truefit contract: the \"ios replay: ...\" tests (a run, and a product, lease, session, element or release that fails, and an interrupt), \"ios session: started once then looked at and stopped and given back\", \"ios session: a simulator leased to another since is not released\", \"doctor names WebDriverAgent not built and ios wda builds it once\" and \"ios wda: a build that fails leaves nothing a session would take\""
-    },
-    {
-      "suite": "moonbit",
-      "file": "service/service.mbt",
-      "start": 13,
-      "end": 198,
-      "hash": "767b05014cb534c0",
-      "reason": "run through the built program by every test of cmd/main that gives it a product: handle only reads the repository and writes what core answers. \"check: stray_file for a screenshot in the ledger\" and \"check: a ledger that keeps every rule answers what it checked\" hold the walk, the \"doctor names ...\" tests up.sh and node_modules, \"explore begin: a repository's first flow, and every field it lacks\" the writes"
     },
     {
       "suite": "moonbit",
@@ -112,8 +88,8 @@
   ],
   "measured": {
     "moonbit": {
-      "uncovered_lines": 1000,
-      "test_seconds": 101.045
+      "uncovered_lines": 994,
+      "test_seconds": 83.612
     }
   }
 }
