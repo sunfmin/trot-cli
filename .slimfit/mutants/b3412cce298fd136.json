@@ -1,0 +1,22 @@
+{
+  "tree": "384c3d01dd21870d5e2742dca6f716bae4e4c0d0+bcb2af899d438351",
+  "picker": "codex:01a258a2-e9df-7e02-8723-69e74ec6ca8f:default",
+  "author": "claude-code:a73ecb46-7e59-5c74-9f2d-839a11c34db1:opus",
+  "picks": {
+    "moonbit": [
+      {
+        "name": "ledger/read.mbt:217:62: replace >= with < in is_language [m-67670646156aef0c]",
+        "why": "The tests cover letters and an underscore, so they can miss a validator that rejects digits and accepts punctuation below `0`, such as `!`.",
+        "outcome": "killed",
+        "first_outcome": "survived"
+      },
+      {
+        "name": "ledger/lightbox.mbt:145:15: replace taken(name) with false in import_flows [m-656b73d92e3ed533]",
+        "why": "The tests exercise positional names and duplicate titles, but never import `Flow 2` followed by `取消`, whose positional name would collide with the first flow's `flow-2`.",
+        "outcome": "killed",
+        "first_outcome": "survived"
+      }
+    ]
+  },
+  "added_lines": 128
+}

@@ -1,0 +1,29 @@
+{
+  "tip": "384c3d01dd21870d5e2742dca6f716bae4e4c0d0",
+  "from": "f8d3daa3afdaddde774743c892af30064d14e9c6",
+  "pool": 33,
+  "drawn": {
+    "moonbit": [
+      {
+        "name": "ledger/read.mbt:226:6: replace language != \"\" && !is_language(language) with false in Fields::language [m-03d5b779b555364a]",
+        "outcome": "killed"
+      },
+      {
+        "name": "ledger/read.mbt:217:30: replace || with && in is_language [m-781b152562bf0e88]",
+        "outcome": "killed"
+      },
+      {
+        "name": "ledger/lightbox.mbt:142:19: replace made == \"\" || taken(made) with true in import_flows [m-26717a44fe3602c6]",
+        "outcome": "killed"
+      },
+      {
+        "name": "ledger/read.mbt:226:15: replace != with == in Fields::language [m-9320c150f1899071]",
+        "outcome": "killed"
+      },
+      {
+        "name": "ledger/lightbox.mbt:145:15: replace taken(name) with true in import_flows [m-f7f5d181c2b480e6]",
+        "outcome": "killed"
+      }
+    ]
+  }
+}

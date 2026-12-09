@@ -173,3 +173,23 @@ test "a flow's replay record is read, and schema-checked" {
     @ledger.is_replay_record("qa/flows/checkout/findings/replay.json"),
   )
 }
+
+///|
+test "a language tag is letters and digits, `-` between its parts" {
+  let tags = ["en", "zh-Hans", "es-419", "de-1996", "en!", "zh_Hans", "en-", ""]
+  assert_eq(tags.filter(@ledger.is_language), [
+    "en", "zh-Hans", "es-419", "de-1996",
+  ])
+}
+
+///|
+test "a flow file whose flow's place is an earlier flow's name is refused" {
+  let flows = ["Flow 2", "取消"].map(title => {
+    "{\"name\": \"\{title}\", \"description\": \"d\", \"steps\": [{\"name\": \"n\", \"description\": \"d\", \"screen\": \"s\", \"state\": \"t\"}]}"
+  })
+  let file = "{\"kind\": \"lightbox.flows\", \"version\": 1, \"flows\": [\{flows.join(", ")}]}"
+  guard @ledger.import_flows(file, Playwright) is Err(faults) else {
+    fail("imported two flows of one name")
+  }
+  assert_eq(faults, ["two flows would be named `flow-2`"])
+}
