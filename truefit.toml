@@ -331,7 +331,7 @@ why_forever = true
 
 [[promise]]
 name = "one-language-of-the-labels"
-says = "**One language for the whole ledger**: qa/flows/labels.json holds it, `lightbox flows --language` sets it and writes the flow file in one go, and every later `lightbox flows` writes it again. A ledger without one is whole, and writes none."
+says = "**One language for the whole ledger**: qa/flows/labels.json holds it, `lightbox flows --language` sets it and writes the flow file in one go, and every later `lightbox flows` writes it again."
 source = "docs/adr/0008-one-language-of-the-labels.md:5"
 check = ["test lightbox flows --language: the ledger keeps it and check and lightbox take the file", "test lightbox flows: writes what check takes and refuses a title twice", "test check: schema for a labels.json whose language is no tag"]
 
