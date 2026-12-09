@@ -84,6 +84,14 @@ pub impl @json.FromJson for Flow with fn from_json(json, path) {
 }
 
 ///|
+/// `labels.json` of a ledger whose labels are in `language`.
+pub fn labels_json(language : String) -> Json {
+  let object = header("labels")
+  object["language"] = Json::string(language)
+  Json::object(object)
+}
+
+///|
 pub impl ToJson for Change with fn to_json(self) {
   {
     "status": ToJson::to_json(self.status),

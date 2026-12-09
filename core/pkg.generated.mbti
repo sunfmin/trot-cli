@@ -45,7 +45,7 @@ pub let ledger_exit : Int32
 
 pub fn lightbox_answer(Int32, String) -> Result[@json.Json, Answer]
 
-pub fn lightbox_flows(String, @ledger.Ledger) -> (Answer, Array[(String, @json.Json)])
+pub fn lightbox_flows(String, @ledger.Ledger, String?) -> (Answer, Array[(String, @json.Json)])
 
 pub fn lightbox_refusal(String, String) -> Answer
 
@@ -367,7 +367,7 @@ pub(all) enum Request {
   Explore(verb~ : ExploreVerb, dir~ : String)
   Ios(verb~ : IosVerb, dir~ : String)
   Replay(flows~ : FixedArray[String], up_timeout~ : UpTimeout, lightbox~ : Bool, dir~ : String)
-  LightboxFlows(dir~ : String)
+  LightboxFlows(language~ : String?, dir~ : String)
   Fix(verb~ : FixVerb, dir~ : String)
 }
 pub fn Request::dir(Self) -> String

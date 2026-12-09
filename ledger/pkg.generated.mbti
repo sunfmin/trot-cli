@@ -24,9 +24,15 @@ pub let flows_file : String
 
 pub let format_version : Int32
 
-pub fn import_flows(String, Engine) -> Result[Array[Flow], Array[String]]
+pub fn import_flows(String, Engine) -> Result[(Array[Flow], String?), Array[String]]
+
+pub fn is_language(String) -> Bool
 
 pub fn is_replay_record(String) -> Bool
+
+pub fn labels_json(String) -> @json.Json
+
+pub let labels_path : String
 
 pub fn named_findings(String) -> Array[String]
 
@@ -136,6 +142,7 @@ pub impl @help.Table for Kind
 #derive(@debug.Debug)
 pub(all) struct Ledger {
   entries : FixedArray[Entry]
+  language : String?
   problems : FixedArray[Problem]
 }
 pub fn Ledger::entry(Self, String) -> Entry?

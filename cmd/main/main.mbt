@@ -85,7 +85,7 @@ impl @help.Command for Command with fn help(self) {
             #|
             #|`flow list` answers `{"flows": [<flow>, …]}`, each as its `flow.json` holds it, sorted by name. `flow show <flow>` answers `{"flow": <flow>, "findings": [<finding>, …], "decisions": [<decision>, …], "replay": <its last replay's record, or null>, "trial": <the trial its script passed, or null>}`; a flow the ledger has not is refused `no_flow`, exit 4.
             #|
-            #|`flow import lightbox.flows.json` is run once per product, for one whose flow file was written by hand: it defines each flow of the file, in its order, as `qa/flows/<flow>/flow.json`, and answers them as `flow list` does. A flow's `title` is its name in the file, and its name that title in lowercase, `-` between its words; its engine is `--engine`, and it has no script until it is explored (`explore begin --flow <flow> --script <path>`): `check` takes it so, and `replay` leaves it out. The path is from the repository's root. A file that is not lightbox's flow file is refused `bad_flows`, exit 2, and one with a flow the ledger has, `flow_exists`, exit 7; neither writes anything. Then run `trot-cli lightbox flows`: from then on the file is generated.
+            #|`flow import lightbox.flows.json` is run once per product, for one whose flow file was written by hand: it defines each flow of the file, in its order, as `qa/flows/<flow>/flow.json`, and answers them as `flow list` does. A flow's `title` is its name in the file, and its name that title in lowercase, the letters a-z and digits of it, `-` between its words, or `flow-<n>`, its place in the file, when that leaves nothing or an earlier flow's name; its engine is `--engine`, and it has no script until it is explored (`explore begin --flow <flow> --script <path>`): `check` takes it so, and `replay` leaves it out. The path is from the repository's root. The file's `language`, when it has one, becomes the ledger's. A file that is not lightbox's flow file, or is in another language than the flows the ledger has, is refused `bad_flows`, exit 2, and one with a flow the ledger has, `flow_exists`, exit 7; neither writes anything. Then run `trot-cli lightbox flows`: from then on the file is generated.
             #|
             #|`list` and `show`:
             #|
@@ -119,10 +119,10 @@ impl @help.Command for Command with fn help(self) {
           #|
           #|You drive the product yourself (for the web, the Playwright CLI against `qa/up.sh <port>`; for iOS, `trot-cli ios --help`, which also says how its script differs, and how many simulators `done` and `review` take and how to hold a slot for each); trot-cli holds what you record to its rules. The order:
           #|
-          #|1. `explore begin --flow checkout --title "Check out" --description "A shopper buys what is in the cart" --script e2e/checkout.spec.ts --steps "cart: two items | Open the cart | Each item with its price, and the total"` writes the flow's `flow.json`. A new flow takes all four; on a flow the ledger has, each option given replaces that field, and none changes nothing. `--order 3` places the flow third in lightbox's list, new or not: the flows from there on move one down, every flow is numbered by its place, and each whose `order` changed is written. It answers the flow as `flow show` does: its findings to reconcile, its last replay.
+          #|1. `explore begin --flow checkout --title "Check out" --description "A shopper buys what is in the cart" --script e2e/checkout.spec.ts --steps "cart: two items | Open the cart | Each item with its price, and the total"` writes the flow's `flow.json`. A new flow takes all four. Write the title, the description and each step's name and description in the first language of `lightbox languages`; `lightbox help flows` says the rest, and how to work a product's flows out. On a flow the ledger has, each option given replaces that field, and none changes nothing. `--order 3` places the flow third in lightbox's list, new or not: the flows from there on move one down, every flow is numbered by its place, and each whose `order` changed is written. It answers the flow as `flow show` does: its findings to reconcile, its last replay.
           #|2. Register what you see with `trot-cli finding add`: each defect, each baseline worth keeping, each suggestion.
           #|3. Write the script: each defect and baseline asserted with `expect`, imported from `@playwright/test`, in a test whose title names it as `[finding:<id>]`. Assert what should hold: a defect's test fails until the defect is fixed. One finding per test is best, the defect's `expect` last: an `expect` after one that fails is not reached, so not tried. Where the script is at a step of the flow, picture it: `await test.info().attach('[step:Open the cart]', { body: await page.screenshot(), contentType: 'image/png' });`. Name every step so, its name written as it is (double quotes around one with an `'`, never `\'`); of several pictures of a step, the first counts.
-          #|4. `trot-cli lightbox flows` writes the flow list for lightbox.
+          #|4. `trot-cli lightbox flows` writes the flow list for lightbox, `--language <tag>` the first time.
           #|5. `explore done --flow checkout` tries the script; commit the script, `qa/` and `lightbox.flows.json` when it passes, then `trot-cli replay` runs it.
           #|
           #|## The trial run
@@ -344,12 +344,19 @@ impl @help.Command for Command with fn help(self) {
           #|
           #|Each flow is listed by its `title`, with its description and its steps, in the order of the flows' `order`, then by name; a flow without a script is listed too. Run it after a flow's definition changed and commit the file; never edit it: `trot-cli check` refuses one that differs from what this writes (`flows_file`). lightbox takes no field it does not know, so the file itself cannot say it is generated. A product whose file was written by hand imports it first (`trot-cli flow --help`): this overwrites it.
           #|
+          #|`--language zh-Hans` says which language the flows' labels are written in, their titles and descriptions and their steps' names and descriptions: one for the whole ledger, kept in `qa/flows/labels.json` and written as the file's `language` from then on. It translates nothing: write every flow's labels in that language first (`explore begin`; which language, `lightbox help flows` says). A ledger never told one writes none.
+          #|
           #|Answers the flows in the file's order, `{"flows": [<flow>, …]}`, each as its `flow.json` holds it. Refused: a ledger whose files do not read, or with a title twice (`title_twice`), exit {const:ledger_exit}; one without flows (`no_flow`), exit 4. The pictures go with `trot-cli replay --lightbox`.
         ),
         args=[
           @help.Arg::positional("verb", help="What to do.", values=[
             ("flows", "Write `lightbox.flows.json`."),
           ]),
+          @help.Arg::option(
+            "language",
+            help="The tag of the language the flows' labels are written in, such as `zh-Hans`; the one the ledger keeps when not given.",
+            value_name="TAG",
+          ),
         ],
       )
     Ios =>
@@ -439,6 +446,7 @@ let ledger_topic : @help.Topic = @help.Topic::new(
     #|## Where each file is
     #|
     #|- `qa/flows/<flow>/flow.json`: a flow's definition, one directory per flow, named as the flow.
+    #|- `qa/flows/labels.json`: the language the flows' labels are written in, written by `lightbox flows --language` and `flow import`; absent until one says it.
     #|- `qa/flows/<flow>/findings/<id>.json`: one finding of the flow, its file named by its `id`.
     #|- `qa/flows/<flow>/decisions/<id>.json`: one decision taken for the flow, its file named by its `id`.
     #|- `qa/flows/<flow>/replay.json`: the flow's last replay, written by `replay`.
@@ -459,11 +467,13 @@ let ledger_topic : @help.Topic = @help.Topic::new(
     #|
     #|## Their shapes
     #|
-    #|Every file opens with its `kind`, `trot-cli.flow`, `trot-cli.finding`, `trot-cli.decision`, `trot-cli.replay` or `trot-cli.trial`, and the format's `version`, {const:format_version}. A field it does not know, a field missing, empty or of the wrong type is refused, never ignored.
+    #|Every file opens with its `kind`, `trot-cli.flow`, `trot-cli.finding`, `trot-cli.decision`, `trot-cli.replay`, `trot-cli.trial` or `trot-cli.labels`, and the format's `version`, {const:format_version}. A field it does not know, a field missing, empty or of the wrong type is refused, never ignored.
     #|
     #|A flow: `{"kind": "trot-cli.flow", "version": 1, "name": "checkout", "title": "Check out", "description": "A shopper buys what is in the cart", "order": 1, "engine": "playwright", "script": "e2e/checkout.spec.ts", "steps": [{"name": "Open the cart", "description": "Each item with its price, and the total", "screen": "cart", "state": "two items"}]}`. `title`, `description` and a step's fields are one line each. `title` is the flow's name in the product's words, no other flow's; `order` its place in lightbox's list, from 1, `null` or left out to come after those with one, by name; `explore begin --order` sets it, moving the others. `script`, from the repository's root, replays the flow, `null` or left out until the flow is explored. `steps` has at least one, each `name` once; its `screen` and `state` are a screen state as lightbox's manifests name it, the one a render test of that screen names too. `engine` is one of:
     #|
     #|{table:engine}
+    #|
+    #|The labels: `{"kind": "trot-cli.labels", "version": 1, "language": "zh-Hans"}`, `language` the tag of the one language every flow's `title` and `description` and every step's `name` and `description` are in.
     #|
     #|A finding: `{"kind": "trot-cli.finding", "version": 1, "id": "cart-total", "type": "defect", "severity": "P2", "should_hold": "The total follows the quantity", "seen": "The total stays at one item's price", "repro": ["add two items", "open the cart"], "history": [{"status": "open", "at": "2026-12-07", "issue": null, "reason": null}]}`. `type` is one of:
     #|
@@ -816,7 +826,14 @@ fn request(
     Doctor => Ok(Doctor(dir~))
     Check => Ok(Check(dir~, open=args.flags.get("open") == Some(true)))
     Fix => fix(args, flow).map(verb => Fix(verb~, dir~))
-    Lightbox => Ok(LightboxFlows(dir~))
+    Lightbox =>
+      match given(args, "language") {
+        Some(tag) if !@ledger.is_language(tag) =>
+          Err(
+            "`--language` is a language tag, such as `en` or `zh-Hans`, not `\{tag}`",
+          )
+        language => Ok(LightboxFlows(language~, dir~))
+      }
     Ios => ios(args).map(verb => Ios(verb~, dir~))
     Flow => {
       let verb = value(args, "verb")

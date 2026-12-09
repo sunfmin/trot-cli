@@ -60,8 +60,9 @@ pub(all) enum Request {
     lightbox~ : Bool,
     dir~ : String,
   )
-  /// `trot-cli lightbox flows`.
-  LightboxFlows(dir~ : String)
+  /// `trot-cli lightbox flows`: with `language`, the ledger's labels are in
+  /// it from now on.
+  LightboxFlows(language~ : String?, dir~ : String)
   /// `trot-cli fix <verb>`.
   Fix(verb~ : FixVerb, dir~ : String)
 }
@@ -76,7 +77,7 @@ pub fn Request::dir(self : Request) -> String {
     | Flow(dir~, ..)
     | Finding(dir~, ..)
     | Explore(dir~, ..)
-    | LightboxFlows(dir~)
+    | LightboxFlows(dir~, ..)
     | Ios(dir~, ..)
     | Replay(dir~, ..) => dir
   }
@@ -207,7 +208,7 @@ pub impl @help.Table for Refusal with fn help(self) {
     FlowExists =>
       "`flow import` would define a flow the ledger has: a file is imported once, and from then on generated."
     BadFlows =>
-      "The file given to `flow import` is not there, or not a flow file as `lightbox add --help` describes it."
+      "The file given to `flow import` is not there, not a flow file as `lightbox add --help` describes it, or in another language than the ledger's flows."
     Lightbox =>
       "lightbox did not run, refused what it was handed, or waited its time for the owner, its own message and fix answered; or the run pictured no step to hand it."
     NoSession =>

@@ -181,7 +181,7 @@ test "fix filed records its issue once; only an open defect is filed" {
   let file = (entry : @ledger.Entry, id : String, issue : String) => {
     @core.record(
       Fix(verb=Filed(flow="checkout", id~, issue~), dir="."),
-      { entries: [entry], problems: [], },
+      { entries: [entry], language: None, problems: [], },
       "2026-12-08",
     )
   }

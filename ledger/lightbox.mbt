@@ -45,11 +45,15 @@ pub fn Ledger::lightbox_flows(self : Ledger) -> Json {
         "steps": ToJson::to_json(flow.steps),
       })
     })
-  {
+  let file = {
     "kind": Json::string(flows_kind),
     "version": Json::number(flows_version.to_double()),
-    "flows": Json::array(flows),
   }
+  if self.language is Some(language) {
+    file["language"] = Json::string(language)
+  }
+  file["flows"] = Json::array(flows)
+  Json::object(file)
 }
 
 ///|
@@ -113,11 +117,13 @@ fn name_of(title : String) -> String {
 
 ///|
 /// The flows a `lightbox.flows.json` of text `text` holds, in its order, each
-/// driven by `engine` and without a script yet; or everything wrong with it.
+/// driven by `engine` and without a script yet, and the language it says their
+/// labels are in; or everything wrong with it. A flow whose title makes no
+/// name, or one an earlier flow has, is named by its place: `flow-3`.
 pub fn import_flows(
   text : String,
   engine : Engine,
-) -> Result[Array[Flow], Array[String]] {
+) -> Result[(Array[Flow], String?), Array[String]] {
   let json = @json.parse(text) catch {
     error => return Err(["it is not JSON: \{error}"])
   }
@@ -126,16 +132,23 @@ pub fn import_flows(
     return Err(faults)
   }
   file.opens(flows_kind, flows_version)
+  let language = match file.0.get("language") {
+    None | Some(Null) => {
+      file.1.push("language")
+      None
+    }
+    Some(_) => Some(file.language())
+  }
   let flows : Array[Flow] = []
   for i, item in file.array("flows") {
     guard Fields::new(item, "a flow", faults) is Some(fields) else { continue }
     let title = fields.line("name")
-    let name = name_of(title)
-    if name == "" {
-      faults.push(
-        "the name `\{title}` has no letter a-z or digit to name a flow by",
-      )
-    } else if flows.iter().any(flow => flow.name == name) {
+    let taken = (name : String) => flows.iter().any(flow => flow.name == name)
+    let made = name_of(title)
+    let name = if made == "" || taken(made) { "flow-\{i + 1}" } else { made }
+    if flows.iter().any(flow => flow.title == title) {
+      faults.push("two flows are named `\{title}`")
+    } else if taken(name) {
       faults.push("two flows would be named `\{name}`")
     }
     flows.push({
@@ -151,7 +164,7 @@ pub fn import_flows(
   }
   file.finish()
   if faults.is_empty() {
-    Ok(flows)
+    Ok((flows, language))
   } else {
     Err(faults)
   }
