@@ -52,6 +52,14 @@
       "commits_90d": 10,
       "commits_total": 10,
       "reason": "Deep: read(tree) -> Ledger, check, open_defects and named_findings/named_steps hide the ledger's whole on-disk format: every file's schema checked by Fields with each fault named at once, the flows' directory layout, histories that must start open, and the rules between files. Its churn is the format growing a field (language, order, steps, pictures) in the commit that adds it; parting the reader from the checker would split rules that read the same layout, and change no interface."
+    },
+    {
+      "suite": "moonbit",
+      "file": "core/explore.mbt",
+      "prod_lines": 507,
+      "commits_90d": 8,
+      "commits_total": 8,
+      "reason": "Deep: record, cutoff_decision, PlainRun::new, PlainRun::inversions and tried hold all of explore and finding's recording and the trial's judgment (every finding asserted as registered, each assertion inverted in turn, every fault at once) behind calls service makes in a line each (service.mbt, replay.mbt's trial). Its churn was commands growing a field (--order, the report's shape, lightbox); recording and the trial share the shaped writer, and splitting the file would change no interface."
     }
   ],
   "kept_spans": [
