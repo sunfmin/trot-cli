@@ -60,6 +60,14 @@
       "commits_90d": 8,
       "commits_total": 8,
       "reason": "Deep: record, cutoff_decision, PlainRun::new, PlainRun::inversions and tried hold all of explore and finding's recording and the trial's judgment (every finding asserted as registered, each assertion inverted in turn, every fault at once) behind calls service makes in a line each (service.mbt, replay.mbt's trial). Its churn was commands growing a field (--order, the report's shape, lightbox); recording and the trial share the shaped writer, and splitting the file would change no interface."
+    },
+    {
+      "suite": "moonbit",
+      "file": "core/core.mbt",
+      "prod_lines": 354,
+      "commits_90d": 10,
+      "commits_total": 10,
+      "reason": "Deep enough: it is the tool's vocabulary, Request, Answer, Refusal with its exit code (proved by moon prove within 1 to 125), and answer, which answers every request that only reads the ledger in one call service makes. The churn was a command or a refusal added at a time (lightbox, iOS, fix, --language), each a variant in the commit that adds it; splitting the types from answer would change no interface."
     }
   ],
   "kept_spans": [
