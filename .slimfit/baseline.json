@@ -142,6 +142,14 @@
       "end": 438,
       "hash": "75252b4a2b03f614",
       "reason": "run through the built program by cmd/main/explore_wbtest.mbt, which asserts each fault these lines decide of a trial: \"explore done: a finding named with no assertion and an assertion naming no finding are refused\" (not_asserted, assertion_unnamed) and \"explore done: a defect green and a baseline red fail the trial\" (trial_failed for each, naming the finding); the report they judge is what the real Playwright writes of the fixture shop"
+    },
+    {
+      "suite": "moonbit",
+      "file": "service/replay.mbt",
+      "start": 25,
+      "end": 58,
+      "hash": "6dbca72d4974dfae",
+      "reason": "run through the built program by cmd/main/replay_wbtest.mbt: c_string, start_group and stop only hand C the product's command and signal its process group, and \"replay: a product that never answers ends setup-failed within the bound and its group is gone\" and \"replay: an interrupt stops the product's group too\" assert the group is gone; a fast test could only start no process, asserting nothing they decide"
     }
   ],
   "kept_levels": [
