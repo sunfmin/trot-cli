@@ -60,6 +60,30 @@
       "commits_90d": 8,
       "commits_total": 8,
       "reason": "Deep: record, cutoff_decision, PlainRun::new, PlainRun::inversions and tried hold all of explore and finding's recording and the trial's judgment (every finding asserted as registered, each assertion inverted in turn, every fault at once) behind calls service makes in a line each (service.mbt, replay.mbt's trial). Its churn was commands growing a field (--order, the report's shape, lightbox); recording and the trial share the shaped writer, and splitting the file would change no interface."
+    },
+    {
+      "suite": "moonbit",
+      "file": "core/core.mbt",
+      "prod_lines": 354,
+      "commits_90d": 10,
+      "commits_total": 10,
+      "reason": "Deep enough: it is the tool's vocabulary, Request, Answer, Refusal with its exit code (proved by moon prove within 1 to 125), and answer, which answers every request that only reads the ledger in one call service makes. The churn was a command or a refusal added at a time (lightbox, iOS, fix, --language), each a variant in the commit that adds it; splitting the types from answer would change no interface."
+    },
+    {
+      "suite": "moonbit",
+      "file": "ledger/ledger.mbt",
+      "prod_lines": 286,
+      "commits_90d": 10,
+      "commits_total": 10,
+      "reason": "Deep enough: it is the ledger's data, Flow, Step, Finding, Decision, Entry, Tree and Ledger, with the codes and help of each enum (Engine, Kind, Severity, Status, Rule) declared once as @help.Table, from which the manual and the JSON are derived; read.mbt reads and checks it. The churn was the format growing a field or a rule (language, order, steps, pictures, iOS) in the commit that adds it; splitting the types would change no interface."
+    },
+    {
+      "suite": "moonbit",
+      "file": "core/lightbox.mbt",
+      "prod_lines": 288,
+      "commits_90d": 6,
+      "commits_total": 6,
+      "reason": "Deep enough: pictures, manifest, handed, lightbox_answer, nothing_pictured, lightbox_flows and import_flows hold every translation between a run's report and lightbox (which attachment is which step, a path per screen and state, what lightbox took and refused, the flows file both ways), each a call service makes in a line; the I/O between pictures and handed (lightbox add) is service's, so they cannot be one call. The churn was the handover added, then iOS and --language, a field at a time."
     }
   ],
   "kept_spans": [
@@ -134,6 +158,22 @@
       "end": 679,
       "hash": "c888c995a0e62d3e",
       "reason": "tide-cli's generated skeleton (\"do not edit\"): Help::paths gives each command a server's path, and trot-cli serves none, so it has no caller here; deleting it would be undone by the next tide-cli regeneration"
+    },
+    {
+      "suite": "moonbit",
+      "file": "core/explore.mbt",
+      "start": 403,
+      "end": 438,
+      "hash": "75252b4a2b03f614",
+      "reason": "run through the built program by cmd/main/explore_wbtest.mbt, which asserts each fault these lines decide of a trial: \"explore done: a finding named with no assertion and an assertion naming no finding are refused\" (not_asserted, assertion_unnamed) and \"explore done: a defect green and a baseline red fail the trial\" (trial_failed for each, naming the finding); the report they judge is what the real Playwright writes of the fixture shop"
+    },
+    {
+      "suite": "moonbit",
+      "file": "service/replay.mbt",
+      "start": 25,
+      "end": 58,
+      "hash": "6dbca72d4974dfae",
+      "reason": "run through the built program by cmd/main/replay_wbtest.mbt: c_string, start_group and stop only hand C the product's command and signal its process group, and \"replay: a product that never answers ends setup-failed within the bound and its group is gone\" and \"replay: an interrupt stops the product's group too\" assert the group is gone; a fast test could only start no process, asserting nothing they decide"
     }
   ],
   "kept_levels": [
