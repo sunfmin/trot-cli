@@ -382,3 +382,93 @@ test "a replay answers how long its script took and the product took to come up"
   guard none is Replayed(replays=[flow], ..) else { fail("not one replay") }
   assert_eq((flow.script_ms, flow.up_ms), (None, None))
 }
+
+///|
+/// A flow `name` with neither a finding nor a step, its script at
+/// `e2e/<name>.spec.ts` when `scripted`, tried as it is when `tried`; and
+/// that script's file.
+fn planned(
+  name : String,
+  scripted~ : Bool = true,
+  tried~ : Bool = true,
+) -> (@ledger.Entry, @ledger.File) {
+  let path = "e2e/\{name}.spec.ts"
+  let text = "test('\{name}')"
+  let entry : @ledger.Entry = {
+    flow: {
+      name,
+      title: name,
+      description: "d",
+      order: None,
+      engine: Playwright,
+      script: if scripted {
+        Some(path)
+      } else {
+        None
+      },
+      steps: [],
+    },
+    findings: [],
+    decisions: [],
+    replay: None,
+    trial: if tried {
+      Some(@ledger.Trial::of(text))
+    } else {
+      None
+    },
+  }
+  (entry, { path, text: Some(text), })
+}
+
+///|
+/// What `plan` answers `request` of a ledger of `flows`: the names of the
+/// flows it runs, or the codes of its refusal.
+fn plan_of(
+  request : @core.Request,
+  flows : Array[(@ledger.Entry, @ledger.File)],
+) -> Result[Array[String], Array[String]] {
+  let tree : @ledger.Tree = { exists: true, files: [], flows_file: None, }
+  let ledger : @ledger.Ledger = {
+    entries: FixedArray::from_array(flows.map(f => f.0)),
+    language: None,
+    problems: [],
+  }
+  let scripts = FixedArray::from_array(flows.map(f => f.1))
+  match @core.plan(request, tree, ledger, scripts) {
+    Ok(entries) => Ok(entries.map(e => e.flow.name))
+    Err(answer) => Err(codes(answer))
+  }
+}
+
+///|
+test "a replay runs the flows named, once each, else every flow with a script" {
+  let replay = (flows : Array[String]) => {
+    @core.Request::Replay(
+      flows=FixedArray::from_array(flows),
+      up_timeout=@core.UpTimeout::new(60),
+      lightbox=false,
+      dir=".",
+    )
+  }
+  let ledger = [planned("a"), planned("b"), planned("draft", scripted=false)]
+  assert_eq(plan_of(replay([]), ledger), Ok(["a", "b"]))
+  assert_eq(plan_of(replay(["b", "a", "b"]), ledger), Ok(["b", "a"]))
+  assert_eq(plan_of(replay(["a", "nope"]), ledger), Err(["no_flow"]))
+  assert_eq(plan_of(replay(["draft"]), ledger), Err(["no_script"]))
+  // A script never tried breaks a rule a replay keeps, and a trial does not.
+  let untried = [planned("a"), planned("c", tried=false)]
+  assert_eq(plan_of(replay(["a"]), untried), Err(["untried"]))
+  let trial = @core.Request::Explore(
+    verb=Done(flow="c", cutoff=None, up_timeout=@core.UpTimeout::new(60)),
+    dir=".",
+  )
+  assert_eq(plan_of(trial, untried), Ok(["c"]))
+  // Pictures for lightbox go with a `lightbox.flows.json` of the flows.
+  let lightbox = @core.Request::Replay(
+    flows=["a"],
+    up_timeout=@core.UpTimeout::new(60),
+    lightbox=true,
+    dir=".",
+  )
+  assert_eq(plan_of(lightbox, ledger), Err(["flows_file"]))
+}
