@@ -76,6 +76,14 @@
       "commits_90d": 10,
       "commits_total": 10,
       "reason": "Deep enough: it is the ledger's data, Flow, Step, Finding, Decision, Entry, Tree and Ledger, with the codes and help of each enum (Engine, Kind, Severity, Status, Rule) declared once as @help.Table, from which the manual and the JSON are derived; read.mbt reads and checks it. The churn was the format growing a field or a rule (language, order, steps, pictures, iOS) in the commit that adds it; splitting the types would change no interface."
+    },
+    {
+      "suite": "moonbit",
+      "file": "core/lightbox.mbt",
+      "prod_lines": 288,
+      "commits_90d": 6,
+      "commits_total": 6,
+      "reason": "Deep enough: pictures, manifest, handed, lightbox_answer, nothing_pictured, lightbox_flows and import_flows hold every translation between a run's report and lightbox (which attachment is which step, a path per screen and state, what lightbox took and refused, the flows file both ways), each a call service makes in a line; the I/O between pictures and handed (lightbox add) is service's, so they cannot be one call. The churn was the handover added, then iOS and --language, a field at a time."
     }
   ],
   "kept_spans": [
