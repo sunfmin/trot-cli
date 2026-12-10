@@ -68,6 +68,14 @@
       "commits_90d": 10,
       "commits_total": 10,
       "reason": "Deep enough: it is the tool's vocabulary, Request, Answer, Refusal with its exit code (proved by moon prove within 1 to 125), and answer, which answers every request that only reads the ledger in one call service makes. The churn was a command or a refusal added at a time (lightbox, iOS, fix, --language), each a variant in the commit that adds it; splitting the types from answer would change no interface."
+    },
+    {
+      "suite": "moonbit",
+      "file": "ledger/ledger.mbt",
+      "prod_lines": 286,
+      "commits_90d": 10,
+      "commits_total": 10,
+      "reason": "Deep enough: it is the ledger's data, Flow, Step, Finding, Decision, Entry, Tree and Ledger, with the codes and help of each enum (Engine, Kind, Severity, Status, Rule) declared once as @help.Table, from which the manual and the JSON are derived; read.mbt reads and checks it. The churn was the format growing a field or a rule (language, order, steps, pictures, iOS) in the commit that adds it; splitting the types would change no interface."
     }
   ],
   "kept_spans": [
