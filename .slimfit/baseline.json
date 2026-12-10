@@ -134,6 +134,14 @@
       "end": 679,
       "hash": "c888c995a0e62d3e",
       "reason": "tide-cli's generated skeleton (\"do not edit\"): Help::paths gives each command a server's path, and trot-cli serves none, so it has no caller here; deleting it would be undone by the next tide-cli regeneration"
+    },
+    {
+      "suite": "moonbit",
+      "file": "core/explore.mbt",
+      "start": 403,
+      "end": 438,
+      "hash": "75252b4a2b03f614",
+      "reason": "run through the built program by cmd/main/explore_wbtest.mbt, which asserts each fault these lines decide of a trial: \"explore done: a finding named with no assertion and an assertion naming no finding are refused\" (not_asserted, assertion_unnamed) and \"explore done: a defect green and a baseline red fail the trial\" (trial_failed for each, naming the finding); the report they judge is what the real Playwright writes of the fixture shop"
     }
   ],
   "kept_levels": [
