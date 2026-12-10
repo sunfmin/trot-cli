@@ -20,6 +20,9 @@ test "a command's argument missing or another verb's is refused with what it tak
       "explore begin --flow cart --steps home|Open|shop", "a step of `--steps` is `<screen>: <state> | <name> | <description>`, not `home|Open|shop`",
     ),
     (
+      "explore begin --flow cart --order 0", "`--order` takes a flow's place in the list, a whole number from 1, not `0`",
+    ),
+    (
       "explore review --flow cart --title t", "`explore review` takes no `--title`",
     ),
     (
@@ -115,6 +118,50 @@ test "a command's arguments are its request and what is not given its default" {
           should_hold: None,
           seen: None,
           repro: Some(["add a mug", "add another"]),
+        }),
+        dir=".",
+      ),
+    ),
+    (
+      [
+        "explore", "begin", "--flow", "cart", "--title", "Cart", "--engine", "appium",
+        "--script", "e2e/cart.spec.ts", "--order", "2", "--steps", " cart : two items | Open the cart | Two items \n\n pay:card|Pay|By card",
+      ],
+      Explore(
+        verb=Begin(flow="cart", edit={
+          title: Some("Cart"),
+          description: None,
+          engine: Some(Appium),
+          script: Some("e2e/cart.spec.ts"),
+          steps: Some([
+            {
+              name: "Open the cart",
+              description: "Two items",
+              screen: "cart",
+              state: "two items",
+            },
+            {
+              name: "Pay",
+              description: "By card",
+              screen: "pay",
+              state: "card",
+            },
+          ]),
+          order: Some(2),
+        }),
+        dir=".",
+      ),
+    ),
+    (
+      ["explore", "begin", "--flow", "cart"],
+      Explore(
+        verb=Begin(flow="cart", edit={
+          title: None,
+          description: None,
+          engine: None,
+          script: None,
+          steps: None,
+          order: None,
         }),
         dir=".",
       ),
