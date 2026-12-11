@@ -84,6 +84,14 @@
       "commits_90d": 6,
       "commits_total": 6,
       "reason": "Deep enough: pictures, manifest, handed, lightbox_answer, nothing_pictured, lightbox_flows and import_flows hold every translation between a run's report and lightbox (which attachment is which step, a path per screen and state, what lightbox took and refused, the flows file both ways), each a call service makes in a line; the I/O between pictures and handed (lightbox add) is service's, so they cannot be one call. The churn was the handover added, then iOS and --language, a field at a time."
+    },
+    {
+      "suite": "moonbit",
+      "file": "service/service.mbt",
+      "prod_lines": 164,
+      "commits_90d": 10,
+      "commits_total": 10,
+      "reason": "the imperative shell, deep enough: one entry point, handle, reads the product's repository and runs what each command needs, and hands every decision to the pure core; its churn is commands landing one arm each, not a shallow interface"
     }
   ],
   "kept_spans": [
