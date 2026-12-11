@@ -84,6 +84,30 @@
       "commits_90d": 6,
       "commits_total": 6,
       "reason": "Deep enough: pictures, manifest, handed, lightbox_answer, nothing_pictured, lightbox_flows and import_flows hold every translation between a run's report and lightbox (which attachment is which step, a path per screen and state, what lightbox took and refused, the flows file both ways), each a call service makes in a line; the I/O between pictures and handed (lightbox add) is service's, so they cannot be one call. The churn was the handover added, then iOS and --language, a field at a time."
+    },
+    {
+      "suite": "moonbit",
+      "file": "service/service.mbt",
+      "prod_lines": 164,
+      "commits_90d": 10,
+      "commits_total": 10,
+      "reason": "the imperative shell, deep enough: one entry point, handle, reads the product's repository and runs what each command needs, and hands every decision to the pure core; its churn is commands landing one arm each, not a shallow interface"
+    },
+    {
+      "suite": "moonbit",
+      "file": "core/product.mbt",
+      "prod_lines": 165,
+      "commits_90d": 6,
+      "commits_total": 6,
+      "reason": "what doctor checks of the product, deep enough: one pure function, doctor, behind the facts the service read (qa/up.sh, package.json, node_modules, Xcode), with the pins it holds them to; its churn is features adding a need each, not a shallow interface"
+    },
+    {
+      "suite": "moonbit",
+      "file": "ledger/json.mbt",
+      "prod_lines": 105,
+      "commits_90d": 5,
+      "commits_total": 5,
+      "reason": "the ledger files' codec, deep enough: ToJson and FromJson of each file's kind behind the standard traits, every fault of a file raised at once; its churn is the format gaining fields, which belong here"
     }
   ],
   "kept_spans": [
@@ -174,6 +198,38 @@
       "end": 58,
       "hash": "6dbca72d4974dfae",
       "reason": "run through the built program by cmd/main/replay_wbtest.mbt: c_string, start_group and stop only hand C the product's command and signal its process group, and \"replay: a product that never answers ends setup-failed within the bound and its group is gone\" and \"replay: an interrupt stops the product's group too\" assert the group is gone; a fast test could only start no process, asserting nothing they decide"
+    },
+    {
+      "suite": "moonbit",
+      "file": "core/core.mbt",
+      "start": 429,
+      "end": 489,
+      "hash": "f5213290090e9991",
+      "reason": "run through the built program by cmd/main/main_wbtest.mbt's 'check: a ledger that keeps every rule answers what it checked', 'flow list and show answer the ledger's flows' and 'finding list answers each finding with its flow', and fix_wbtest.mbt's 'check --open names each open defect'"
+    },
+    {
+      "suite": "moonbit",
+      "file": "cmd/main/main.mbt",
+      "start": 878,
+      "end": 902,
+      "hash": "aa20c18bfd653010",
+      "reason": "run through the built program by cmd/main/main_wbtest.mbt's '--version names the binary and its stamped version', '--help answers the manual's index' and 'a command there is not is refused: usage, exit 2'"
+    },
+    {
+      "suite": "moonbit",
+      "file": "ledger/read.mbt",
+      "start": 828,
+      "end": 853,
+      "hash": "ba2e34f5764c637f",
+      "reason": "run through the built program by cmd/main/fix_wbtest.mbt's 'check --open names each open defect' and main_wbtest.mbt's 'check: stray_file for a screenshot in the ledger'"
+    },
+    {
+      "suite": "moonbit",
+      "file": "help/parse.mbt",
+      "start": 138,
+      "end": 159,
+      "hash": "427311c7e3d800e5",
+      "reason": "run through the built program by cmd/main/main_wbtest.mbt's 'a command there is not is refused: usage, exit 2'"
     }
   ],
   "kept_levels": [
