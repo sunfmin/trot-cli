@@ -74,3 +74,33 @@ test "the screen's tree is pruned to what says something or is acted on" {
     (4, "Keyboard", Some("Keys"), None),
   ])
 }
+
+///|
+test "WebDriverAgent is kept per its version and Xcode's build, and each lack names its fix" {
+  let xcode = "Xcode 16.2\nBuild version 16C5032a\n"
+  assert_eq(@core.wda_dir("9.1.0", xcode), "wda/9.1.0-16C5032a")
+  assert_eq(@core.Wda::Built("/c/wda").missing("shop"), None)
+  let fixes = [@core.Wda::NotBuilt("/c/wda"), NoSource, NoXcode].map(wda => {
+    wda.missing("shop").map(f => f.fix)
+  })
+  assert_eq(fixes, [
+    Some(
+      "`trot-cli --dir shop ios wda` builds it, once for every product that pins this driver",
+    ),
+    Some("`npm ci` in `shop`"),
+    Some(
+      "install Xcode, and select it: `xcode-select --switch /Applications/Xcode.app`",
+    ),
+  ])
+}
+
+///|
+test "the screen's width is its application's, and an ios part that failed exits 12" {
+  assert_eq(@core.screen_width(wda_node("Application", 0, {}, [])), 40)
+  assert_eq(@core.screen_width(Json::string("no tree")), 0)
+  guard @core.ios_failed("no simulator") is Refused(faults=[fault], ..) else {
+    fail("not refused")
+  }
+  assert_eq((fault.code, fault.message), (IosFailed, "no simulator"))
+  assert_eq(@core.ios_failed("x").exit_code().get(), 12)
+}
