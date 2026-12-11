@@ -198,6 +198,14 @@
       "end": 853,
       "hash": "ba2e34f5764c637f",
       "reason": "run through the built program by cmd/main/fix_wbtest.mbt's 'check --open names each open defect' and main_wbtest.mbt's 'check: stray_file for a screenshot in the ledger'"
+    },
+    {
+      "suite": "moonbit",
+      "file": "help/parse.mbt",
+      "start": 138,
+      "end": 159,
+      "hash": "427311c7e3d800e5",
+      "reason": "run through the built program by cmd/main/main_wbtest.mbt's 'a command there is not is refused: usage, exit 2'"
     }
   ],
   "kept_levels": [
