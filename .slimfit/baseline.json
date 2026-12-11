@@ -100,6 +100,14 @@
       "commits_90d": 6,
       "commits_total": 6,
       "reason": "what doctor checks of the product, deep enough: one pure function, doctor, behind the facts the service read (qa/up.sh, package.json, node_modules, Xcode), with the pins it holds them to; its churn is features adding a need each, not a shallow interface"
+    },
+    {
+      "suite": "moonbit",
+      "file": "ledger/json.mbt",
+      "prod_lines": 105,
+      "commits_90d": 5,
+      "commits_total": 5,
+      "reason": "the ledger files' codec, deep enough: ToJson and FromJson of each file's kind behind the standard traits, every fault of a file raised at once; its churn is the format gaining fields, which belong here"
     }
   ],
   "kept_spans": [
