@@ -92,6 +92,14 @@
       "commits_90d": 10,
       "commits_total": 10,
       "reason": "the imperative shell, deep enough: one entry point, handle, reads the product's repository and runs what each command needs, and hands every decision to the pure core; its churn is commands landing one arm each, not a shallow interface"
+    },
+    {
+      "suite": "moonbit",
+      "file": "core/product.mbt",
+      "prod_lines": 165,
+      "commits_90d": 6,
+      "commits_total": 6,
+      "reason": "what doctor checks of the product, deep enough: one pure function, doctor, behind the facts the service read (qa/up.sh, package.json, node_modules, Xcode), with the pins it holds them to; its churn is features adding a need each, not a shallow interface"
     }
   ],
   "kept_spans": [
