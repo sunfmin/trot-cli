@@ -190,6 +190,14 @@
       "end": 902,
       "hash": "aa20c18bfd653010",
       "reason": "run through the built program by cmd/main/main_wbtest.mbt's '--version names the binary and its stamped version', '--help answers the manual's index' and 'a command there is not is refused: usage, exit 2'"
+    },
+    {
+      "suite": "moonbit",
+      "file": "ledger/read.mbt",
+      "start": 828,
+      "end": 853,
+      "hash": "ba2e34f5764c637f",
+      "reason": "run through the built program by cmd/main/fix_wbtest.mbt's 'check --open names each open defect' and main_wbtest.mbt's 'check: stray_file for a screenshot in the ledger'"
     }
   ],
   "kept_levels": [
