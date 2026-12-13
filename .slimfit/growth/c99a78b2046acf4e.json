@@ -1,0 +1,10 @@
+{
+  "tree": "be65686eb7aa4349a24acbb07152cb9dace5e822+d1fba762150c532c",
+  "lines": 760,
+  "serves": "Record and replay Moonlight scene flows through the existing WebdriverIO ledger without leasing simulators",
+  "considered": "reusing the iOS Session and its give_back for the provider session (it holds a lease, Appium and WDA a scene run must not touch); a separate recorder tool outside trot-cli (a second flow store); the existing text_of, Session::attach and run/start path, which are reused",
+  "reviewer": "codex:01a26df1-5184-77a2-8bc4-99599abee6a2:default",
+  "author": "claude-code:3b2df750-4860-5a84-a980-eeb3bb81406d:opus",
+  "cut": "In core/record.mbt, bind the action’s state object once and reuse text_of for scenario, removing the second state lookup and nested matches. In core/ios.mbt and core/scene.mbt, build both WebdriverIO attachment payloads with one helper that takes the session ID, port, path and capabilities. In service/replay.mbt, reuse Engine::leases() for simulator acquisition, the startup command suffix and the foreground readiness check, and route scene-session failures through the existing startup log-tail formatter.",
+  "answer": "made all four: record.mbt reads the state once with text_of; attach_options builds both payloads; start uses leases() for the lease, the up.sh suffix and readiness; a provider's refusal goes through the one log-tail message. 132/132 tests green after."
+}
