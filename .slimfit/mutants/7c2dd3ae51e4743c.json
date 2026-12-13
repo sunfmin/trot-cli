@@ -1,0 +1,40 @@
+{
+  "tree": "363b40c0c9308fed2ba98eecb691168c38f49d31+9548743c57ea3610",
+  "picker": "codex:01a26e33-9d48-77f1-9b69-0bce7fe45aff:default",
+  "author": "claude-code:eb26aea1-e953-4ba7-8864-7b128c7212c0:claude-opus-5-5",
+  "picks": {
+    "moonbit": [
+      {
+        "name": "core/recording.mbt:79:30: replace || with && in read_recording [m-48f4df81b61daf79]",
+        "why": "Every textless typing action in the fixtures is explicitly redacted, so dropping the sensitive fallback for a textless type or key action may go unnoticed.",
+        "outcome": "killed",
+        "first_outcome": "survived"
+      },
+      {
+        "name": "core/recording.mbt:98:24: replace outcome.changed.is_empty() with false in recording_steps [m-fe1835a016225a98]",
+        "why": "The accepted recordings used to check step descriptions all name changed controls, leaving the wording for an empty change list untested.",
+        "outcome": "killed",
+        "first_outcome": "survived"
+      },
+      {
+        "name": "core/recording.mbt:259:29: replace || with && in record_flow [m-2591f454b56b993c]",
+        "why": "The incomplete new-flow case still fails because it omits the script, leaving a missing title or description with a script supplied unchecked.",
+        "outcome": "killed",
+        "first_outcome": "survived"
+      },
+      {
+        "name": "core/recording.mbt:302:6: replace !findings.iter().any(f => f.id == finding) with true in record_flow [m-48ed9c3b1144c9f2]",
+        "why": "The re-recording test checks the replay verdict without checking whether the existing finding was preserved.",
+        "outcome": "killed",
+        "first_outcome": "survived"
+      },
+      {
+        "name": "service/service.mbt:143:6: replace path.has_prefix(\"/\") with false in from_root [m-5903c7df2607f53d]",
+        "why": "The recording tests use relative paths or stdin, leaving an absolute source path vulnerable to being prefixed with the repository root.",
+        "outcome": "killed",
+        "first_outcome": "killed"
+      }
+    ]
+  },
+  "added_lines": 465
+}
