@@ -370,3 +370,45 @@ name = "redacted-text-written-nowhere"
 says = "**A redacted text is in no file trot-cli writes**: the recording has none; the script types the fixture's own from `--substitute`, which the ledger never holds."
 source = "docs/adr/0011-scene-flows-defined-from-moonlight-recordings.md:7"
 check = ["test scene record: a Moonlight recording is the fixture's flow, a step per action, the redacted text nowhere", "test scene record: a recording that defines no flow a script replays is refused, writing nothing"]
+
+[[promise]]
+name = "scene-flow-names-its-target"
+says = "**A scene flow names its target**: a platform and device family, such as `ios` on an `iphone`, in its definition. A flow without one is bound to no host and runs as before."
+source = "docs/adr/0012-scene-flows-bound-to-their-target.md:7"
+check = ["test a scene flow names its target, a flow of another engine none", "test scene replay: a flow bound to no host runs on an older provider as before"]
+
+[[promise]]
+name = "bound-run-opens-on-a-host-of-its-target"
+says = "**A bound run opens on a host of its target alone**: the session is taken only when the provider answers that target and a runtime of its platform and family on device."
+source = "docs/adr/0012-scene-flows-bound-to-their-target.md:8"
+check = ["test bound scene replay: no host of the target, an older provider, or a host that changes is setup-failed, says why, writes no result", "test a bound session is taken when the provider answered its target and a host of it", "test a bound flow takes a provider that binds and has a host of its target", "test a host serves a target by the profile's own rule, its verifications"]
+
+[[promise]]
+name = "bound-run-never-falls-back"
+says = "No such host, a provider older than profile 1.2, or another target or host ends the run `setup-failed`, the session deleted; it never falls back to another engine, host or simulator."
+source = "docs/adr/0012-scene-flows-bound-to-their-target.md:8"
+check = ["test bound scene replay: no host of the target, an older provider, or a host that changes is setup-failed, says why, writes no result"]
+
+[[promise]]
+name = "bound-run-held-to-its-host"
+says = "**The run is held to that host throughout**: every scene state must carry the bound target and runtime, and each picture is a Capture judged by the protocol's `verify`. Any other host ends the run `setup-failed`: no finding gets a result and no picture is handed on."
+source = "docs/adr/0012-scene-flows-bound-to-their-target.md:9"
+check = ["test bound scene replay: no host of the target, an older provider, or a host that changes is setup-failed, says why, writes no result", "test bound scene replay: one semantic flow green on an iPhone, an iPad and a Mac, each where it ran, beside each other"]
+
+[[promise]]
+name = "a-pass-is-its-targets"
+says = "**A pass is its target's**: flows of several targets share one script. A replay record keeps where its run took place, and one of another target, or of none, counts for nothing."
+source = "docs/adr/0012-scene-flows-bound-to-their-target.md:10"
+check = ["test a replay record speaks for its flow only when it ran for the flow's target", "test bound scene replay: one semantic flow green on an iPhone, an iPad and a Mac, each where it ran, beside each other"]
+
+[[promise]]
+name = "recording-keeps-where-it-was-rendered"
+says = "**A recording keeps where it was rendered**: a host that changes during it is refused."
+source = "docs/adr/0012-scene-flows-bound-to-their-target.md:11"
+check = ["test a recording keeps where it was rendered, and a host that changed during it is refused", "test a recorded flow is bound to the target named, kept, or rendered on a host of it"]
+
+[[promise]]
+name = "recorded-target-only-from-its-host"
+says = "Its target binds a flow only when it ran on a host of that target."
+source = "docs/adr/0012-scene-flows-bound-to-their-target.md:11"
+check = ["test a recorded flow is bound to the target named, kept, or rendered on a host of it", "test a flow recorded on an iPhone is bound to it, one drawn on a Mac is refused until a target is named"]

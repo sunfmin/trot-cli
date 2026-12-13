@@ -280,3 +280,58 @@ test "a recorded flow is bound to the target named, kept, or rendered on a host 
     Ok(None),
   )
 }
+
+///|
+test "a flow recorded on an iPhone is bound to it, one drawn on a Mac is refused until a target is named" {
+  let ledger : @ledger.Ledger = { entries: [], language: None, problems: [], }
+  let whole : @core.FlowEdit = {
+    ..unedited,
+    title: Some("t"),
+    description: Some("d"),
+    script: Some("e2e/new.spec.ts"),
+  }
+  let record = (action : String, edit : @core.FlowEdit) => {
+    @core.record_flow(
+      ".",
+      ledger,
+      "new",
+      "rec.json",
+      Some(recording([action])),
+      finding="as-recorded",
+      edit~,
+      substitutes=[],
+      today="2026-12-13",
+    )
+  }
+  guard record(rendered_on(on_iphone, for_iphone), whole)
+    is Ok((Flow(entry~), writes, _, _)) else {
+    fail("not recorded")
+  }
+  assert_eq(
+    entry.flow.target,
+    Some({ platform: "ios", device_family: "iphone", }),
+  )
+  let flow_json = writes.iter().find_first(w => w.0 == "qa/flows/new/flow.json")
+  assert_true(
+    flow_json.map(w => {
+      w.1
+      .stringify()
+      .contains("\"target\":{\"platform\":\"ios\",\"deviceFamily\":\"iphone\"}")
+    }) ==
+    Some(true),
+  )
+  guard record(rendered_on(on_mac, for_iphone), whole)
+    is Err(Refused(faults=[fault], ..)) else {
+    fail("not refused")
+  }
+  assert_eq(@help.Table::code(fault.code), "bad_trace")
+  assert_true(
+    fault.message.contains("give `--target ios/iphone`"),
+    msg=fault.message,
+  )
+  let named = {
+    ..whole,
+    target: Some({ platform: "ios", device_family: "iphone", }),
+  }
+  assert_true(record(rendered_on(on_mac, for_iphone), named) is Ok(_))
+}
