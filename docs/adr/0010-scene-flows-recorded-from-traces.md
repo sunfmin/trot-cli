@@ -15,10 +15,6 @@ The worker of the scene engine decided it (2026-12-13), for the owner, within AD
 - Comparing pictures: the profile's fixture draws the same picture of a wrong outcome; the state of the controls tells them apart.
 - Keeping traces in the ledger: a second store of the flow beside its script.
 
-## Measured
-
-On the Studio, 2026-12-13, with the profile's reference provider (moonlight-protocol at `bf44861`) standing in for the app: three recorded scene flows replayed green beside each other in 1 s, a trial of four inverted assertions in 2 s, and the ten scene tests in 5 s.
-
 ## Consequences
 
 A scene product pins `moonlight-protocol` beside `@playwright/test` and `webdriverio`. A recorded script asserts the text of the variant it was recorded in. Undo: an ADR superseding this one; `explore record` and the `scene` engine go, the other engines as before.
