@@ -89,7 +89,6 @@ pub(all) enum Engine {
 }
 pub fn Engine::all() -> Array[Self]
 pub fn Engine::beside(Self) -> Bool
-pub fn Engine::binds(Self) -> Bool
 pub fn Engine::leases(Self) -> Bool
 pub fn Engine::packages(Self) -> Array[String]
 pub impl @json.ToJson for Engine

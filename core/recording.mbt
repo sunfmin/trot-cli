@@ -77,7 +77,7 @@ pub fn read_recording(text : String) -> Result[Recording, String] {
     return Err("the recording holds no action")
   }
   let actions = []
-  let mut first : (@ledger.Target?, @ledger.Runtime)?? = None
+  let mut first : (@ledger.Target?, @ledger.Runtime)? = None
   for n, record in records {
     let at = "action \{n + 1} of the recording"
     guard record is Object(record) &&
@@ -98,13 +98,12 @@ pub fn read_recording(text : String) -> Result[Recording, String] {
       Ok(here) => here
       Err(why) => return Err("\{at} \{why}")
     }
-    match first {
-      None => first = Some(here)
-      Some(there) if there != here =>
-        return Err(
-          "\{at} was rendered \{where_(here)}, action 1 \{where_(there)}: the host changed during the recording; record the flow again on one host",
-        )
-      Some(_) => ()
+    if n == 0 {
+      first = here
+    } else if here != first {
+      return Err(
+        "\{at} was rendered \{where_(here)}, action 1 \{where_(first)}: the host changed during the recording; record the flow again on one host",
+      )
     }
     guard text_of(action, "kind") is Some(kind) else {
       return Err("\{at} has no kind")
@@ -130,11 +129,13 @@ pub fn read_recording(text : String) -> Result[Recording, String] {
       ({ kind, target, text, }, { changed, focus: text_of(outcome, "focus"), }),
     )
   }
-  let (target, runtime) = match first {
-    Some(Some((target, runtime))) => (target, Some(runtime))
-    _ => (None, None)
-  }
-  Ok({ scenario, variant, actions, target, runtime, })
+  Ok({
+    scenario,
+    variant,
+    actions,
+    target: first.bind(f => f.0),
+    runtime: first.map(f => f.1),
+  })
 }
 
 ///|

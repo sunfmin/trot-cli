@@ -314,7 +314,12 @@ fn flow_from(json : Json, faults : Array[String]) -> Flow {
   let target = fields.optional_object("target", (json, faults) => {
     target_from(json, faults)
   })
-  if target is Some(_) && !engine.binds() {
+  // Only a provider observes the host a run is on.
+  let binds = match engine {
+    Scene => true
+    Playwright | Appium => false
+  }
+  if target is Some(_) && !binds {
     fields.2.push(
       "`target` binds a scene flow to its host; a flow of `\{@help.Table::code(engine)}` names none",
     )

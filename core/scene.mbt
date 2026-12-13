@@ -138,10 +138,10 @@ pub fn provider_status(
     )
   }
   let runtimes = match status.get("moonlight:runtimes") {
-    Some(Array(runtimes)) => runtimes.map(runtime_of)
+    Some(Array(runtimes)) => runtimes.filter_map(runtime_of)
     _ => return Err("answered a Status without `moonlight:runtimes`")
   }
-  if !runtimes.iter().any(r => r.map(r => r.satisfies(target)).unwrap_or(false)) {
+  if !runtimes.iter().any(r => r.satisfies(target)) {
     return Err(
       "has no runtime that serves `\{target.code()}`; \{has(runtimes)}",
     )
@@ -180,12 +180,11 @@ fn runtime_of(json : Json) -> @ledger.Runtime? {
 
 ///|
 /// The runtimes a provider listed, in words.
-fn has(runtimes : Array[@ledger.Runtime?]) -> String {
-  let named = runtimes.filter_map(r => r.map(r => r.describe()))
-  if named.is_empty() {
+fn has(runtimes : Array[@ledger.Runtime]) -> String {
+  if runtimes.is_empty() {
     "it lists none"
   } else {
-    "it has \{named.join(", ")}"
+    "it has \{runtimes.map(r => r.describe()).join(", ")}"
   }
 }
 
@@ -237,7 +236,7 @@ pub fn scene_session(
       ..
     } =>
       Err(
-        "refused a session: \{error}, \{message}; \{has(runtimes.map(runtime_of))}",
+        "refused a session: \{error}, \{message}; \{has(runtimes.filter_map(runtime_of))}",
       )
     { "value": { "error": String(error), "message": String(message), .. }, .. } =>
       Err("refused a session: \{error}, \{message}")

@@ -134,7 +134,7 @@ fn unbound(
   dir : String,
   ledger : @ledger.Ledger,
   profile : String?,
-) -> Array[Finding] {
+) -> Finding? {
   let bound = ledger.entries
     .iter()
     .filter_map(entry => {
@@ -143,23 +143,14 @@ fn unbound(
       })
     })
     .to_array()
-  if bound.is_empty() {
-    return []
+  let version = profile.bind(installed_version).unwrap_or("unknown")
+  if bound.is_empty() || binds(version) {
+    return None
   }
-  let version = match
-    profile.map(text => @json.parse(text) catch { _ => Json::null() }) {
-    Some({ "version": String(version), .. }) => version
-    _ => "unknown"
-  }
-  if binds(version) {
-    return []
-  }
-  [
-    {
-      finding: "`\{dir}/node_modules/moonlight-protocol` is of the profile `\{version}`, and \{bound.join(", ")} are bound to a target, which a profile before \{binding_profile} cannot hold a run to",
-      fix: "pin a commit of the protocol of the profile \{binding_profile} or later: `npm install --save-dev --save-exact \{installable("moonlight-protocol")}` in `\{dir}`",
-    },
-  ]
+  Some({
+    finding: "`\{dir}/node_modules/moonlight-protocol` is of the profile `\{version}`, and \{bound.join(", ")} are bound to a target, which a profile before \{binding_profile} cannot hold a run to",
+    fix: "pin a commit of the protocol of the profile \{binding_profile} or later: `npm install --save-dev --save-exact \{installable("moonlight-protocol")}` in `\{dir}`",
+  })
 }
 
 ///|
@@ -212,7 +203,9 @@ pub fn doctor(
     }
     findings.push_iter(wda.missing(dir).iter())
   }
-  findings.push_iter(unbound(dir, ledger, profile).iter())
+  if unbound(dir, ledger, profile) is Some(finding) {
+    findings.push(finding)
+  }
   let needed = needed(ledger)
   if needed.is_empty() {
     return Doctor(findings=FixedArray::from_array(findings))

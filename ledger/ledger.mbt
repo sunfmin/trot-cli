@@ -82,17 +82,6 @@ pub fn Engine::leases(self : Engine) -> Bool {
 }
 
 ///|
-/// Whether a flow of the engine may name a target, its runs then bound to a
-/// host of that platform and device family: only a provider observes the
-/// host its scene runs on.
-pub fn Engine::binds(self : Engine) -> Bool {
-  match self {
-    Scene => true
-    Playwright | Appium => false
-  }
-}
-
-///|
 pub impl @help.Table for Engine with fn code(self) {
   match self {
     Playwright => "playwright"
