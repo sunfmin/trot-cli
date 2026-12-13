@@ -8,6 +8,7 @@ import {
   "moonbitlang/core/async/http",
   "moonbitlang/core/async/process",
   "moonbitlang/core/async/socket",
+  "moonbitlang/core/async/stdio",
   "moonbitlang/core/encoding/base64",
   "moonbitlang/core/encoding/utf8",
   "moonbitlang/core/env",

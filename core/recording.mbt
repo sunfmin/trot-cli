@@ -1,0 +1,378 @@
+///|
+/// A flow as Moonlight's live session recorded it (`GET /live/<id>/recording`,
+/// `moonlight.recording` version 1): the scenario and variant it started
+/// from, the variant as JSON text, and each action with its outcome, in
+/// order. `moon prove` cannot read a `Json` in a struct.
+#derive(Eq, Debug)
+pub(all) struct Recording {
+  scenario : String
+  variant : String
+  actions : Array[(Input, Outcome)]
+}
+
+///|
+/// What an action changed, as the profile's Outcome says: the semantic IDs
+/// whose state changed, sorted by code unit, and the control focused after,
+/// if any.
+#derive(Eq, Debug)
+pub(all) struct Outcome {
+  changed : Array[String]
+  focus : String?
+}
+
+///|
+/// The recording `text` holds, or why it is none a script can replay.
+pub fn read_recording(text : String) -> Result[Recording, String] {
+  let json = @json.parse(text) catch {
+    _ => return Err("the recording is not JSON")
+  }
+  guard json is Object(top) &&
+    top.get("kind") == Some(Json::string("moonlight.recording")) &&
+    top.get("version") is Some(Number(version, ..)) &&
+    version == 1.0 else {
+    return Err(
+      "the recording is not Moonlight's, `{\"kind\": \"moonlight.recording\", \"version\": 1, …}`",
+    )
+  }
+  guard text_of(top, "scenario") is Some(scenario) &&
+    scenario != "" &&
+    top.get("variant") is Some(Object(_) as variant) else {
+    return Err("the recording names no scenario and variant it started from")
+  }
+  let variant = variant.stringify()
+  guard top.get("actions") is Some(Array(records)) && records.length() > 0 else {
+    return Err("the recording holds no action")
+  }
+  let actions = []
+  for n, record in records {
+    let at = "action \{n + 1} of the recording"
+    guard record is Object(record) &&
+      record.get("action") is Some(Object(action)) &&
+      record.get("outcome") is Some(Object(outcome)) else {
+      return Err("\{at} is not an ActionRecord, `{state, action, outcome}`")
+    }
+    if record.get("state") is Some(Object(state)) &&
+      (
+        text_of(state, "scenario") != Some(scenario) ||
+        state.get("variant").map(v => v.stringify()) != Some(variant)
+      ) {
+      return Err(
+        "\{at} is of another scenario or variant than the recording's: record one flow from one starting point",
+      )
+    }
+    guard text_of(action, "kind") is Some(kind) else {
+      return Err("\{at} has no kind")
+    }
+    guard replayed_kinds.contains(kind) else {
+      return Err(
+        "\{at} is of the kind `\{kind}`, which the profile does not define",
+      )
+    }
+    guard text_of(action, "semanticId") is Some(target) && target != "" else {
+      return Err(
+        "\{at}, a `\{kind}`, names no control by its semantic ID: the app must give every control it acts on one",
+      )
+    }
+    let text = match text_of(action, "text") {
+      _ if action.get("redacted") is Some(True) => Some(Sensitive)
+      Some(text) => Some(Plain(text))
+      None if kind == "type" || kind == "key" => Some(Sensitive)
+      None => None
+    }
+    let changed = sorted(texts(outcome.get("changed")))
+    actions.push(
+      ({ kind, target, text, }, { changed, focus: text_of(outcome, "focus"), }),
+    )
+  }
+  Ok({ scenario, variant, actions, })
+}
+
+///|
+/// The steps of a flow recorded as `recording`, one per action: named by its
+/// place, kind and control, described by its outcome, on the scenario's
+/// screen.
+pub fn recording_steps(recording : Recording) -> FixedArray[@ledger.Step] {
+  FixedArray::from_array(
+    recording.actions.mapi((i, one) => {
+      let (input, outcome) = one
+      let changed = if outcome.changed.is_empty() {
+        "Changes nothing"
+      } else {
+        "Changes \{outcome.changed.join(", ")}"
+      }
+      let focus = match outcome.focus {
+        Some(id) => "; \{id} focused"
+        None => "; nothing focused"
+      }
+      @ledger.Step::{
+        name: "\{i + 1}. \{input.kind} \{input.target}",
+        description: changed + focus,
+        screen: recording.scenario,
+        state: "after step \{i + 1}",
+      }
+    }),
+  )
+}
+
+///|
+/// The expected outcome of one step, as the script compares it.
+fn outcome_json(outcome : Outcome) -> String {
+  let json : Map[String, Json] = {
+    "changed": Json::array(outcome.changed.map(Json::string)),
+  }
+  if outcome.focus is Some(id) {
+    json["focus"] = Json::string(id)
+  }
+  Json::object(json).stringify()
+}
+
+///|
+/// The script of `flow`, its steps those `recording_steps` made, that
+/// replays `recording` and asserts each step's outcome as the finding
+/// `finding`, typing for each sensitive input the fixture's text
+/// `substitutes` gives for its control; or why there is none.
+pub fn recording_script(
+  recording : Recording,
+  flow : @ledger.Flow,
+  finding : String,
+  substitutes : FixedArray[Substitute],
+) -> Result[String, String] {
+  for substitute in substitutes {
+    let id = substitute.target
+    if !recording.actions
+      .iter()
+      .any(one => one.0.target == id && one.0.text is Some(Sensitive)) {
+      return Err(
+        "`--substitute \{id}=…` names no redacted input of the recording: a substitute stands only for what Moonlight did not keep",
+      )
+    }
+  }
+  let lines = []
+  for i, one in recording.actions {
+    let (input, outcome) = one
+    let text = match typed_text(input, substitutes) {
+      Ok(text) => text
+      Err(why) => return Err(why)
+    }
+    lines.push("  before = await driver.moonlightInspect();")
+    lines.push(input_line(input, text))
+    lines.push(
+      "  await picture(driver, \{js("[step:\{flow.steps[i].name}]")});",
+    )
+    lines.push(
+      "  expect(outcome(before, await driver.moonlightInspect(), \{js(input.kind)}, \{js(input.target)})).toEqual(\{outcome_json(outcome)});",
+    )
+  }
+  let title = js(
+    "[finding:\{finding}] \{flow.title}: each step ends as recorded",
+  )
+  let body = [
+    "test(\{title}, async ({ driver }) => {",
+    "  addExtensionCommands(driver);",
+    "  await driver.moonlightSelect(\{js(recording.scenario)}, \{recording.variant});",
+    "  let before;",
+    ..lines,
+    "});",
+  ]
+  Ok(recording_header + body.join("\n") + "\n")
+}
+
+///|
+/// What every script recorded from a Moonlight recording opens with: the
+/// outcome of an action worked out as Moonlight records it, from the
+/// inspections before and after.
+let recording_header : String = recording_words +
+  recorded_helpers +
+  outcome_helpers
+
+///|
+/// The opening words of a script recorded from a recording.
+let recording_words : String =
+  #|// Recorded by trot-cli from a Moonlight recording (`trot-cli explore --help`):
+  #|// record it again rather than edit it. Each control is found by its
+  #|// semantic ID, anew for each input, wherever it is and whatever its label;
+  #|// each step expects the outcome Moonlight recorded of it: the controls whose
+  #|// value or traits changed, the one typed into among them, and the one focused.
+  #|
+
+///|
+/// How a script recorded from a recording works out an action's outcome.
+let outcome_helpers : String =
+  #|const observed = (inspection) => {
+  #|  const seen = new Map();
+  #|  for (const c of inspection.controls) {
+  #|    if (typeof c.semanticId !== 'string') continue;
+  #|    const traits = (c.traits ?? []).filter((t) => t !== 'focused').map((t) => JSON.stringify(t)).join(',');
+  #|    const value = c.value === undefined ? '' : JSON.stringify(c.value);
+  #|    seen.set(c.semanticId, (seen.get(c.semanticId) ?? '') + value + traits + ';');
+  #|  }
+  #|  return seen;
+  #|};
+  #|const outcome = (before, after, kind: string, id: string) => {
+  #|  const was = observed(before), now = observed(after);
+  #|  const changed = [...now.keys()]
+  #|    .filter((k) => was.get(k) !== now.get(k) || (k === id && (kind === 'type' || kind === 'clear')))
+  #|    .sort();
+  #|  const focused = after.controls
+  #|    .filter((c) => typeof c.semanticId === 'string' && (c.traits ?? []).includes('focused'))
+  #|    .map((c) => c.semanticId);
+  #|  return focused.length === 0 ? { changed } : { changed, focus: focused[focused.length - 1] };
+  #|};
+  #|
+  #|
+
+///|
+/// What `explore record --recording` does in the product at `dir` with
+/// `ledger`: the flow `flow` defined from the recording at `source` holding
+/// `text` (`None` when there is none), its steps one per action, `edit`'s
+/// title, description and script set (a new flow takes all three); its
+/// finding `finding`, a baseline registered on `today` when the flow has
+/// none of that id. The answer, the ledger's files to write, and the script
+/// to write, its path from the repository's root and its text; or the
+/// refusal.
+pub fn record_flow(
+  dir : String,
+  ledger : @ledger.Ledger,
+  flow : String,
+  source : String,
+  text : String?,
+  finding~ : String,
+  edit~ : FlowEdit,
+  substitutes~ : FixedArray[Substitute],
+  today~ : String,
+) -> Result[(Answer, Array[Write], String, String), Answer] {
+  let problems = ledger.problems
+    .iter()
+    .filter(p => !(p.rule is NoLedger))
+    .to_array()
+  if problems.length() > 0 {
+    return Err(Answer::broken(dir, problems))
+  }
+  let old = ledger.entry(flow)
+  match old {
+    Some({ flow: { engine: Playwright | Appium as engine, .. }, .. }) =>
+      return Err(
+        Answer::refuse(
+          NotScene,
+          "`\{flow}` is driven by `\{@help.Table::code(engine)}`, and a recording records a scene flow",
+          "record it under another `--flow`",
+        ),
+      )
+    Some(_) => ()
+    None =>
+      if edit.title is None || edit.description is None || edit.script is None {
+        return Err(
+          Answer::usage(
+            "`\{flow}` is a new flow: `explore record --recording` takes its `--title`, `--description` and `--script`",
+          ),
+        )
+      }
+  }
+  let bad = (why : String) => {
+    Err(
+      Answer::refuse(
+        BadTrace,
+        "`\{source}`: \{why}",
+        "record the flow in Moonlight again, or give what the message names",
+      ),
+    )
+  }
+  guard text is Some(text) else { return bad("there is no such file") }
+  let recording = match read_recording(text) {
+    Ok(recording) => recording
+    Err(why) => return bad(why)
+  }
+  let entry = old.unwrap_or({
+    flow: {
+      name: flow,
+      title: "",
+      description: "",
+      order: None,
+      engine: Scene,
+      script: None,
+      steps: [],
+    },
+    findings: [],
+    decisions: [],
+    replay: None,
+    trial: None,
+  })
+  let was = entry.flow
+  let defined = match
+    shaped(
+      @ledger.Flow::{
+        ..was,
+        title: edit.title.unwrap_or(was.title),
+        description: edit.description.unwrap_or(was.description),
+        engine: Scene,
+        script: if edit.script is None {
+          was.script
+        } else {
+          edit.script
+        },
+        steps: recording_steps(recording),
+      },
+      "the flow `\{flow}`",
+    ) {
+    Ok(defined) => defined
+    Err(refused) => return Err(refused)
+  }
+  guard defined.script is Some(script) else {
+    return Err(
+      Answer::refuse(
+        NoScript,
+        "`\{flow}` names no script to write",
+        "give `--script <path>`",
+      ),
+    )
+  }
+  let writes : Array[Write] = []
+  if old.map(entry => entry.flow) != Some(defined) {
+    writes.push(
+      (
+        @ledger.flow_path(flow, @ledger.definition_file),
+        ToJson::to_json(defined),
+      ),
+    )
+  }
+  let findings = Array::from_fixed_array(entry.findings)
+  if !findings.iter().any(f => f.id == finding) {
+    let baseline : @ledger.Finding = {
+      id: finding,
+      kind: Baseline,
+      severity: None,
+      should_hold: "Each step ends as recorded in Moonlight: the same controls change, the same one is focused",
+      seen: "Recorded in Moonlight on \{recording.scenario}, \{recording.actions.length()} steps, each as its step describes",
+      repro: defined.steps.map(step => step.name),
+      history: [{ status: Open, at: today, issue: None, reason: None, }],
+    }
+    match shaped(baseline, "the finding `\{finding}`") {
+      Ok(baseline) => {
+        findings.push(baseline)
+        writes.push(
+          (
+            @ledger.flow_path(flow, "findings/\{finding}.json"),
+            ToJson::to_json(baseline),
+          ),
+        )
+      }
+      Err(refused) => return Err(refused)
+    }
+  }
+  match recording_script(recording, defined, finding, substitutes) {
+    Ok(written) =>
+      Ok(
+        (
+          Flow(entry={
+            ..entry,
+            flow: defined,
+            findings: FixedArray::from_array(findings),
+          }),
+          writes,
+          script,
+          written,
+        ),
+      )
+    Err(why) => bad(why)
+  }
+}

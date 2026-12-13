@@ -4,7 +4,8 @@
 /// machine (the ledger under `qa/`, each flow's script, and for `doctor`
 /// `qa/up.sh`, package.json and node_modules), and asks the core. `replay`,
 /// `explore done`, `explore review` and `fix done` run the product and its
-/// flows; `explore record` writes a scene flow's script from a trace;
+/// flows; `explore record` writes a scene flow's script from a trace, or
+/// from a Moonlight recording (stdin's for `-`) its definition and script;
 /// `replay`, `explore begin`, `explore done`, `fix`, `flow import` and
 /// `finding`'s verbs but `list` write the ledger, and `lightbox flows`
 /// lightbox's flow file. `replay --lightbox` and `explore review` run
@@ -51,30 +52,50 @@ pub async fn handle(request : @core.Request) -> @core.Answer {
       )
     Fix(verb=Done(up_timeout~, ..), ..) =>
       fix(request, tree, ledger, scripts(dir, ledger), up_timeout.get())
-    Explore(verb=Record(flow~, trace~, finding~, session~, substitutes~), ..) => {
-      let path = if trace.has_prefix("/") { trace } else { "\{dir}/\{trace}" }
+    Explore(verb=Record(flow~, trace~, finding~, session~, substitutes~), ..) =>
       match
         @core.record_script(
           dir,
           ledger,
           flow,
           trace,
-          text(path),
+          text(from_root(dir, trace)),
           finding~,
           session~,
           substitutes~,
         ) {
         Ok((answer, script, written)) => {
-          let path = "\{dir}/\{script}"
-          if path.rev_find("/") is Some(at) {
-            @fs.mkdir(
-              path.clamped_view(end=at),
-              recursive=true,
-              allow_existing=true,
-            )
-          }
-          @fs.write_text(path, written)
+          write_script(dir, script, written)
           answer
+        }
+        Err(refused) => refused
+      }
+    Explore(
+      verb=Recording(flow~, recording~, finding~, edit~, substitutes~),
+      ..
+    ) => {
+      let read = if recording == "-" {
+        Some(@utf8.decode(@stdio.stdin.read_all())) catch {
+          _ => None
+        }
+      } else {
+        text(from_root(dir, recording))
+      }
+      match
+        @core.record_flow(
+          dir,
+          ledger,
+          flow,
+          recording,
+          read,
+          finding~,
+          edit~,
+          substitutes~,
+          today=today(),
+        ) {
+        Ok((answer, files, script, written)) => {
+          write_script(dir, script, written)
+          write(dir, (answer, files))
         }
         Err(refused) => refused
       }
@@ -114,6 +135,27 @@ pub async fn handle(request : @core.Request) -> @core.Answer {
 /// Today's date, `YYYY-MM-DD`, as a change of status carries it.
 async fn today() -> String {
   @process.run("date", ["+%F"], stdout=Collect).stdout_text().trim().to_owned()
+}
+
+///|
+/// The path of `path`, given from the repository at `dir` unless absolute.
+fn from_root(dir : String, path : String) -> String {
+  if path.has_prefix("/") {
+    path
+  } else {
+    "\{dir}/\{path}"
+  }
+}
+
+///|
+/// Writes the recorded script `written` at `script`, from the repository at
+/// `dir`, its directories made.
+async fn write_script(dir : String, script : String, written : String) -> Unit {
+  let path = "\{dir}/\{script}"
+  if path.rev_find("/") is Some(at) {
+    @fs.mkdir(path.clamped_view(end=at), recursive=true, allow_existing=true)
+  }
+  @fs.write_text(path, written)
 }
 
 ///|

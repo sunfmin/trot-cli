@@ -110,6 +110,16 @@ pub impl ToJson for Request with fn to_json(self) {
         "session": optional_json(session),
         "substitutes": ToJson::to_json(substitutes),
       })
+    Explore(
+      verb=Recording(flow~, recording~, finding~, edit~, substitutes~),
+      dir~,
+    ) =>
+      verb_json("explore", "record", Some(flow), dir, {
+        "recording": ToJson::to_json(recording),
+        "finding": ToJson::to_json(finding),
+        "edit": ToJson::to_json(edit),
+        "substitutes": ToJson::to_json(substitutes),
+      })
     Ios(verb=Start(up_timeout~), dir~) =>
       {
         "command": "ios",
@@ -310,6 +320,17 @@ pub impl @json.FromJson for Request with fn from_json(json, path) {
           flow=required(object, "flow", path),
           timeout=required(object, "timeout", path),
           up_timeout=up_timeout_from(object, path),
+        ),
+        dir~,
+      )
+    ("explore", "record") if object.get("recording") is Some(_) =>
+      Explore(
+        verb=Recording(
+          flow=required(object, "flow", path),
+          recording=required(object, "recording", path),
+          finding=required(object, "finding", path),
+          edit=required(object, "edit", path),
+          substitutes=required(object, "substitutes", path),
         ),
         dir~,
       )

@@ -115,7 +115,7 @@ impl @help.Command for Command with fn help(self) {
         "explore",
         group=by_the_agent,
         text=(
-          #|Explores a flow and records it: `begin` defines the flow, `done` tries its script and lets it be replayed; `record` writes a scene flow's script from what Moonlight recorded.
+          #|Explores a flow and records it: `begin` defines the flow, `done` tries its script and lets it be replayed; `record` writes a scene flow's script from what Moonlight recorded, and from a recording defines the flow too.
           #|
           #|You drive the product yourself (for the web, the Playwright CLI against `qa/up.sh <port>`; for iOS, `trot-cli ios --help`, which also says how its script differs, and how many simulators `done` and `review` take and how to hold a slot for each; for a scene flow, Moonlight on the app's provider, then `explore record`, below); trot-cli holds what you record to its rules. The order:
           #|
@@ -137,6 +137,8 @@ impl @help.Command for Command with fn help(self) {
           #|
           #|The text of an input the provider redacted, or into a control it marks secure, is in no trace and never written: give the fixture's own, `--substitute secret=<text>`, never a real one. `--session` names the provider session of a trace that holds several. A trace that names no session to record, holds no inspection after its last action, an action without a semantic ID, a semantic ID two controls carry, or a sensitive input without a substitute, and a substitute for no sensitive input, are refused `bad_trace`, exit 2; a flow not of `scene`, `not_scene`, exit 6; neither writes anything. It answers `{"recorded": {"flow": "sign-in", "script": "e2e/sign-in.spec.ts", "session": "s6", "inputs": 3, "expects": ["name", "status", "submit"]}}`. The script imports the profile's extension commands from the product's `moonlight-protocol`: record it again rather than edit it. Then go on at step 4.
           #|
+          #|A Moonlight live session hands its actions out as a recording, `GET /live/<id>/recording`: `{"kind": "moonlight.recording", "version": 1, "scenario": …, "variant": {…}, "actions": [<the profile's ActionRecord>, …]}`. In place of steps 1 to 3, `explore record --flow sign-in --recording <path> --finding as-recorded --title "Sign in" --description "A user signs in" --script e2e/sign-in.spec.ts --substitute secret=<text>` defines the flow from it, `--recording -` reading it from stdin: its `flow.json`, engine `scene`, one step per action, named by its place, kind and control (`2. type secret`), described by the outcome Moonlight recorded (`Changes secret; secret focused`), its screen the scenario; the finding `--finding` as a baseline, when the flow has none of that id; and the script, which selects the scenario and variant, then for each step inspects the scene, does the action to the control of its semantic ID, pictures the step and expects its outcome: the controls whose value or traits changed, the one typed into among them, and the one focused. A flow of the ledger is recorded again so, its steps rewritten and what is not given kept; a new one takes `--title`, `--description` and `--script`. Write them in the ledger's language; the steps' names and descriptions are trot-cli's. `--substitute` is as for a trace: a redacted action's text is in no recording, and the ledger never holds the fixture's own. Refused as for a trace, `bad_trace` naming what the recording lacks (an action, a semantic ID of each, one scenario and variant, a substitute for each redacted input), `not_scene` for a flow of another engine, a new flow without the three `usage`; nothing is written. It answers the flow as `flow show` does. Then go on at step 4.
+          #|
           #|A scene script takes `driver`, WebdriverIO attached to a provider session trot-cli opened for the run, as an iOS one does (`trot-cli ios --help`), and runs on no simulator. It holds after the rows reorder or the locale changes, its controls found by semantic ID; at a control gone, or carried by two now, the flow is cut off, the message naming the ID. Then record it again.
           #|
           #|## After a cutoff
@@ -150,7 +152,9 @@ impl @help.Command for Command with fn help(self) {
             ("begin", "Define a new flow, or begin on one again."),
             ("done", "Try the flow's script, and record that it passed."),
             ("review", "Show the owner the draft's pictures, and wait."),
-            ("record", "Write a scene flow's script from a Moonlight trace."),
+            (
+              "record", "Write a scene flow's script from a Moonlight trace, or define the flow and its script from a recording.",
+            ),
           ]),
           @help.Arg::option(
             "flow",
@@ -210,8 +214,13 @@ impl @help.Command for Command with fn help(self) {
             value_name="PATH",
           ),
           @help.Arg::option(
+            "recording",
+            help="`record`: Moonlight's recording of a live session, `{\"kind\": \"moonlight.recording\", …}`, its path from the repository's root unless absolute, or `-` for stdin; in place of `--trace`.",
+            value_name="PATH",
+          ),
+          @help.Arg::option(
             "finding",
-            help="`record`: the flow's finding the recorded expectations assert, a baseline as a rule.",
+            help="`record`: the flow's finding the recorded expectations assert, a baseline as a rule; from a recording, registered as a baseline when the flow has none of that id.",
             value_name="ID",
           ),
           @help.Arg::option(
@@ -757,7 +766,9 @@ fn explore(
 
 ///|
 /// The options of `explore record` alone.
-let recording : Array[String] = ["trace", "finding", "session", "substitute"]
+let recording : Array[String] = [
+  "trace", "recording", "finding", "session", "substitute",
+]
 
 ///|
 /// `explore record` on `flow` as `args` ask for it; `others` are the options
@@ -767,12 +778,30 @@ fn record(
   flow : String,
   others : Array[String],
 ) -> Result[@core.ExploreVerb, String] {
-  if misplaced(args, "explore record", others) is Some(why) {
+  let from_recording = given(args, "recording")
+  let others = if from_recording is Some(_) {
+    // A recording defines the flow: what `begin` sets of it, but its steps.
+    [
+      ..others.filter(name => !["title", "description", "script"].contains(name)),
+      "trace",
+      "session",
+    ]
+  } else {
+    others
+  }
+  let command = if from_recording is Some(_) {
+    "explore record --recording"
+  } else {
+    "explore record"
+  }
+  if misplaced(args, command, others) is Some(why) {
     return Err(why)
   }
-  guard given(args, "trace") is Some(trace) &&
-    given(args, "finding") is Some(finding) else {
-    return Err("`explore record` takes `--trace` and `--finding`")
+  guard given(args, "finding") is Some(finding) &&
+    (from_recording is Some(_) || given(args, "trace") is Some(_)) else {
+    return Err(
+      "`explore record` takes `--trace` or `--recording`, and `--finding`",
+    )
   }
   let substitutes = []
   for given in args.values.get("substitute").unwrap_or([]) {
@@ -788,13 +817,35 @@ fn record(
       text: text.to_owned(),
     })
   }
+  let substitutes = FixedArray::from_array(substitutes)
+  if from_recording is Some(recording) {
+    return Ok(
+      Recording(
+        flow~,
+        recording~,
+        finding~,
+        edit={
+          title: given(args, "title"),
+          description: given(args, "description"),
+          engine: None,
+          script: given(args, "script"),
+          steps: None,
+          order: None,
+        },
+        substitutes~,
+      ),
+    )
+  }
+  guard given(args, "trace") is Some(trace) else {
+    return Err("`explore record` takes `--trace` or `--recording`")
+  }
   Ok(
     Record(
       flow~,
       trace~,
       finding~,
       session=given(args, "session"),
-      substitutes=FixedArray::from_array(substitutes),
+      substitutes~,
     ),
   )
 }

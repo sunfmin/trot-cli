@@ -314,7 +314,7 @@ fn typed_text(
         Some(substitute) => Ok(Some(substitute.text))
         None =>
           Err(
-            "the input to `\{input.target}` is sensitive, and the trace keeps no text of it: give the fixture's own, `--substitute \{input.target}=<text>`, never a real one",
+            "the input to `\{input.target}` is sensitive, and Moonlight keeps no text of it: give the fixture's own, `--substitute \{input.target}=<text>`, never a real one",
           )
       }
   }
@@ -400,12 +400,21 @@ pub fn recorded_script(
 }
 
 ///|
-/// What every recorded script opens with.
-let recorded_header : String =
+/// What a script recorded from a trace opens with.
+let recorded_header : String = trace_words + recorded_helpers
+
+///|
+/// The opening words of a script recorded from a trace.
+let trace_words : String =
   #|// Recorded by trot-cli from a Moonlight trace (`trot-cli explore --help`):
   #|// record it again rather than edit it. Each control is found by its
   #|// semantic ID, anew for each input, wherever it is and whatever its label;
   #|// the expectations are the state the trace observed after the last input.
+  #|
+
+///|
+/// What every recorded script imports and defines, after its opening words.
+let recorded_helpers : String =
   #|import { test, expect } from '@playwright/test';
   #|import { profile, addExtensionCommands, ELEMENT_KEY } from 'moonlight-protocol/conformance/profile.mjs';
   #|

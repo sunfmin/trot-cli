@@ -34,6 +34,30 @@
       ]
     },
     {
+      "name": "Sign in, as recorded live",
+      "description": "A user signs in with a name and password, recorded in Moonlight",
+      "steps": [
+        {
+          "name": "1. type name",
+          "description": "Changes name; name focused",
+          "screen": "moonlight.conformance",
+          "state": "after step 1"
+        },
+        {
+          "name": "2. type secret",
+          "description": "Changes secret; secret focused",
+          "screen": "moonlight.conformance",
+          "state": "after step 2"
+        },
+        {
+          "name": "3. click submit",
+          "description": "Changes status, submit; secret focused",
+          "screen": "moonlight.conformance",
+          "state": "after step 3"
+        }
+      ]
+    },
+    {
       "name": "Sign in in Chinese",
       "description": "A user signs in with the scene in Chinese",
       "steps": [
