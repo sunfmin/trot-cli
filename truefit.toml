@@ -352,3 +352,21 @@ name = "sensitive-input-never-written"
 says = "**A sensitive input is never written**: an input the provider redacted, or into a control it marks secure, takes the fixture's own text from `--substitute`; without one, or with one for no sensitive input, recording is refused."
 source = "docs/adr/0010-scene-flows-recorded-from-traces.md:8"
 check = ["test scene record: the fixture's scripts are what recording their traces writes", "test scene record: what no script can replay is refused, naming what it lacks"]
+
+[[promise]]
+name = "recording-defines-the-flow"
+says = "**A recording defines the flow**: `explore record --recording <path|->` writes the flow's definition, engine `scene`, one step per action (named by its place, kind and control, described by its outcome, on the scenario's screen) and its script."
+source = "docs/adr/0011-scene-flows-defined-from-moonlight-recordings.md:5"
+check = ["test scene record: a Moonlight recording is the fixture's flow, a step per action, the redacted text nowhere", "test scene record: a recording that defines no flow a script replays is refused, writing nothing", "test a recording is one step per action, its outcome sorted by code unit, a redacted text never read"]
+
+[[promise]]
+name = "each-step-asserts-its-outcome"
+says = "**Each step asserts its recorded outcome**: the script inspects the scene before and after each action and expects the controls whose value or traits changed, the control typed into among them, and the one focused, as Moonlight works an outcome out."
+source = "docs/adr/0011-scene-flows-defined-from-moonlight-recordings.md:6"
+check = ["test scene trial: a step whose outcome is other than recorded is red", "test scene replay: every flow green on the provider, beside each other, nothing of a simulator called"]
+
+[[promise]]
+name = "redacted-text-written-nowhere"
+says = "**A redacted text is in no file trot-cli writes**: the recording has none; the script types the fixture's own from `--substitute`, which the ledger never holds."
+source = "docs/adr/0011-scene-flows-defined-from-moonlight-recordings.md:7"
+check = ["test scene record: a Moonlight recording is the fixture's flow, a step per action, the redacted text nowhere", "test scene record: a recording that defines no flow a script replays is refused, writing nothing"]

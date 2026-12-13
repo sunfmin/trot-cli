@@ -244,9 +244,9 @@ pub impl @help.Table for Refusal with fn help(self) {
     NotOpen =>
       "The finding is no defect waiting for its end: a baseline or a suggestion has none, a withdrawn defect is gone, and a fixed one is not filed."
     BadTrace =>
-      "The trace given to `explore record` is not there, or records no flow a script can replay: the message says what it lacks (an action of one session, an inspection after the last, a semantic ID of each control acted on and of no other, a substitute for each sensitive input)."
+      "The trace or recording given to `explore record` is not there, or records no flow a script can replay: the message says what it lacks (an action of one session, from one scenario and variant, an inspection after the last for a trace, a semantic ID of each control acted on and of no other, a substitute for each sensitive input)."
     NotScene =>
-      "`explore record` writes the script of a scene flow only: `explore begin --engine scene` makes the flow one."
+      "`explore record` writes the script of a scene flow only: `explore begin --engine scene` makes the flow one, and a recording defines a new one so."
     Ledger(rule) => @help.Table::help(rule)
   }
 }

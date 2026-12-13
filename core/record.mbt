@@ -299,6 +299,25 @@ pub fn read_trace(text : String, session : String?) -> Result[Trace, String] {
 }
 
 ///|
+/// The control of the first of `substitutes` that stands for no sensitive
+/// one of `inputs`, if any.
+fn stray_substitute(
+  substitutes : FixedArray[Substitute],
+  inputs : Array[Input],
+) -> String? {
+  substitutes
+  .iter()
+  .find_first(substitute => {
+    !inputs
+    .iter()
+    .any(input => {
+      input.target == substitute.target && input.text is Some(Sensitive)
+    })
+  })
+  .map(substitute => substitute.target)
+}
+
+///|
 /// The text a script types for `input`: its own, or for a sensitive one the
 /// fixture's substitute `substitutes` gives for its control; or why there
 /// is none.
@@ -314,7 +333,7 @@ fn typed_text(
         Some(substitute) => Ok(Some(substitute.text))
         None =>
           Err(
-            "the input to `\{input.target}` is sensitive, and the trace keeps no text of it: give the fixture's own, `--substitute \{input.target}=<text>`, never a real one",
+            "the input to `\{input.target}` is sensitive, and Moonlight keeps no text of it: give the fixture's own, `--substitute \{input.target}=<text>`, never a real one",
           )
       }
   }
@@ -354,15 +373,10 @@ pub fn recorded_script(
   finding : String,
   substitutes : FixedArray[Substitute],
 ) -> Result[String, String] {
-  for substitute in substitutes {
-    let id = substitute.target
-    if !trace.inputs
-      .iter()
-      .any(input => input.target == id && input.text is Some(Sensitive)) {
-      return Err(
-        "`--substitute \{id}=…` names no sensitive input of the trace: a substitute stands only for what the trace redacted",
-      )
-    }
+  if stray_substitute(substitutes, trace.inputs) is Some(id) {
+    return Err(
+      "`--substitute \{id}=…` names no sensitive input of the trace: a substitute stands only for what the trace redacted",
+    )
   }
   let lines = []
   for input in trace.inputs {
@@ -400,12 +414,21 @@ pub fn recorded_script(
 }
 
 ///|
-/// What every recorded script opens with.
-let recorded_header : String =
+/// What a script recorded from a trace opens with.
+let recorded_header : String = trace_words + recorded_helpers
+
+///|
+/// The opening words of a script recorded from a trace.
+let trace_words : String =
   #|// Recorded by trot-cli from a Moonlight trace (`trot-cli explore --help`):
   #|// record it again rather than edit it. Each control is found by its
   #|// semantic ID, anew for each input, wherever it is and whatever its label;
   #|// the expectations are the state the trace observed after the last input.
+  #|
+
+///|
+/// What every recorded script imports and defines, after its opening words.
+let recorded_helpers : String =
   #|import { test, expect } from '@playwright/test';
   #|import { profile, addExtensionCommands, ELEMENT_KEY } from 'moonlight-protocol/conformance/profile.mjs';
   #|

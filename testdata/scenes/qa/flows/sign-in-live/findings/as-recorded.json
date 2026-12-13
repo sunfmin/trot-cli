@@ -1,0 +1,22 @@
+{
+  "kind": "trot-cli.finding",
+  "version": 1,
+  "id": "as-recorded",
+  "type": "baseline",
+  "severity": null,
+  "should_hold": "Each step ends as recorded in Moonlight: the same controls change, the same one is focused",
+  "seen": "Recorded in Moonlight on moonlight.conformance, 3 steps, each as its step describes",
+  "repro": [
+    "1. type name",
+    "2. type secret",
+    "3. click submit"
+  ],
+  "history": [
+    {
+      "status": "open",
+      "at": "2026-12-13",
+      "issue": null,
+      "reason": null
+    }
+  ]
+}

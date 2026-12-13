@@ -110,6 +110,16 @@ pub impl ToJson for Request with fn to_json(self) {
         "session": optional_json(session),
         "substitutes": ToJson::to_json(substitutes),
       })
+    Explore(
+      verb=Recording(flow~, recording~, finding~, edit~, substitutes~),
+      dir~,
+    ) =>
+      verb_json("explore", "record", Some(flow), dir, {
+        "recording": ToJson::to_json(recording),
+        "finding": ToJson::to_json(finding),
+        "edit": ToJson::to_json(edit),
+        "substitutes": ToJson::to_json(substitutes),
+      })
     Ios(verb=Start(up_timeout~), dir~) =>
       {
         "command": "ios",
@@ -313,17 +323,30 @@ pub impl @json.FromJson for Request with fn from_json(json, path) {
         ),
         dir~,
       )
-    ("explore", "record") =>
-      Explore(
-        verb=Record(
-          flow=required(object, "flow", path),
-          trace=required(object, "trace", path),
-          finding=required(object, "finding", path),
-          session=optional_from(object.get("session"), path),
-          substitutes=required(object, "substitutes", path),
-        ),
-        dir~,
-      )
+    ("explore", "record") => {
+      let flow = required(object, "flow", path)
+      let finding = required(object, "finding", path)
+      let substitutes = required(object, "substitutes", path)
+      let verb = match object.get("recording") {
+        Some(_) =>
+          Recording(
+            flow~,
+            recording=required(object, "recording", path),
+            finding~,
+            edit=required(object, "edit", path),
+            substitutes~,
+          )
+        None =>
+          Record(
+            flow~,
+            trace=required(object, "trace", path),
+            finding~,
+            session=optional_from(object.get("session"), path),
+            substitutes~,
+          )
+      }
+      Explore(verb~, dir~)
+    }
     ("ios", "session start") =>
       Ios(verb=Start(up_timeout=up_timeout_from(object, path)), dir~)
     ("ios", "session stop") => Ios(verb=Stop, dir~)

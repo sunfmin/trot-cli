@@ -22,6 +22,19 @@ pub(all) enum ExploreVerb {
     session~ : String?,
     substitutes~ : FixedArray[Substitute],
   )
+  /// `trot-cli explore record --flow <flow> --recording <recording>
+  /// --finding <id>`: defines the scene flow from Moonlight's recording at
+  /// `recording` (from the repository's root unless absolute, `-` for
+  /// stdin), one step per action, and writes its script, each step's
+  /// outcome asserting `finding`; `edit` sets its title, description and
+  /// script.
+  Recording(
+    flow~ : String,
+    recording~ : String,
+    finding~ : String,
+    edit~ : FlowEdit,
+    substitutes~ : FixedArray[Substitute],
+  )
 }
 
 ///|

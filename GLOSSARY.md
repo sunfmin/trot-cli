@@ -21,6 +21,7 @@ The words of trot-cli, as its help, code and ledger use them.
 - **scene**: the views of one app window a provider serves, set to a named scenario; a **scene flow** is driven there, on no simulator.
 - **provider**: the part of the product, beside its app host, that serves the Moonlight Protocol's WebDriver profile itself, as tide-xcode's does; a scene run opens one **provider session** on it, isolated from any other.
 - **trace**: what Moonlight recorded of a scene flow, JSON lines of the profile's own messages: each action with its outcome, and an inspection of the scene after the last; `explore record` writes the flow's script from it.
+- **recording**: what a Moonlight live session hands out of its actions, `moonlight.recording`: the scenario and variant it started from and each action with its outcome, a redacted one without its text; `explore record --recording` defines a scene flow from it, a step per action.
 - **substitute**: the fixture's own text a recorded script types for an input the trace redacted, never a real one.
 - **semantic ID**: the id the app gives a control, the same across renderings, locales and orders; a repeated row's is derived from its item's identity.
 - **replay**: running a flow's script against the product, started by qa/up.sh.

@@ -96,7 +96,7 @@ async test "scene replay: every flow green on the provider, beside each other, n
   clean(dir)
   assert_eq(code, 0)
   assert_eq(verdicts(answer), [
-    "pick-row green", "sign-in green", "sign-in-zh green",
+    "pick-row green", "sign-in green", "sign-in-live green", "sign-in-zh green",
   ])
   assert_eq(called, "")
   assert_true(most > 1, msg="the scene runs went one after another")
@@ -565,4 +565,222 @@ async test "scene doctor: the profile's package is pinned at a whole commit" {
     ),
     [],
   )
+}
+
+///|
+/// The answer of `explore record` of `flow` in the scenes at `dir`, the
+/// recording given on stdin from the file `recording` there.
+async fn record_stdin(
+  dir : String,
+  flow : String,
+  recording : String,
+  args : Array[String],
+) -> (Int32, Json) {
+  let quoted = args.map(arg => "'\{arg}'").join(" ")
+  let code = sh(
+    dir,
+    "'\{binary()}' --dir . explore record --flow \{flow} --recording - \{quoted} < '\{recording}' > .git/answer.json; echo $?",
+  )
+  let answer = @json.parse(@fs.read_text("\{dir}/.git/answer.json"))
+  (if code.trim() == "0" { 0 } else { 1 }, answer)
+}
+
+///|
+/// What recording Moonlight's own recording of the sign-in as the flow
+/// `sign-in-live` takes: recordings/sign-in-live.json is what Moonlight's
+/// `GET /live/<id>/recording` answered after the actions its
+/// `tests/live.mjs` takes, against the reference provider.
+let live_args : Array[String] = [
+  "--finding", "as-recorded", "--title", "Sign in, as recorded live", "--description",
+  "A user signs in with a name and password, recorded in Moonlight", "--script",
+  "e2e/sign-in-live.spec.ts", "--substitute", "secret=fixture-password",
+]
+
+///|
+async test "scene record: a Moonlight recording is the fixture's flow, a step per action, the redacted text nowhere" {
+  let dir = scenes([])
+  let finding = "qa/flows/sign-in-live/findings/as-recorded.json"
+  let kept = @fs.read_text("\{dir}/\{finding}")
+  let trial = "qa/flows/sign-in-live/trial.json"
+  let tried = @fs.read_text("\{dir}/\{trial}")
+  ignore(sh(dir, "rm -r qa/flows/sign-in-live e2e/sign-in-live.spec.ts"))
+  let (code, answer) = record_stdin(
+    dir, "sign-in-live", "recordings/sign-in-live.json", live_args,
+  )
+  // The finding is registered today; the fixture's on its own day.
+  let today = @fs.read_text("\{dir}/\{finding}")
+  @fs.write_text("\{dir}/\{finding}", kept)
+  // The trial is `explore done`'s, which the fixture passed.
+  @fs.write_text("\{dir}/\{trial}", tried)
+  let status = sh(dir, "git status --porcelain")
+  let recording = @fs.read_text("\{dir}/recordings/sign-in-live.json")
+  let ledger = sh(dir, "cat $(find qa -type f) lightbox.flows.json")
+  clean(dir)
+  assert_eq(code, 0, msg=answer.stringify())
+  assert_eq(status, "")
+  assert_true(today.contains("\"type\": \"baseline\""), msg=today)
+  guard answer is Object(o) &&
+    o.get("flow") is Some(Object(flow)) &&
+    flow.get("steps") is Some(Array(steps)) else {
+    fail(answer.stringify())
+  }
+  assert_eq(steps.length(), 3)
+  // Moonlight redacted the password it was typed; the ledger has neither
+  // it nor the fixture's own, which only the script types.
+  assert_true(recording.contains("\"redacted\": true"))
+  assert_false(recording.contains("hunter2"))
+  assert_false(ledger.contains("fixture-password"))
+  assert_true(
+    fixture("e2e/sign-in-live.spec.ts").contains("\"fixture-password\""),
+  )
+}
+
+///|
+async test "scene record: a recording that defines no flow a script replays is refused, writing nothing" {
+  let recording = fixture("recordings/sign-in-live.json")
+  let dir = scenes([
+    (
+      "recordings/no-id.json",
+      recording.replace(
+        old="\"semanticId\": \"submit\"",
+        new="\"semanticId\": \"\"",
+      ),
+    ),
+    (
+      "recordings/moved.json",
+      recording.replace(
+        old="\"appearance\": \"light\"\n        }",
+        new="\"appearance\": \"dark\"\n        }",
+      ),
+    ),
+    ("recordings/trace.json", fixture("traces/pick-row.jsonl")),
+  ])
+  let new_flow = [
+    "--finding", "as-recorded", "--title", "A new one", "--description", "New", "--script",
+    "e2e/new.spec.ts",
+  ]
+  let cases : Array[(String, String, Array[String], String, String)] = [
+    (
+      "new",
+      "recordings/sign-in-live.json",
+      ["--finding", "as-recorded", "--title", "A new one"],
+      "usage",
+      "takes its `--title`, `--description` and `--script`",
+    ),
+    (
+      "new", "recordings/sign-in-live.json", new_flow, "bad_trace", "`--substitute secret=<text>`",
+    ),
+    (
+      "new",
+      "recordings/sign-in-live.json",
+      [..new_flow, "--substitute", "secret=x", "--substitute", "name=x"],
+      "bad_trace",
+      "`--substitute name=…` names no redacted input",
+    ),
+    (
+      "new",
+      "recordings/no-id.json",
+      [..new_flow, "--substitute", "secret=x"],
+      "bad_trace",
+      "action 3 of the recording, a `click`, names no control",
+    ),
+    (
+      "new",
+      "recordings/moved.json",
+      [..new_flow, "--substitute", "secret=x"],
+      "bad_trace",
+      "of another scenario or variant",
+    ),
+    ("new", "recordings/trace.json", new_flow, "bad_trace", "not JSON"),
+    ("new", "recordings/missing.json", new_flow, "bad_trace", "no such file"),
+    (
+      "sign-in",
+      "recordings/sign-in-live.json",
+      ["--finding", "signed-in", "--session", "s1"],
+      "usage",
+      "`--session`",
+    ),
+  ]
+  let got = []
+  for one in cases {
+    let (code, json) = on(
+      dir,
+      ["explore", "record", "--flow", one.0, "--recording", one.1, ..one.2],
+      binary(),
+    )
+    got.push((code, json))
+  }
+  let status = sh(dir, "git status --porcelain")
+  clean(dir)
+  for i, one in cases {
+    let (code, json) = got[i]
+    let answer : @core.Answer = @json.from_json(json)
+    guard answer is Refused(faults=[fault], ..) else {
+      fail("not refused: \{one.2.join(" ")}: \{json.stringify()}")
+    }
+    assert_eq(@help.Table::code(fault.code), one.3)
+    assert_true(code != 0)
+    assert_true(fault.message.contains(one.4), msg=fault.message)
+  }
+  assert_eq(status, "")
+}
+
+///|
+async test "scene record: only a scene flow is recorded from a recording" {
+  let dir = shop([])
+  @fs.write_text(
+    "\{dir}/rec.json",
+    @fs.read_text("\{scenes_source()}/recordings/sign-in-live.json"),
+  )
+  let (code, json) = on(
+    dir,
+    [
+      "explore", "record", "--flow", "browse", "--recording", "rec.json", "--finding",
+      "title-shown",
+    ],
+    binary(),
+  )
+  clean(dir)
+  assert_eq(code, 6)
+  let answer : @core.Answer = @json.from_json(json)
+  guard answer is Refused(faults=[fault], ..) else { fail(json.stringify()) }
+  assert_eq(fault.code, NotScene)
+}
+
+///|
+async test "scene trial: a step whose outcome is other than recorded is red" {
+  let dir = scenes([])
+  let env = away(dir)
+  // As if submitting had once also changed the name.
+  @fs.write_text(
+    "\{dir}/recordings/other.json",
+    fixture("recordings/sign-in-live.json").replace(
+      old="\"status\",\n          \"submit\"",
+      new="\"name\",\n          \"status\",\n          \"submit\"",
+    ),
+  )
+  let (code, json) = on(
+    dir,
+    [
+      "explore", "record", "--flow", "sign-in-live", "--recording", "recordings/other.json",
+      ..live_args,
+    ],
+    binary(),
+  )
+  let (_, tried) = in_env(
+    dir,
+    env,
+    ["explore", "done", "--flow", "sign-in-live"],
+    binary(),
+  )
+  let called = touched(dir)
+  clean(dir)
+  assert_eq(code, 0, msg=json.stringify())
+  guard tried is Refused(faults~, ..) else {
+    fail("tried: \{ToJson::to_json(tried).stringify()}")
+  }
+  let said = faults.iter().map(f => f.message).to_array().join("\n")
+  assert_eq(@help.Table::code(faults[0].code), "trial_failed")
+  assert_true(said.contains("as-recorded"), msg=said)
+  assert_eq(called, "")
 }

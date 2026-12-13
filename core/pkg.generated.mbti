@@ -79,13 +79,21 @@ pub fn provider_refused(Int32, String) -> String
 
 pub fn provider_status(@json.Json) -> Result[Unit, String]
 
+pub fn read_recording(String) -> Result[Recording, String]
+
 pub fn read_trace(String, String?) -> Result[Trace, String]
 
 pub fn record(Request, @ledger.Ledger, String) -> (Answer, Array[(String, @json.Json)])
 
+pub fn record_flow(String, @ledger.Ledger, String, String, String?, finding~ : String, edit~ : FlowEdit, substitutes~ : FixedArray[Substitute], today~ : String) -> Result[(Answer, Array[(String, @json.Json)], String, String), Answer]
+
 pub fn record_script(String, @ledger.Ledger, String, String, String?, finding~ : String, session~ : String?, substitutes~ : FixedArray[Substitute]) -> Result[(Answer, String, String), Answer]
 
 pub fn recorded_script(Trace, @ledger.Flow, String, FixedArray[Substitute]) -> Result[String, String]
+
+pub fn recording_script(Recording, @ledger.Flow, String, FixedArray[Substitute]) -> Result[String, String]
+
+pub fn recording_steps(Recording) -> FixedArray[@ledger.Step]
 
 pub fn replayed(String, Array[(@ledger.Entry, Report)], String, handed? : Handed) -> (Answer, Array[(String, @json.Json)])
 
@@ -183,6 +191,7 @@ pub(all) enum ExploreVerb {
   Done(flow~ : String, cutoff~ : (Cause, String)?, up_timeout~ : UpTimeout)
   Review(flow~ : String, timeout~ : String, up_timeout~ : UpTimeout)
   Record(flow~ : String, trace~ : String, finding~ : String, session~ : String?, substitutes~ : FixedArray[Substitute])
+  Recording(flow~ : String, recording~ : String, finding~ : String, edit~ : FlowEdit, substitutes~ : FixedArray[Substitute])
 }
 
 #derive(Eq, @debug.Debug)
@@ -319,6 +328,12 @@ pub(all) enum IosVerb {
   BuildWda
 }
 
+#derive(Eq, @debug.Debug)
+pub(all) struct Outcome {
+  changed : Array[String]
+  focus : String?
+}
+
 pub struct Picture {
   flow : String
   step : @ledger.Step
@@ -341,6 +356,13 @@ pub(all) enum Quality {
 pub fn Quality::all() -> Array[Self]
 pub fn Quality::height(Self) -> Int32
 pub impl @help.Table for Quality
+
+#derive(Eq, @debug.Debug)
+pub(all) struct Recording {
+  scenario : String
+  variant : String
+  actions : Array[(Input, Outcome)]
+}
 
 #derive(Eq, @debug.Debug, @json.FromJson, @json.ToJson)
 pub(all) struct Rect {
