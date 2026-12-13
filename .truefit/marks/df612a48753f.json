@@ -1,0 +1,5 @@
+{
+  "mark": "promise",
+  "sentence": "**A bound run opens on a host of its target alone**: the session is taken only when the provider answers that target and a runtime of its platform and family on device.",
+  "source": "docs/adr/0012-scene-flows-bound-to-their-target.md:8"
+}

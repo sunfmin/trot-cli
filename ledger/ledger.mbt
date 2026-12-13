@@ -129,6 +129,9 @@ pub(all) struct Flow {
   /// `None` for a flow imported and not explored yet.
   script : String?
   steps : FixedArray[Step]
+  /// The platform and device family a scene flow is replayed for, each run
+  /// on a host that serves it alone; `None` for a flow bound to no host.
+  target : Target?
 }
 
 ///|

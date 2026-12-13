@@ -1,0 +1,10 @@
+{
+  "tree": "54413300f4ed8517dc8f5b318174c430eac8a5fa+d1fba762150c532c",
+  "lines": 536,
+  "serves": "trot-cli#45",
+  "considered": "reusing the MoonBit bindings of moonlight-protocol (a submodule and moon workspace, rejected for one comparison); reusing scene_session's and provider_status's JSON reading, the ledger's Fields reader (reused for Target and Runtime), installed_version (now reused for the profile version); deleting nothing: web, leased and unbound scene flows keep their paths",
+  "reviewer": "codex:01a26e9c-9e55-7881-95df-109cf9fb185a:default",
+  "author": "claude-code:a8716d72-a571-5d7d-bf60-c8d330ebff2c:opus",
+  "cut": "In core/product.mbt, reuse installed_version to read the profile version and return a single optional finding for doctor to append. In core/scene.mbt, filter out invalid runtimes when decoding Status and refusal replies so matching and diagnostics consume the same list of decoded runtimes. In core/recording.mbt, use the existing action count to identify the first frame and store its optional provenance directly, removing the nested option and final unwrap. In ledger/read.mbt, replace the sole call to ledger/ledger.mbt’s Engine::binds with a Scene check and delete the method.",
+  "answer": "Made all four: unbound returns Finding? via installed_version; Status and refusal runtimes filter_map'd once into Array[Runtime], has() takes them; the recording's first frame is taken at n == 0 and stored as one option; Engine::binds deleted, its one use an inline match on the engine in read.mbt rather than an is-Scene comparison, which ADR 0010 forbids. Net -14 lines; the rest serves the issue's acceptance (session binding, in-run guard, provenance in records and recordings, doctor, tests of each)."
+}

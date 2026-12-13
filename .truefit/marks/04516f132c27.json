@@ -1,0 +1,5 @@
+{
+  "mark": "promise",
+  "sentence": "No such host, a provider older than profile 1.2, or another target or host ends the run `setup-failed`, the session deleted; it never falls back to another engine, host or simulator.",
+  "source": "docs/adr/0012-scene-flows-bound-to-their-target.md:8"
+}

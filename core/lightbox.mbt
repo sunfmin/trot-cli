@@ -198,7 +198,7 @@ fn last_pictures(
   entry : @ledger.Entry,
   handed : Handed?,
 ) -> FixedArray[@ledger.Pictured] {
-  let before = entry.replay.map(replay => replay.pictures).unwrap_or([])
+  let before = entry.last().map(replay => replay.pictures).unwrap_or([])
   let now = handed.map(handed => handed.pictures).unwrap_or([])
   let pictures = []
   for step in entry.flow.steps {

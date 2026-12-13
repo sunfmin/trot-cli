@@ -1,0 +1,5 @@
+{
+  "mark": "promise",
+  "sentence": "Its target binds a flow only when it ran on a host of that target.",
+  "source": "docs/adr/0012-scene-flows-bound-to-their-target.md:11"
+}

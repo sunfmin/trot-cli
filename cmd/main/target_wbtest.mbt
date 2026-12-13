@@ -1,0 +1,284 @@
+///|
+/// The files of a flow `name` bound to `target`: the fixture's sign-in
+/// recorded live, its one semantic script and its finding, for that target.
+async fn bound_flow(name : String, target : String) -> Array[(String, String)] {
+  let from = "qa/flows/sign-in-live"
+  let flow = fixture("\{from}/flow.json")
+    .replace(old="\"sign-in-live\"", new="\"\{name}\"")
+    .replace(old="as recorded live", new="on \{target}")
+  let (platform, family) = match target.split("/").to_array() {
+    [platform, family] => (platform.to_owned(), family.to_owned())
+    _ => fail("no target: \{target}")
+  }
+  let bound = flow.replace(
+    old="  \"steps\": [",
+    new="  \"target\": {\"platform\": \"\{platform}\", \"deviceFamily\": \"\{family}\"},\n  \"steps\": [",
+  )
+  [
+    ("qa/flows/\{name}/flow.json", bound),
+    (
+      "qa/flows/\{name}/findings/as-recorded.json",
+      fixture("\{from}/findings/as-recorded.json"),
+    ),
+    ("qa/flows/\{name}/trial.json", fixture("\{from}/trial.json")),
+  ]
+}
+
+///|
+/// A `qa/up.sh` that starts the protocol's reference provider with
+/// `options`, JavaScript of `startReferenceProvider`'s options beside the
+/// port, `m` the provider's module: `{ hosts: m.MAC_ONLY_HOSTS }`.
+fn reference_up(options : String) -> String {
+  counted_up(
+    true,
+    "node --input-type=module -e \"const m = await import('./node_modules/moonlight-protocol/conformance/provider.mjs'); await m.startReferenceProvider({ port: Number(process.argv[1]), ...\{options} })\" \"$1\"",
+  )
+}
+
+///|
+/// A provider whose host changes under its sessions: the reference provider
+/// behind a proxy at the port that, once it has passed `after` captures,
+/// answers every observation's runtime as a Mac's. Its pixels are the
+/// reference provider's, whoever is said to draw them.
+let drifting : String =
+  #|import http from 'node:http'
+  #|import { startReferenceProvider } from './node_modules/moonlight-protocol/conformance/provider.mjs'
+  #|const [port, after] = process.argv.slice(2).map(Number)
+  #|const mac = { platform: 'macos', deviceFamily: 'mac', environment: 'device', osVersion: '26.2' }
+  #|const { url } = await startReferenceProvider()
+  #|let captures = 0
+  #|const moved = (v) => {
+  #|  if (Array.isArray(v)) return v.map(moved)
+  #|  if (v && typeof v === 'object') return Object.fromEntries(Object.entries(v).map(([k, x]) => [k, k === 'observation' && x ? { ...x, runtime: mac } : moved(x)]))
+  #|  return v
+  #|}
+  #|http.createServer(async (req, res) => {
+  #|  const chunks = []
+  #|  for await (const c of req) chunks.push(c)
+  #|  const answer = await fetch(url + req.url, { method: req.method, headers: { 'content-type': 'application/json' }, body: chunks.length ? Buffer.concat(chunks) : undefined })
+  #|  let body = await answer.text()
+  #|  if (captures >= after) body = JSON.stringify(moved(JSON.parse(body)))
+  #|  if (req.url.endsWith('/moonlight/capture')) captures += 1
+  #|  res.writeHead(answer.status, { 'content-type': 'application/json' })
+  #|  res.end(body)
+  #|}).listen(port, '127.0.0.1')
+
+///|
+/// The replays of `answer`, each `(flow, verdict, runtime)`, the runtime as
+/// `<platform>/<family>/<environment>` or `-`.
+fn where_ran(answer : @core.Answer) -> Array[(String, String, String)] {
+  guard answer is Replayed(replays~, ..) else { return [] }
+  replays
+  .iter()
+  .map(r => {
+    let runtime = match r.runtime {
+      Some(r) => "\{r.platform}/\{r.device_family}/\{r.environment}"
+      None => "-"
+    }
+    (r.flow, @help.Table::code(r.verdict), runtime)
+  })
+  .to_array()
+}
+
+///|
+async test "bound scene replay: one semantic flow green on an iPhone, an iPad and a Mac, each where it ran, beside each other" {
+  let start = "node node_modules/moonlight-protocol/conformance/run.mjs --serve \"$1\""
+  let flows = [
+    ..bound_flow("sign-in-iphone", "ios/iphone"),
+    ..bound_flow("sign-in-ipad", "ipados/ipad"),
+    ..bound_flow("sign-in-mac", "macos/mac"),
+  ]
+  let dir = scenes([("qa/up.sh", counted_up(true, start)), ..flows])
+  let env = away(dir)
+  let (code, answer) = in_env(
+    dir,
+    env,
+    ["replay", "--flow", "sign-in-iphone,sign-in-ipad,sign-in-mac"],
+    binary(),
+  )
+  guard code == 0 else {
+    clean(dir)
+    fail(ToJson::to_json(answer).stringify())
+  }
+  let most = most_up(dir)
+  let called = touched(dir)
+  let record : @ledger.Replay = @json.from_json(
+    @json.parse(@fs.read_text("\{dir}/qa/flows/sign-in-ipad/replay.json")),
+  )
+  clean(dir)
+  assert_eq(code, 0, msg=ToJson::to_json(answer).stringify())
+  assert_eq(where_ran(answer), [
+    ("sign-in-iphone", "green", "ios/iphone/device"),
+    ("sign-in-ipad", "green", "ipados/ipad/device"),
+    ("sign-in-mac", "green", "macos/mac/device"),
+  ])
+  assert_eq(record.target, Some({ platform: "ipados", device_family: "ipad", }))
+  assert_eq(record.runtime.map(r => r.device_family), Some("ipad"))
+  assert_eq(called, "")
+  assert_true(most > 1, msg="the bound runs went one after another")
+}
+
+///|
+async test "bound scene replay: no host of the target, an older provider, or a host that changes is setup-failed, says why, writes no result" {
+  let cases = [
+    // A Mac whose iOS runs in compatibility mode and a simulator, drawing
+    // at an iPhone's scale: the provider refuses, listing what it has.
+    (
+      reference_up("{ hosts: m.MAC_ONLY_HOSTS }"),
+      "has no runtime that serves `ios/iphone`; it has macos on mac (device, 26.2), ios on mac (compatibility, 26.2), ios on iphone (simulator, 26.2)",
+    ),
+    // A peer from before a session could be bound to a host.
+    (
+      reference_up("{ legacy: true }"),
+      "serves the profile `1.1`, from before a session could be bound to a host",
+    ),
+    // A provider that says an iPhone and draws on a Mac from the first state.
+    (
+      counted_up(true, "node drifting.mjs \"$1\" 0"),
+      "the host changed under the run: moonlightSelect was rendered on macos mac device 26.2",
+    ),
+    // One whose host changes after the first picture.
+    (
+      counted_up(true, "node drifting.mjs \"$1\" 1"),
+      "the host changed under the run: the state after a picture was rendered on macos mac device 26.2",
+    ),
+  ]
+  for one in cases {
+    let (up, said) = one
+    let dir = scenes(
+      [
+        ("qa/up.sh", up),
+        ("drifting.mjs", drifting),
+        ..bound_flow("sign-in-iphone", "ios/iphone"),
+      ],
+    )
+    let env = away(dir)
+    let (_, answer) = in_env(
+      dir,
+      env,
+      ["replay", "--flow", "sign-in-iphone"],
+      binary(),
+    )
+    let called = touched(dir)
+    let record = @fs.read_text("\{dir}/qa/flows/sign-in-iphone/replay.json")
+    clean(dir)
+    guard answer is Replayed(replays=[replay], ..) else {
+      fail("not replayed: \{ToJson::to_json(answer).stringify()}")
+    }
+    assert_eq(@help.Table::code(replay.verdict), "setup-failed", msg=said)
+    let log = replay.log.unwrap_or("")
+    assert_true(log.contains(said), msg=log)
+    assert_true(log.contains("never on a simulator"), msg=log)
+    // No product's verdict: the finding has no result, the record none.
+    assert_eq(replay.findings.map(f => f.outcome), [None])
+    assert_false(record.contains("\"result\""), msg=record)
+    assert_eq(called, "")
+  }
+}
+
+///|
+async test "scene replay: a flow bound to no host runs on an older provider as before" {
+  let dir = scenes([("qa/up.sh", reference_up("{ legacy: true }"))])
+  let env = away(dir)
+  let (code, answer) = in_env(
+    dir,
+    env,
+    ["replay", "--flow", "sign-in-live"],
+    binary(),
+  )
+  clean(dir)
+  assert_eq(code, 0)
+  assert_eq(where_ran(answer), [("sign-in-live", "green", "-")])
+}
+
+///|
+async test "a host serves a target by the profile's own rule, its verifications" {
+  let source = scenes_source()
+  let profile = @json.parse(
+    @fs.read_text(
+      "\{source}/node_modules/moonlight-protocol/profile/moonlight.profile.json",
+    ),
+  )
+  guard profile is { "verifications": Array(verifications), .. } else {
+    fail("the pinned profile has no verifications")
+  }
+  let mut judged = 0
+  for v in verifications {
+    guard v
+      is {
+        "name": String(name),
+        "target": target,
+        "capture": { "state": state, .. },
+        "expect": expect,
+        ..
+      } else {
+      fail("a verification of another shape")
+    }
+    let target : @ledger.Target = @json.from_json(target)
+    // What trot-cli judges of a frame by itself: an observation, of the
+    // target, on a host that serves it. The rest is the guard's, the
+    // product's own `verify`.
+    let ours = match state {
+      { "observation": { "runtime": runtime, "target": t, .. }, .. } => {
+        let runtime : @ledger.Runtime = @json.from_json(runtime)
+        let t : @ledger.Target = @json.from_json(t)
+        if t == target && runtime.satisfies(target) {
+          "held"
+        } else {
+          "target-mismatch"
+        }
+      }
+      { "observation": _, .. } => "target-mismatch"
+      _ => "unknown-provenance"
+    }
+    let theirs = match expect {
+      String("unknown-provenance") => "unknown-provenance"
+      String("target-mismatch") => "target-mismatch"
+      _ => "held"
+    }
+    assert_eq(ours, theirs, msg=name)
+    judged += 1
+  }
+  assert_true(judged >= 10, msg="\{judged} verifications")
+}
+
+///|
+async test "bound scene doctor: a protocol whose profile binds no host is a finding of the bound flows" {
+  let dir = scenes(bound_flow("sign-in-iphone", "ios/iphone"))
+  let env = away(dir)
+  let (_, fine) = in_env(dir, env, ["doctor"], binary())
+  // The product's protocol as an older pin installed it: profile 1.1.
+  let source = scenes_source()
+  @fs.remove("\{dir}/node_modules")
+  let protocol = "\{dir}/node_modules/moonlight-protocol"
+  @fs.mkdir("\{protocol}/profile", recursive=true)
+  @fs.symlink(
+    target="\{source}/node_modules/@playwright",
+    "\{dir}/node_modules/@playwright",
+  )
+  @fs.symlink(
+    target="\{source}/node_modules/webdriverio",
+    "\{dir}/node_modules/webdriverio",
+  )
+  @fs.write_text(
+    "\{protocol}/package.json",
+    @fs.read_text("\{source}/node_modules/moonlight-protocol/package.json"),
+  )
+  @fs.write_text(
+    "\{protocol}/profile/moonlight.profile.json",
+    "{\"profile\": \"moonlight\", \"version\": \"1.1\"}",
+  )
+  let (_, old) = in_env(dir, env, ["doctor"], binary())
+  clean(dir)
+  assert_eq(fine, Doctor(findings=[]))
+  guard old is Doctor(findings=[finding]) else {
+    fail(ToJson::to_json(old).stringify())
+  }
+  assert_true(
+    finding.finding.contains(
+      "is of the profile `1.1`, and `sign-in-iphone` (`ios/iphone`) are bound to a target",
+    ),
+    msg=finding.finding,
+  )
+  assert_true(finding.fix.contains("1.2 or later"), msg=finding.fix)
+}

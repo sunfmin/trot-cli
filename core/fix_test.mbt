@@ -13,6 +13,8 @@ fn seen_red(
         { id: "cart-total", outcome: Failed, commit: red, red: Some(red), },
       ],
       pictures: [],
+      target: None,
+      runtime: None,
     }),
   )
   let total = entry.findings[0]
@@ -44,6 +46,7 @@ fn fix_done(
       ),
       output="",
       up_ms=None,
+      runtime=None,
     ),
     "2026-12-09",
   )
@@ -144,6 +147,7 @@ test "a filed defect turns fixed when a replay sees it green" {
             ),
             output="",
             up_ms=None,
+            runtime=None,
           ).report(),
         ),
       ],
@@ -168,6 +172,7 @@ test "a filed defect turns fixed when a replay sees it green" {
             ),
             output="",
             up_ms=None,
+            runtime=None,
           ).report(),
         ),
       ],
@@ -221,6 +226,8 @@ test "a replay record keeps the last commit that saw each finding red" {
       { id: "cart-total", outcome: Failed, commit: "c1", red: Some("c1"), },
       { id: "pay-shown", outcome: Passed, commit: "c1", red: None, },
     ],
+    target: None,
+    runtime: None,
   }
   let (_, record) = replay(
     Some(last),

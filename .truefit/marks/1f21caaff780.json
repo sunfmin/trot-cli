@@ -1,0 +1,6 @@
+{
+  "mark": "not",
+  "sentence": "The target platform picks the host at every stage, development included, with no fallback, virtual machine or simulator.",
+  "source": "docs/adr/0012-scene-flows-bound-to-their-target.md:3",
+  "why": "the decision's source and its frame; the promises are the ADR's bullets"
+}

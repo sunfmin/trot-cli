@@ -66,6 +66,7 @@ test "a request is its command under `command`, its verb under `verb`" {
             { name: "n", description: "d", screen: "cart", state: "empty", },
           ]),
           order: Some(3),
+          target: None,
         }),
         dir=".",
       ),
@@ -145,6 +146,7 @@ let flow : @ledger.Flow = {
       state: "two items",
     },
   ],
+  target: None,
 }
 
 ///|
@@ -200,6 +202,8 @@ test "an answer is its fields alone, and reads back" {
             },
           ],
           pictures: [{ step: "Open the cart", path: "p.png", version: 2, }],
+          target: None,
+          runtime: None,
         }),
         trial: Some({ script: "fnv1a64:1", }),
       }),

@@ -127,6 +127,33 @@ pub fn installed_version(text : String) -> String? {
 }
 
 ///|
+/// What `doctor` finds of the flows of `ledger` bound to a target when the
+/// product's installed profile, `profile`, binds no session to a host: none
+/// when no flow is bound, or it binds.
+fn unbound(
+  dir : String,
+  ledger : @ledger.Ledger,
+  profile : String?,
+) -> Finding? {
+  let bound = ledger.entries
+    .iter()
+    .filter_map(entry => {
+      entry.flow.target.map(target => {
+        "`\{entry.flow.name}` (`\{target.code()}`)"
+      })
+    })
+    .to_array()
+  let version = profile.bind(installed_version).unwrap_or("unknown")
+  if bound.is_empty() || binds(version) {
+    return None
+  }
+  Some({
+    finding: "`\{dir}/node_modules/moonlight-protocol` is of the profile `\{version}`, and \{bound.join(", ")} are bound to a target, which a profile before \{binding_profile} cannot hold a run to",
+    fix: "pin a commit of the protocol of the profile \{binding_profile} or later: `npm install --save-dev --save-exact \{installable("moonlight-protocol")}` in `\{dir}`",
+  })
+}
+
+///|
 /// What `doctor` finds in the product's repository at `dir`: what keeps its
 /// ledger from reading, `qa/up.sh` missing or not executable, and each npm
 /// package a flow's engine needs not pinned exactly in its package.json
@@ -134,7 +161,10 @@ pub fn installed_version(text : String) -> String? {
 /// at that version (`installed`, each package's own package.json in
 /// node_modules by the package's name, its text `None` when it is not
 /// there); and for an iOS flow (`ios` then says what there is), agent-xcode,
-/// whose simulators it runs on, and WebDriverAgent built.
+/// whose simulators it runs on, and WebDriverAgent built. For a scene flow
+/// bound to a target, the installed `moonlight-protocol`'s profile,
+/// `profile` its text (`None` when there is none), must bind a session to a
+/// host.
 pub fn doctor(
   dir : String,
   ledger : @ledger.Ledger,
@@ -142,6 +172,7 @@ pub fn doctor(
   package_json : String?,
   installed : FixedArray[@ledger.File],
   ios : (Bool, Wda)?,
+  profile? : String,
 ) -> Answer {
   let findings = []
   for problem in ledger.problems {
@@ -171,6 +202,9 @@ pub fn doctor(
       })
     }
     findings.push_iter(wda.missing(dir).iter())
+  }
+  if unbound(dir, ledger, profile) is Some(finding) {
+    findings.push(finding)
   }
   let needed = needed(ledger)
   if needed.is_empty() {

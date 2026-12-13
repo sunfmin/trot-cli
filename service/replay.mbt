@@ -158,7 +158,8 @@ fn nothing_held(cache : String) -> @core.Session {
 /// Starts the product at `dir` with `qa/up.sh` and waits until it is up,
 /// `up_timeout` seconds at most; for an iOS flow on a simulator it leases,
 /// with the app in front; for a scene flow, with a provider session opened on
-/// it, noted in `scene`. What it does for each engine is its `match` here.
+/// it, bound to `target` when the flow names one, noted in `scene`. What it
+/// does for each engine is its `match` here.
 /// Whatever it takes is noted in `held` and `scene` at once, for the caller
 /// to give back, also when this ends early. Answers why it is not up.
 async fn start(
@@ -167,6 +168,7 @@ async fn start(
   up_timeout : Int32,
   held : Ref[@core.Session],
   scene~ : Ref[@core.SceneSession?] = Ref(None),
+  target~ : @ledger.Target? = None,
   outlives~ : Bool = false,
 ) -> Result[Unit, String] {
   match up(dir) {
@@ -198,7 +200,7 @@ async fn start(
       match engine {
         Playwright | Appium => return Ok(())
         Scene =>
-          match open_scene(port) {
+          match open_scene(port, target) {
             Ok(opened) => {
               scene.val = Some(opened)
               return Ok(())
@@ -237,6 +239,7 @@ async fn run(
       report=None,
       output="`node_modules/.bin/playwright` is not in the product: `trot-cli doctor` says what to install",
       up_ms=None,
+      runtime=None,
     )
   }
   let held = Ref(nothing_held(cache))
@@ -249,9 +252,12 @@ async fn run(
     give_back(held.val)
   })
   let starting = @async.now()
-  match start(dir, entry.flow.engine, up_timeout, held, scene~) {
-    Ok(_) =>
-      playwright_run(
+  let target = entry.flow.target
+  match start(dir, entry.flow.engine, up_timeout, held, scene~, target~) {
+    Ok(_) => {
+      // Where the guard of a bound run says how the host changed under it.
+      let moved = "\{cache}/host-changed.txt"
+      let ran = playwright_run(
         dir,
         @core.script_of(entry),
         held.val,
@@ -263,7 +269,21 @@ async fn run(
           Appium => Some(held.val.attach())
           Scene => scene.val.map(opened => opened.attach())
         },
+        bound?=scene.val.bind(opened => opened.bound(moved)),
+        runtime=scene.val.bind(opened => opened.runtime),
       )
+      match text(moved) {
+        Some(why) =>
+          NotUp(
+            log=@core.provider_refused(
+              scene.val.map(opened => opened.port).unwrap_or(0),
+              why,
+              target?,
+            ),
+          )
+        None => ran
+      }
+    }
     Err(log) => NotUp(log~)
   }
 }
@@ -321,6 +341,8 @@ async fn playwright_run(
   inverting : Int32?,
   up_ms : Int64,
   driver~ : Json?,
+  bound? : Json,
+  runtime~ : @ledger.Runtime?,
 ) -> @core.Run {
   let cache = held.cache
   let report = "\{cache}/report.json"
@@ -335,6 +357,7 @@ async fn playwright_run(
       results="\{cache}/results",
       inverting~,
       driver~,
+      bound?,
     ),
   )
   let output = "\{cache}/playwright.log"
@@ -353,6 +376,7 @@ async fn playwright_run(
     report=text(report),
     output=@core.tail(log_text(output), log_lines),
     up_ms=Some(up_ms),
+    runtime~,
   )
 }
 

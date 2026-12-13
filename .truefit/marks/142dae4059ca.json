@@ -1,0 +1,6 @@
+{
+  "mark": "not",
+  "sentence": "This holds within ADR 0009.",
+  "source": "docs/adr/0012-scene-flows-bound-to-their-target.md:5",
+  "why": "the decision's source and its frame; the promises are the ADR's bullets"
+}

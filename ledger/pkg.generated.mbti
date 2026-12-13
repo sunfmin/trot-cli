@@ -46,7 +46,11 @@ pub fn read(Tree) -> Ledger
 
 pub let replay_file : String
 
+pub fn runtime_from(@json.Json, Array[String], strict? : Bool) -> Runtime
+
 pub fn stale_flows_file(Tree, Ledger) -> Problem?
+
+pub fn target_from(@json.Json, Array[String], strict? : Bool) -> Target
 
 pub fn titles_twice(Ledger) -> Array[Problem]
 
@@ -98,6 +102,7 @@ pub(all) struct Entry {
   replay : Replay?
   trial : Trial?
 }
+pub fn Entry::last(Self) -> Replay?
 pub fn Entry::red(Self, String) -> String?
 
 #derive(Eq, @debug.Debug)
@@ -129,6 +134,7 @@ pub(all) struct Flow {
   engine : Engine
   script : String?
   steps : FixedArray[Step]
+  target : Target?
 }
 pub impl @json.FromJson for Flow
 pub impl @json.ToJson for Flow
@@ -184,6 +190,8 @@ pub(all) struct Replay {
   verdict : Verdict
   findings : FixedArray[Seen]
   pictures : FixedArray[Pictured]
+  target : Target?
+  runtime : Runtime?
 }
 pub fn Replay::seen(Self, String) -> Seen?
 pub impl @json.FromJson for Replay
@@ -210,6 +218,18 @@ pub(all) enum Rule {
 pub fn Rule::all() -> Array[Self]
 pub impl @json.ToJson for Rule
 pub impl @help.Table for Rule
+
+#derive(Eq, @debug.Debug)
+pub(all) struct Runtime {
+  platform : String
+  device_family : String
+  environment : String
+  os_version : String
+}
+pub fn Runtime::describe(Self) -> String
+pub fn Runtime::satisfies(Self, Target) -> Bool
+pub impl @json.FromJson for Runtime
+pub impl @json.ToJson for Runtime
 
 #derive(Eq, @debug.Debug)
 pub(all) struct Seen {
@@ -249,6 +269,16 @@ pub(all) struct Step {
   state : String
 }
 pub impl @json.FromJson for Step
+
+#derive(Eq, @debug.Debug)
+pub(all) struct Target {
+  platform : String
+  device_family : String
+}
+pub fn Target::code(Self) -> String
+pub fn Target::parse(String) -> Self?
+pub impl @json.FromJson for Target
+pub impl @json.ToJson for Target
 
 #derive(@debug.Debug)
 pub(all) struct Tree {

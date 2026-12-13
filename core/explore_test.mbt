@@ -98,6 +98,8 @@ test "a flow cut off in its last replay is done only with why, kept as a decisio
       verdict: Cutoff,
       findings: [],
       pictures: [],
+      target: None,
+      runtime: None,
     }),
   )
   guard @core.cutoff_decision(cut, None) is Err(refused) else {
@@ -129,6 +131,7 @@ test "a trial cut off or whose product did not run is refused with why" {
     report=Some(report([("[finding:cart-total] the total follows", broke)])),
     output="",
     up_ms=None,
+    runtime=None,
   )
   let entry = checkout(None)
   for
@@ -198,6 +201,7 @@ let new_flow : @core.FlowEdit = {
   script: Some("e2e/new.spec.ts"),
   steps: Some([{ name: "n", description: "d", screen: "cart", state: "s", }]),
   order: None,
+  target: None,
 }
 
 ///|
@@ -216,6 +220,7 @@ test "explore begin places a flow in lightbox's list, moving the others" {
     script: None,
     steps: None,
     order: Some(2),
+    target: None,
   }
   assert_eq(
     begun(four_flows(), "d", moved),
@@ -247,6 +252,7 @@ test "--order takes a whole number from 1; a place before the first is first" {
       script: None,
       steps: None,
       order: Some(0),
+      target: None,
     }).0,
     ["c", "a", "b", "d"],
   )

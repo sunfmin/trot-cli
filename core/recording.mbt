@@ -2,12 +2,45 @@
 /// A flow as Moonlight's live session recorded it (`GET /live/<id>/recording`,
 /// `moonlight.recording` version 1): the scenario and variant it started
 /// from, the variant as JSON text, and each action with its outcome, in
-/// order. `moon prove` cannot read a `Json` in a struct.
+/// order. `moon prove` cannot read a `Json` in a struct. Where it was
+/// rendered, as each action's state observed it (profile 1.2): the target
+/// its session was bound to, if any, and the runtime; `None` for a recording
+/// from before, of unknown provenance.
 #derive(Eq, Debug)
 pub(all) struct Recording {
   scenario : String
   variant : String
   actions : Array[(Input, Outcome)]
+  target : @ledger.Target?
+  runtime : @ledger.Runtime?
+}
+
+///|
+/// Where an action's state was rendered: its observation's target and
+/// runtime, `None` when it carries none; or why it reads as neither.
+fn rendered(
+  state : Json?,
+) -> Result[(@ledger.Target?, @ledger.Runtime)?, String] {
+  guard state is Some({ "observation": observation, .. }) else {
+    return Ok(None)
+  }
+  guard observation is { "runtime": runtime, .. } else {
+    return Err("carries an observation without its runtime")
+  }
+  let faults = []
+  let runtime = @ledger.runtime_from(runtime, faults, strict=false)
+  let target = match observation {
+    { "target": target, .. } =>
+      Some(@ledger.target_from(target, faults, strict=false))
+    _ => None
+  }
+  if faults.is_empty() {
+    Ok(Some((target, runtime)))
+  } else {
+    Err(
+      "carries an observation that is not the profile's: \{faults.join("; ")}",
+    )
+  }
 }
 
 ///|
@@ -44,6 +77,7 @@ pub fn read_recording(text : String) -> Result[Recording, String] {
     return Err("the recording holds no action")
   }
   let actions = []
+  let mut first : (@ledger.Target?, @ledger.Runtime)? = None
   for n, record in records {
     let at = "action \{n + 1} of the recording"
     guard record is Object(record) &&
@@ -58,6 +92,17 @@ pub fn read_recording(text : String) -> Result[Recording, String] {
       ) {
       return Err(
         "\{at} is of another scenario or variant than the recording's: record one flow from one starting point",
+      )
+    }
+    let here = match rendered(record.get("state")) {
+      Ok(here) => here
+      Err(why) => return Err("\{at} \{why}")
+    }
+    if n == 0 {
+      first = here
+    } else if here != first {
+      return Err(
+        "\{at} was rendered \{where_(here)}, action 1 \{where_(first)}: the host changed during the recording; record the flow again on one host",
       )
     }
     guard text_of(action, "kind") is Some(kind) else {
@@ -84,7 +129,54 @@ pub fn read_recording(text : String) -> Result[Recording, String] {
       ({ kind, target, text, }, { changed, focus: text_of(outcome, "focus"), }),
     )
   }
-  Ok({ scenario, variant, actions, })
+  Ok({
+    scenario,
+    variant,
+    actions,
+    target: first.bind(f => f.0),
+    runtime: first.map(f => f.1),
+  })
+}
+
+///|
+/// Where an action was rendered, in words.
+fn where_(here : (@ledger.Target?, @ledger.Runtime)?) -> String {
+  match here {
+    None => "with no observation"
+    Some((target, runtime)) => {
+      let bound = target.map(t => " for `\{t.code()}`").unwrap_or("")
+      "on \{runtime.describe()}\{bound}"
+    }
+  }
+}
+
+///|
+/// The target a flow recorded from `recording` is bound to: `given`, else
+/// the one the flow has, `kept`, else the recording's own when it was
+/// rendered on a host that serves it; or why there is none to choose. A
+/// recording bound to a target and rendered on a host that does not serve
+/// it, an iPhone's drawn on a Mac, is no evidence of that target: its
+/// actions are kept only for a target named.
+pub fn recorded_target(
+  recording : Recording,
+  given : @ledger.Target?,
+  kept : @ledger.Target?,
+) -> Result[@ledger.Target?, String] {
+  if given is Some(_) {
+    return Ok(given)
+  }
+  if kept is Some(_) {
+    return Ok(kept)
+  }
+  match (recording.target, recording.runtime) {
+    (Some(target), Some(runtime)) if runtime.satisfies(target) =>
+      Ok(Some(target))
+    (Some(target), Some(runtime)) =>
+      Err(
+        "it was recorded for `\{target.code()}` on \{runtime.describe()}, a host that does not serve it: give `--target \{target.code()}` to keep its actions for a flow replayed only on such a host, or record it again on one",
+      )
+    _ => Ok(None)
+  }
 }
 
 ///|
@@ -278,11 +370,21 @@ pub fn record_flow(
     Ok(recording) => recording
     Err(why) => return bad(why)
   }
+  let target = match
+    recorded_target(
+      recording,
+      edit.target,
+      old.bind(entry => entry.flow.target),
+    ) {
+    Ok(target) => target
+    Err(why) => return bad(why)
+  }
   let edit = {
     ..edit,
     engine: Some(Scene),
     steps: Some(recording_steps(recording)),
     order: None,
+    target,
   }
   let (entry, writes) = match begin(ledger, flow, edit) {
     Ok((Flow(entry~), writes)) => (entry, writes)
