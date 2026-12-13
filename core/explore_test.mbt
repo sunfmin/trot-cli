@@ -98,6 +98,8 @@ test "a flow cut off in its last replay is done only with why, kept as a decisio
       verdict: Cutoff,
       findings: [],
       pictures: [],
+      target: None,
+      runtime: None,
     }),
   )
   guard @core.cutoff_decision(cut, None) is Err(refused) else {
@@ -129,6 +131,7 @@ test "a trial cut off or whose product did not run is refused with why" {
     report=Some(report([("[finding:cart-total] the total follows", broke)])),
     output="",
     up_ms=None,
+    runtime=None,
   )
   let entry = checkout(None)
   for

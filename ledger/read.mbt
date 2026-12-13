@@ -75,6 +75,20 @@ fn[T] Fields::optional(self : Fields, key : String, read : () -> T) -> T? {
 }
 
 ///|
+/// One of the profile's objects that may be `null` or left out, read by
+/// `read` into the faults.
+fn[T] Fields::optional_object(
+  self : Fields,
+  key : String,
+  read : (Json, Array[String]) -> T,
+) -> T? {
+  self.optional(key, () => {
+    self.1.push(key)
+    read(self.0.get(key).unwrap_or(Json::null()), self.2)
+  })
+}
+
+///|
 /// A text that may be `null` or left out.
 fn Fields::optional_text(self : Fields, key : String) -> String? {
   self.optional(key, () => self.text(key))
@@ -286,6 +300,7 @@ fn flow_from(json : Json, faults : Array[String]) -> Flow {
       engine: Playwright,
       script: None,
       steps: [],
+      target: None,
     }
   }
   fields.header("flow")
@@ -296,8 +311,16 @@ fn flow_from(json : Json, faults : Array[String]) -> Flow {
   let engine = fields.code("engine", Engine::all(), Playwright)
   let script = fields.optional_text("script")
   let steps = fields.steps()
+  let target = fields.optional_object("target", (json, faults) => {
+    target_from(json, faults)
+  })
+  if target is Some(_) && !engine.binds() {
+    fields.2.push(
+      "`target` binds a scene flow to its host; a flow of `\{@help.Table::code(engine)}` names none",
+    )
+  }
   fields.finish()
-  { name, title, description, order, engine, script, steps, }
+  { name, title, description, order, engine, script, steps, target, }
 }
 
 ///|

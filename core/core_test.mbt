@@ -145,6 +145,7 @@ let flow : @ledger.Flow = {
       state: "two items",
     },
   ],
+  target: None,
 }
 
 ///|
@@ -200,6 +201,8 @@ test "an answer is its fields alone, and reads back" {
             },
           ],
           pictures: [{ step: "Open the cart", path: "p.png", version: 2, }],
+          target: None,
+          runtime: None,
         }),
         trial: Some({ script: "fnv1a64:1", }),
       }),

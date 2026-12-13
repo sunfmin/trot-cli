@@ -64,10 +64,14 @@ pub(all) struct TestFailure {
 /// for `setup-failed` the tail of the log that says why, and how long, in
 /// milliseconds, its script's tests took and the product took to come up
 /// (`None` when no test ran, or the product did not come up). The times are
-/// the answer's alone: the flow's replay record keeps none.
+/// the answer's alone: the flow's replay record keeps none. Where it ran,
+/// as its record keeps it: the flow's target, and the runtime its provider
+/// observed, `None` when it reached none.
 #derive(Eq, Debug)
 pub(all) struct FlowReplay {
   flow : String
+  target : @ledger.Target?
+  runtime : @ledger.Runtime?
   verdict : @ledger.Verdict
   findings : FixedArray[FindingReplay]
   failures : FixedArray[TestFailure]
@@ -86,8 +90,14 @@ pub(all) enum Run {
   NotUp(log~ : String)
   /// Playwright ran: its JSON report, `None` when it wrote none, the tail of
   /// what it printed, and the milliseconds the product took to come up
-  /// (`None` when none was started).
-  Ran(report~ : String?, output~ : String, up_ms~ : Int64?)
+  /// (`None` when none was started); for a scene run, the runtime its
+  /// provider session was bound to.
+  Ran(
+    report~ : String?,
+    output~ : String,
+    up_ms~ : Int64?,
+    runtime~ : @ledger.Runtime?,
+  )
 }
 
 ///|
@@ -471,10 +481,12 @@ priv enum Reported {
 }
 
 ///|
-/// What a run says, and the milliseconds the product took to come up.
+/// What a run says, the milliseconds the product took to come up, and the
+/// runtime it ran on.
 pub struct Report {
   priv ran : Reported
   priv up_ms : Int64?
+  priv runtime : @ledger.Runtime?
 }
 
 ///|
@@ -482,8 +494,8 @@ pub struct Report {
 /// none.
 pub fn Run::report(self : Run) -> Report {
   match self {
-    NotUp(log~) => { ran: Unreported(log), up_ms: None, }
-    Ran(report~, output~, up_ms~) => {
+    NotUp(log~) => { ran: Unreported(log), up_ms: None, runtime: None, }
+    Ran(report~, output~, up_ms~, runtime~) => {
       let ran = match report.bind(report_tests) {
         Some((tests, errors)) => Tests(tests, errors)
         None =>
@@ -491,7 +503,7 @@ pub fn Run::report(self : Run) -> Report {
             "Playwright wrote no report; the tail of what it printed:\n\{output}",
           )
       }
-      { ran, up_ms, }
+      { ran, up_ms, runtime, }
     }
   }
 }
@@ -552,7 +564,7 @@ fn flow_replay(
   let findings = []
   let seen = []
   for finding in asserted(entry) {
-    let last = entry.replay.bind(replay => replay.seen(finding.id))
+    let last = entry.last().bind(replay => replay.seen(finding.id))
     let judged = judged(finding, tests, last)
     findings.push(judged)
     match (judged.outcome, last) {
@@ -581,6 +593,8 @@ fn flow_replay(
   (
     {
       flow: entry.flow.name,
+      target: entry.flow.target,
+      runtime: report.runtime,
       verdict,
       findings: FixedArray::from_array(findings),
       failures: FixedArray::from_array(failures),
@@ -598,6 +612,8 @@ fn flow_replay(
       verdict,
       findings: FixedArray::from_array(seen),
       pictures: last_pictures(entry, handed),
+      target: entry.flow.target,
+      runtime: report.runtime,
     },
   )
 }

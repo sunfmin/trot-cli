@@ -141,6 +141,7 @@ fn begin(
         engine: Playwright,
         script: Some(""),
         steps: [],
+        target: None,
       },
       findings: [],
       decisions: [],

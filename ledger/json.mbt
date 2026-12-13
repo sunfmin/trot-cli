@@ -75,6 +75,10 @@ pub impl ToJson for Flow with fn to_json(self) {
   object["engine"] = ToJson::to_json(self.engine)
   object["script"] = optional(self.script)
   object["steps"] = ToJson::to_json(self.steps)
+  // Left out when none, so a flow bound to no host reads as before.
+  if self.target is Some(target) {
+    object["target"] = ToJson::to_json(target)
+  }
   Json::object(object)
 }
 

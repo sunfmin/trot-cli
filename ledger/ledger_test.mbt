@@ -158,6 +158,8 @@ test "a flow's replay record is read, and schema-checked" {
       verdict: Red,
       pictures: [],
       findings: [{ id: "a", outcome: Failed, commit: "c1", red: None, }],
+      target: None,
+      runtime: None,
     }),
   )
   assert_eq(
@@ -192,4 +194,102 @@ test "a flow file whose flow's place is an earlier flow's name is refused" {
     fail("imported two flows of one name")
   }
   assert_eq(faults, ["two flows would be named `flow-2`"])
+}
+
+///|
+test "a scene flow names its target, a flow of another engine none" {
+  let scene = flow
+    .replace(old="\"appium\"", new="\"scene\"")
+    .replace(
+      old="\"steps\"",
+      new="\"target\": {\"platform\": \"ios\", \"deviceFamily\": \"iphone\"}, \"steps\"",
+    )
+  let read = @ledger.read(tree(scene, []))
+  assert_eq(read.problems.length(), 0)
+  let target = read.entries[0].flow.target
+  assert_eq(target, Some({ platform: "ios", device_family: "iphone", }))
+  // Written back as it was read; a flow bound to no host writes no `target`.
+  assert_eq(
+    @json.from_json(ToJson::to_json(read.entries[0].flow)),
+    read.entries[0].flow,
+  )
+  let bound_to_none = @ledger.read(tree(flow, [])).entries[0].flow
+  assert_false(ToJson::to_json(bound_to_none).stringify().contains("target"))
+  assert_eq(
+    problems(tree(scene.replace(old="\"scene\"", new="\"appium\""), [])),
+    [
+      (
+        "schema", "`qa/flows/checkout/flow.json`: `target` binds a scene flow to its host; a flow of `appium` names none",
+      ),
+    ],
+  )
+  assert_eq(
+    problems(tree(scene.replace(old="\"iphone\"", new="\"iPhone\""), [])),
+    [
+      (
+        "schema", "`qa/flows/checkout/flow.json`: `deviceFamily` `iPhone` is not lowercase letters, digits and `-`, a letter or digit first",
+      ),
+    ],
+  )
+}
+
+///|
+test "a replay record speaks for its flow only when it ran for the flow's target" {
+  let ios : @ledger.Target = { platform: "ios", device_family: "iphone", }
+  let mac : @ledger.Runtime = {
+    platform: "macos",
+    device_family: "mac",
+    environment: "device",
+    os_version: "26.2",
+  }
+  let record : @ledger.Replay = {
+    commit: "c1",
+    verdict: Green,
+    findings: [{ id: "a", outcome: Failed, commit: "c0", red: Some("c0"), }],
+    pictures: [],
+    target: None,
+    runtime: Some(mac),
+  }
+  let read = @ledger.read(
+    tree(flow.replace(old="\"appium\"", new="\"scene\""), []),
+  )
+  let entry = { ..read.entries[0], replay: Some(record), }
+  // Bound to no host, as the record was: it counts.
+  assert_eq(entry.last(), Some(record))
+  assert_eq(entry.red("a"), Some("c0"))
+  // The flow now asks for an iPhone: the record of a run on no target, a Mac,
+  // proves nothing of it; it stays, with where it ran.
+  let bound = { ..entry, flow: { ..entry.flow, target: Some(ios), }, }
+  assert_eq(bound.last(), None)
+  assert_eq(bound.red("a"), None)
+  assert_eq(bound.replay, Some(record))
+  let ran_there = { ..bound, replay: Some({ ..record, target: Some(ios), }), }
+  assert_eq(ran_there.red("a"), Some("c0"))
+  // The record keeps where it ran, and reads back so.
+  let json = ToJson::to_json({ ..record, target: Some(ios), })
+  assert_eq(
+    json
+    .stringify()
+    .contains(
+      "\"runtime\":{\"platform\":\"macos\",\"deviceFamily\":\"mac\",\"environment\":\"device\",\"osVersion\":\"26.2\"}",
+    ),
+    true,
+  )
+  let back : @ledger.Replay = @json.from_json(json)
+  assert_eq(back, { ..record, target: Some(ios), })
+}
+
+///|
+test "a target is written `<platform>/<device family>`" {
+  assert_eq(
+    @ledger.Target::parse("ipados/ipad"),
+    Some({ platform: "ipados", device_family: "ipad", }),
+  )
+  assert_eq(
+    @ledger.Target::parse("ipados/ipad").map(t => t.code()),
+    Some("ipados/ipad"),
+  )
+  for bad in ["ios", "ios/", "/iphone", "iOS/iphone", "ios/iphone/x", ""] {
+    assert_eq(@ledger.Target::parse(bad), None, msg=bad)
+  }
 }

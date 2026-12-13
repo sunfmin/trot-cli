@@ -705,6 +705,8 @@ pub impl @json.FromJson for TestFailure with fn from_json(json, path) {
 pub impl ToJson for FlowReplay with fn to_json(self) {
   {
     "flow": ToJson::to_json(self.flow),
+    "target": optional_json(self.target),
+    "runtime": optional_json(self.runtime),
     "verdict": ToJson::to_json(self.verdict),
     "findings": ToJson::to_json(self.findings),
     "failures": ToJson::to_json(self.failures),
@@ -725,6 +727,8 @@ pub impl @json.FromJson for FlowReplay with fn from_json(json, path) {
   }
   {
     flow,
+    target: optional_from(object.get("target"), path),
+    runtime: optional_from(object.get("runtime"), path),
     verdict: code_from(object.get("verdict"), @ledger.Verdict::all(), path),
     findings: @json.from_json(findings, path~),
     failures: @json.from_json(failures, path~),

@@ -98,13 +98,28 @@ pub(all) struct Pictured {
 /// A flow's last replay, `qa/flows/<flow>/replay.json`: its verdict, the
 /// commit it ran on, each finding's last result and each step's last picture
 /// in lightbox. A finding the replay did not assert keeps the result an
-/// earlier one saw, and a step it handed no picture of, its last.
+/// earlier one saw, and a step it handed no picture of, its last. Where it
+/// ran: the target the flow was bound to then, and the runtime its provider
+/// observed, `None` when unknown (a record from before, or a run that never
+/// reached a host).
 #derive(Eq, Debug)
 pub(all) struct Replay {
   commit : String
   verdict : Verdict
   findings : FixedArray[Seen]
   pictures : FixedArray[Pictured]
+  target : Target?
+  runtime : Runtime?
+}
+
+///|
+/// The record of `self`'s last replay that speaks for its flow as it is now:
+/// one run for the target the flow names, or for none when it names none. A
+/// pass seen on another host, or where the host is unknown, is no pass of
+/// this target: the record stays, with its provenance, and counts for
+/// nothing here.
+pub fn Entry::last(self : Entry) -> Replay? {
+  self.replay.filter(replay => replay.target == self.flow.target)
 }
 
 ///|
@@ -116,7 +131,7 @@ pub fn Replay::seen(self : Replay, id : String) -> Seen? {
 ///|
 /// The commit of the last replay that saw the finding `id` of `entry` fail.
 pub fn Entry::red(self : Entry, id : String) -> String? {
-  self.replay.bind(replay => replay.seen(id)).bind(seen => seen.red)
+  self.last().bind(replay => replay.seen(id)).bind(seen => seen.red)
 }
 
 ///|
@@ -153,7 +168,14 @@ fn pictured_from(json : Json, faults : Array[String]) -> Pictured {
 /// A flow's last replay from its JSON; what is wrong with it, in `faults`.
 fn replay_from(json : Json, faults : Array[String]) -> Replay {
   guard Fields::new(json, "the file", faults) is Some(fields) else {
-    return { commit: "", verdict: Green, findings: [], pictures: [], }
+    return {
+      commit: "",
+      verdict: Green,
+      findings: [],
+      pictures: [],
+      target: None,
+      runtime: None,
+    }
   }
   fields.header("replay")
   let replay = {
@@ -170,6 +192,13 @@ fn replay_from(json : Json, faults : Array[String]) -> Replay {
     } else {
       []
     },
+    // Left out by a record of a run bound to no host, or from before.
+    target: fields.optional_object("target", (json, faults) => {
+      target_from(json, faults)
+    }),
+    runtime: fields.optional_object("runtime", (json, faults) => {
+      runtime_from(json, faults)
+    }),
   }
   fields.finish()
   replay
@@ -203,6 +232,12 @@ pub impl ToJson for Replay with fn to_json(self) {
   object["verdict"] = ToJson::to_json(self.verdict)
   object["findings"] = ToJson::to_json(self.findings)
   object["pictures"] = ToJson::to_json(self.pictures)
+  if self.target is Some(target) {
+    object["target"] = ToJson::to_json(target)
+  }
+  if self.runtime is Some(runtime) {
+    object["runtime"] = ToJson::to_json(runtime)
+  }
   Json::object(object)
 }
 

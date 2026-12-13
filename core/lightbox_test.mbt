@@ -25,6 +25,8 @@ test "a replay hands one picture per step reached and records its path and versi
       verdict: Green,
       findings: [],
       pictures: [before, { step: "Gone", path: "gone.png", version: 1, }],
+      target: None,
+      runtime: None,
     }),
   )
   let run = @core.Run::Ran(
@@ -36,6 +38,7 @@ test "a replay hands one picture per step reached and records its path and versi
     ),
     output="",
     up_ms=None,
+    runtime=None,
   )
   let (pictures, missing) = @core.pictures([(entry, run.report())])
   // `Open` and `Back` are one screen state: each has a path of its own.
@@ -124,7 +127,12 @@ test "a review whose run pictured no step is refused with why it pictured none" 
   )
   // A test broke before it pictured anything: where it was cut off.
   let cut = why(
-    @core.Run::Ran(report=Some(report([("a", broke)])), output="", up_ms=None),
+    @core.Run::Ran(
+      report=Some(report([("a", broke)])),
+      output="",
+      up_ms=None,
+      runtime=None,
+    ),
   )
   assert_true(cut.has_prefix("cut off in `a`: "), msg=cut)
   // Every test passed, and none attached a picture.
@@ -134,6 +142,7 @@ test "a review whose run pictured no step is refused with why it pictured none" 
         report=Some(report([("a", passed)])),
         output="",
         up_ms=None,
+        runtime=None,
       ),
     ),
     "no test attached a picture named `[step:<name>]`",

@@ -237,6 +237,7 @@ async fn run(
       report=None,
       output="`node_modules/.bin/playwright` is not in the product: `trot-cli doctor` says what to install",
       up_ms=None,
+      runtime=None,
     )
   }
   let held = Ref(nothing_held(cache))
@@ -353,6 +354,7 @@ async fn playwright_run(
     report=text(report),
     output=@core.tail(log_text(output), log_lines),
     up_ms=Some(up_ms),
+    runtime=None,
   )
 }
 

@@ -145,6 +145,8 @@ async test "replay: the fixture shop answers each flow's verdict and records it"
     findings: [
       { id: "cart-total", outcome: Failed, commit, red: Some(commit), },
     ],
+    target: None,
+    runtime: None,
   })
   assert_eq(
     status, "?? qa/flows/browse/replay.json\n?? qa/flows/checkout/replay.json\n",

@@ -21,6 +21,7 @@ fn checkout(last : @ledger.Replay?) -> @ledger.Entry {
         { name: "Pay", description: "d", screen: "pay/card", state: "two", },
         { name: "Back", description: "d", screen: "cart", state: "two", },
       ],
+      target: None,
     },
     findings: [
       {
@@ -116,7 +117,7 @@ fn replay(
     [
       (
         checkout(last),
-        @core.Run::Ran(report=Some(report), output="", up_ms=None).report(),
+        @core.Run::Ran(report=Some(report), output="", up_ms=None, runtime=None).report(),
       ),
     ],
     "2026-12-09",
@@ -150,6 +151,8 @@ test "every assertion held: green, each finding passed" {
       { id: "cart-total", outcome: Passed, commit: "c2", red: None, },
       { id: "pay-shown", outcome: Passed, commit: "c2", red: None, },
     ],
+    target: None,
+    runtime: None,
   })
 }
 
@@ -184,6 +187,8 @@ test "against the last record: fixed and regressed" {
       { id: "cart-total", outcome: Failed, commit: "c1", red: Some("c1"), },
       { id: "pay-shown", outcome: Passed, commit: "c1", red: None, },
     ],
+    target: None,
+    runtime: None,
   }
   let (flow, _) = replay(
     Some(last),
@@ -205,6 +210,8 @@ test "an action failed: cutoff, and the findings it kept from running keep their
     verdict: Green,
     pictures: [],
     findings: [{ id: "cart-total", outcome: Passed, commit: "c1", red: None, }],
+    target: None,
+    runtime: None,
   }
   let (flow, record) = replay(
     Some(last),
@@ -278,6 +285,8 @@ test "a product that never came up: setup-failed with its log, no result recorde
     verdict: Green,
     pictures: [],
     findings: [{ id: "cart-total", outcome: Passed, commit: "c1", red: None, }],
+    target: None,
+    runtime: None,
   }
   let (answer, writes) = @core.replayed(
     "c2",
@@ -292,6 +301,8 @@ test "a product that never came up: setup-failed with its log, no result recorde
     verdict: SetupFailed,
     pictures: [],
     findings: last.findings,
+    target: None,
+    runtime: None,
   }
   assert_eq(writes, [("qa/flows/checkout/replay.json", ToJson::to_json(record))])
   let (none, _) = @core.replayed(
@@ -299,7 +310,12 @@ test "a product that never came up: setup-failed with its log, no result recorde
     [
       (
         checkout(None),
-        @core.Run::Ran(report=None, output="Error: no config", up_ms=None).report(),
+        @core.Run::Ran(
+          report=None,
+          output="Error: no config",
+          up_ms=None,
+          runtime=None,
+        ).report(),
       ),
     ],
     "2026-12-09",
@@ -367,6 +383,7 @@ test "a replay answers how long its script took and the product took to come up"
           ),
           output="",
           up_ms=Some(2500),
+          runtime=None,
         ).report(),
       ),
     ],
@@ -407,6 +424,7 @@ fn planned(
         None
       },
       steps: [],
+      target: None,
     },
     findings: [],
     decisions: [],

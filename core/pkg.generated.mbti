@@ -271,6 +271,8 @@ pub impl @json.ToJson for FlowFinding
 #derive(Eq, @debug.Debug)
 pub(all) struct FlowReplay {
   flow : String
+  target : @ledger.Target?
+  runtime : @ledger.Runtime?
   verdict : @ledger.Verdict
   findings : FixedArray[FindingReplay]
   failures : FixedArray[TestFailure]
@@ -426,7 +428,7 @@ pub impl @json.ToJson for Request
 #derive(Eq, @debug.Debug)
 pub(all) enum Run {
   NotUp(log~ : String)
-  Ran(report~ : String?, output~ : String, up_ms~ : Int64?)
+  Ran(report~ : String?, output~ : String, up_ms~ : Int64?, runtime~ : @ledger.Runtime?)
 }
 pub fn Run::report(Self) -> Report
 
