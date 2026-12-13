@@ -158,7 +158,8 @@ fn nothing_held(cache : String) -> @core.Session {
 /// Starts the product at `dir` with `qa/up.sh` and waits until it is up,
 /// `up_timeout` seconds at most; for an iOS flow on a simulator it leases,
 /// with the app in front; for a scene flow, with a provider session opened on
-/// it, bound to `target` when the flow names one, noted in `scene`. What it
+/// it, bound to `target` when the flow names one, noted in `scene`, and
+/// `qa/up.sh` told that target. What it
 /// does for each engine is its `match` here.
 /// Whatever it takes is noted in `held` and `scene` at once, for the caller
 /// to give back, also when this ends early. Answers why it is not up.
@@ -184,7 +185,13 @@ async fn start(
     return Err(why)
   }
   let port = free_ports(1)[0]
-  let on = if leases { " ios \{held.val.udid}" } else { "" }
+  // What the product is started for: the simulator it runs on, or the
+  // target whose host its provider must serve.
+  let on = match target {
+    _ if leases => " ios \{held.val.udid}"
+    Some(target) => " scene \{target.code()}"
+    None => ""
+  }
   let command = "\{@core.up_script} \{port}\{on}"
   let log = "\{held.val.cache}/up.log"
   let group = start_group(dir, "exec ./\{command}", log)

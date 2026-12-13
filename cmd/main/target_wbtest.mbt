@@ -135,6 +135,49 @@ async test "bound scene replay: one semantic flow green on an iPhone, an iPad an
 }
 
 ///|
+/// A `qa/up.sh` that serves the host of the target it is started for, as a
+/// product of one host per provider does: `qa/up.sh <port> scene
+/// <platform>/<family>` the reference host of that target alone, plain
+/// `qa/up.sh <port>` a Mac. Each start's arguments after the port go to
+/// `.git/targets`, a line each: how many it was given, and the two after the
+/// port.
+fn host_up() -> String {
+  counted_up(
+    true, "echo \"$# [$2] [$3]\" >> .git/targets; node --input-type=module -e \"const m = await import('./node_modules/moonlight-protocol/conformance/provider.mjs'); const t = process.argv[2] || 'macos/mac'; await m.startReferenceProvider({ port: Number(process.argv[1]), hosts: m.REFERENCE_HOSTS.filter(h => h.runtime.platform + '/' + h.runtime.deviceFamily === t) })\" \"$1\" \"$3\"",
+  )
+}
+
+///|
+async test "bound scene replay: each bound flow's qa/up.sh is told its target, an unbound one's is not, and one run replays both hosts" {
+  let flows = [
+    ..bound_flow("sign-in-iphone", "ios/iphone"),
+    ..bound_flow("sign-in-mac", "macos/mac"),
+  ]
+  let dir = scenes([("qa/up.sh", host_up()), ..flows])
+  let env = away(dir)
+  let (code, answer) = in_env(
+    dir,
+    env,
+    ["replay", "--flow", "sign-in-iphone,sign-in-mac,sign-in-live"],
+    binary(),
+  )
+  let targets = @fs.read_text("\{dir}/.git/targets")
+  clean(dir)
+  assert_eq(code, 0, msg=ToJson::to_json(answer).stringify())
+  assert_eq(where_ran(answer), [
+    ("sign-in-iphone", "green", "ios/iphone/device"),
+    ("sign-in-mac", "green", "macos/mac/device"),
+    ("sign-in-live", "green", "macos/mac/device"),
+  ])
+  let started = targets.trim().split("\n").map(s => s.to_owned()).to_array()
+  // The runs go beside each other: their starts in any order.
+  let wanted = ["1 [] []", "3 [scene] [ios/iphone]", "3 [scene] [macos/mac]"]
+  started.sort()
+  wanted.sort()
+  assert_eq(started, wanted)
+}
+
+///|
 async test "bound scene replay: no host of the target, an older provider, or a host that changes is setup-failed, says why, writes no result" {
   let cases = [
     // A Mac whose iOS runs in compatibility mode and a simulator, drawing
