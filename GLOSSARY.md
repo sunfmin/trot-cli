@@ -12,13 +12,17 @@ The words of trot-cli, as its help, code and ledger use them.
 - **repro**: the steps that make a finding seen again.
 - **ledger**: the flows, findings and decisions, JSON under the product's `qa/`, committed with its code. Screenshots are lightbox's, never the ledger's.
 - **decision**: a choice taken for a flow and kept in the ledger: who, what, the options, the choice and why, how to undo it; the owner may overrule it.
-- **script**: a flow's executable replay: a Playwright Test .spec.ts, which drives a browser's page, or for iOS the app through Appium. It names each finding it asserts as `[finding:<id>]`.
+- **script**: a flow's executable replay: a Playwright Test .spec.ts, which drives a browser's page, for iOS the app through Appium, or, for a scene flow, the app through its provider. It names each finding it asserts as `[finding:<id>]`.
 - **assertion**: one `expect` in a script's source, however often it runs; it asserts the findings its test's title names.
-- **explore**: driving the product by hand (the Playwright CLI, Appium) to learn a flow or find what is wrong, before there is a script.
-- **session**: Appium driving the product's app on a simulator **leased** from agent-xcode's pool; a run has its own, and the agent exploring starts and stops one.
+- **explore**: driving the product by hand (the Playwright CLI, Appium, Moonlight for a scene) to learn a flow or find what is wrong, before there is a script.
+- **session**: of the leased engine, Appium driving the product's app on a simulator **leased** from agent-xcode's pool; a run has its own, and the agent exploring starts and stops one.
 - **WDA**, WebDriverAgent: the runner Appium drives an app through, built once and reused.
+- **engine**: what drives a flow's script, named in its flow.json: `playwright` (web), `appium` (iOS on a leased simulator) or `scene` (a provider).
+- **scene**: the views of one app window a provider serves, set to a named scenario; a **scene flow** is driven there, on no simulator.
+- **provider**: the part of the product, beside its app host, that serves the Moonlight Protocol's WebDriver profile itself, as tide-xcode's does; a scene run opens one **provider session** on it, isolated from any other.
+- **semantic ID**: the id the app gives a control, the same across renderings, locales and orders; a repeated row's is derived from its item's identity.
 - **replay**: running a flow's script against the product, started by qa/up.sh.
-- **beside each other**: several runs at once, each on a start of the product of its own; only web runs, and only where qa/up.sh says it may run **several at once**.
+- **beside each other**: several runs at once, each on a start of the product of its own; only web and scene runs, and only where qa/up.sh says it may run **several at once**.
 - **replay record**: a flow's replay.json in the ledger: its last replay's verdict and the commit it ran on, and each finding's last result (passed or failed) with its commit, so the next replay answers it fixed or regressed, and its **red**, the commit of the last replay that saw it fail.
 - **end**: how a defect stops being open: **fixed** (`fix done`, a red on an earlier commit then a green on this one), **filed** (`fix filed`, its issue recorded) or **withdrawn** (`finding withdraw`, its reason given). An **open defect** has none.
 - **trial run**: running a script just written or changed, before it guards anything: once plain, then with each assertion **inverted** (its opposite asserted) to see it red. A script that passed is **tried**; changed since, it is not.
