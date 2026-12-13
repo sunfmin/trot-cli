@@ -370,15 +370,15 @@ fn no_finding(flow : String, id : String) -> Answer {
 }
 
 ///|
-/// The decision `explore done` records of `entry`, whose last replay may
-/// have been cut off, `given` why: none when it was not, or when the ledger
-/// holds one for that replay already; refused when it lacks one.
+/// The decision `explore done` records of `entry`, whose last replay of its
+/// target may have been cut off, `given` why: none when it was not, or when
+/// the ledger holds one for that replay already; refused when it lacks one.
 pub fn cutoff_decision(
   entry : @ledger.Entry,
   given : (Cause, String)?,
 ) -> Result[@ledger.Decision?, Answer] {
   let flow = entry.flow.name
-  guard entry.replay is Some({ verdict: Cutoff, commit, .. }) else {
+  guard entry.last() is Some({ verdict: Cutoff, commit, .. }) else {
     if given is None {
       return Ok(None)
     }
