@@ -10,6 +10,27 @@ pub(all) enum ExploreVerb {
   /// `trot-cli explore review --flow <flow>`: `timeout` is how long lightbox
   /// waits for the owner, as it takes it.
   Review(flow~ : String, timeout~ : String, up_timeout~ : UpTimeout)
+  /// `trot-cli explore record --flow <flow> --trace <trace> --finding <id>`:
+  /// writes the scene flow's script from the trace at `trace`, from the
+  /// repository's root unless absolute, of its provider session `session`,
+  /// its expectations asserting `finding`, each sensitive input typed as
+  /// `substitutes` says.
+  Record(
+    flow~ : String,
+    trace~ : String,
+    finding~ : String,
+    session~ : String?,
+    substitutes~ : FixedArray[Substitute],
+  )
+}
+
+///|
+/// The fixture's own text a recorded script types into the control of the
+/// semantic ID `target`, for an input the trace redacted.
+#derive(Eq, Debug, ToJson, FromJson)
+pub(all) struct Substitute {
+  target : String
+  text : String
 }
 
 ///|

@@ -639,8 +639,10 @@ pub fn replayed(
 /// directory, only `script` run, its base URL the product at `port`, its
 /// JSON report written to `report`, its artifacts under `results`. A trial
 /// run gives `inverting`: which assertion of each test to invert, from 1, or
-/// 0 for none. An iOS run gives its `session`, which each test is handed as
-/// `driver`.
+/// 0 for none. A run whose engine drives the app through WebdriverIO gives
+/// `driver`, what WebdriverIO's `attach` takes to join the run's session:
+/// each test is handed it as `driver`, and the tests of the script run one
+/// after another on that one session.
 pub fn playwright_config(
   dir : String,
   script : String,
@@ -648,16 +650,16 @@ pub fn playwright_config(
   report~ : String,
   results~ : String,
   inverting~ : Int32?,
-  session~ : Session?,
+  driver~ : Json?,
 ) -> String {
   let text = (value : String) => Json::string(value).stringify()
   let watched = match inverting {
     Some(nth) => watched_expect(dir, nth)
     None => ""
   }
-  let (driver, one_device) = match session {
-    Some(session) =>
-      (driver_fixture(dir, session), "  workers: 1,\n  timeout: 120000,\n")
+  let (driver, one_device) = match driver {
+    Some(attach) =>
+      (driver_fixture(dir, attach), "  workers: 1,\n  timeout: 120000,\n")
     None => ("", "")
   }
   watched +
@@ -668,6 +670,24 @@ pub fn playwright_config(
     #|export default {
   ) +
   "\n  testDir: \{text(dir)},\n  testMatch: new RegExp('(^|/)' + escape(\{text(script_path(script))}) + '$'),\n  outputDir: \{text(results)},\n  reporter: [['json', { outputFile: \{text(report)} }]],\n  retries: 0,\n\{one_device}  use: { baseURL: \{text("http://127.0.0.1:\{port}")} },\n};\n"
+}
+
+///|
+/// What a config adds for a run that gives `driver`: each test's `driver`,
+/// WebdriverIO of the product at `dir` attached with `attach`.
+fn driver_fixture(dir : String, attach : Json) -> String {
+  "{\n  const { createRequire } = await import('node:module');\n  const { pathToFileURL } = await import('node:url');\n  const product = createRequire(\{Json::string(dir + "/package.json").stringify()});\n  const session = \{attach.stringify()};\n" +
+  (
+    #|  const pw = product('@playwright/test');
+    #|  pw.test = pw.test.extend({
+    #|    driver: [async ({}, use) => {
+    #|      const { attach } = await import(pathToFileURL(product.resolve('webdriverio')).href);
+    #|      await use(await attach(session));
+    #|    }, { scope: 'worker' }],
+    #|  });
+    #|}
+    #|
+  )
 }
 
 ///|

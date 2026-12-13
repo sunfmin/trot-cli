@@ -92,7 +92,7 @@ test "a ledger file names every fault of its shape at once" {
     ),
     (
       "schema",
-      "`\{file}`: `engine` `selenium` is none of `playwright`, `appium`",
+      "`\{file}`: `engine` `selenium` is none of `playwright`, `appium`, `scene`",
     ),
   ])
 }

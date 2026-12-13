@@ -1,0 +1,22 @@
+{
+  "kind": "trot-cli.finding",
+  "version": 1,
+  "id": "greeted-in-chinese",
+  "type": "baseline",
+  "severity": null,
+  "should_hold": "Signing in greets the user by name in Chinese",
+  "seen": "The status reads 已登录：alice",
+  "repro": [
+    "switch the scene to Chinese",
+    "type alice as the name and a password",
+    "sign in"
+  ],
+  "history": [
+    {
+      "status": "open",
+      "at": "2026-12-13",
+      "issue": null,
+      "reason": null
+    }
+  ]
+}

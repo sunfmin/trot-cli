@@ -71,15 +71,31 @@ pub let pictures_dir : String
 
 pub fn plan(Request, @ledger.Tree, @ledger.Ledger, FixedArray[@ledger.File]) -> Result[Array[@ledger.Entry], Answer]
 
-pub fn playwright_config(String, String, Int32, report~ : String, results~ : String, inverting~ : Int32?, session~ : Session?) -> String
+pub fn playwright_config(String, String, Int32, report~ : String, results~ : String, inverting~ : Int32?, driver~ : @json.Json?) -> String
+
+pub let profile_major : String
+
+pub fn provider_refused(Int32, String) -> String
+
+pub fn provider_status(@json.Json) -> Result[Unit, String]
+
+pub fn read_trace(String, String?) -> Result[Trace, String]
 
 pub fn record(Request, @ledger.Ledger, String) -> (Answer, Array[(String, @json.Json)])
+
+pub fn record_script(String, @ledger.Ledger, String, String, String?, finding~ : String, session~ : String?, substitutes~ : FixedArray[Substitute]) -> Result[(Answer, String, String), Answer]
+
+pub fn recorded_script(Trace, @ledger.Flow, String, FixedArray[Substitute]) -> Result[String, String]
 
 pub fn replayed(String, Array[(@ledger.Entry, Report)], String, handed? : Handed) -> (Answer, Array[(String, @json.Json)])
 
 pub let runs_at_once : Int32
 
 pub fn says_several(String) -> Bool
+
+pub fn scene_session(@json.Json, Int32) -> Result[SceneSession, String]
+
+pub fn scene_session_request() -> @json.Json
 
 pub fn screen_width(@json.Json) -> Int32
 
@@ -118,6 +134,7 @@ pub(all) enum Answer {
   Recorded(finding~ : FlowFinding)
   Fixed(finding~ : FlowFinding, replay~ : FlowReplay)
   Tried(trial~ : FlowReplay)
+  Scripted(flow~ : String, script~ : String, session~ : String, inputs~ : Int32, expects~ : FixedArray[String])
   Reviewed(review~ : String)
   Replayed(commit~ : String, replays~ : FixedArray[FlowReplay], lightbox~ : Handed?)
   Session(session~ : Session?)
@@ -165,6 +182,7 @@ pub(all) enum ExploreVerb {
   Begin(flow~ : String, edit~ : FlowEdit)
   Done(flow~ : String, cutoff~ : (Cause, String)?, up_timeout~ : UpTimeout)
   Review(flow~ : String, timeout~ : String, up_timeout~ : UpTimeout)
+  Record(flow~ : String, trace~ : String, finding~ : String, session~ : String?, substitutes~ : FixedArray[Substitute])
 }
 
 #derive(Eq, @debug.Debug)
@@ -287,6 +305,13 @@ pub(all) struct HandedPicture {
 }
 
 #derive(Eq, @debug.Debug)
+pub(all) struct Input {
+  kind : String
+  target : String
+  text : Typed?
+}
+
+#derive(Eq, @debug.Debug)
 pub(all) enum IosVerb {
   Start(up_timeout~ : UpTimeout)
   Stop
@@ -347,6 +372,8 @@ pub(all) enum Refusal {
   NoRed
   StillRed
   NotOpen
+  BadTrace
+  NotScene
 }
 pub fn Refusal::all() -> Array[Self]
 pub fn Refusal::exit_code(Self) -> ExitCode
@@ -381,6 +408,14 @@ pub(all) enum Run {
 }
 pub fn Run::report(Self) -> Report
 
+#derive(Eq, @debug.Debug)
+pub(all) struct SceneSession {
+  id : String
+  port : Int32
+  capabilities : String
+}
+pub fn SceneSession::attach(Self) -> @json.Json
+
 #derive(Eq, @debug.Debug, @json.FromJson, @json.ToJson)
 pub(all) struct Screen {
   app : String
@@ -413,6 +448,12 @@ pub impl @json.FromJson for SinceLast
 pub impl @json.ToJson for SinceLast
 pub impl @help.Table for SinceLast
 
+#derive(Eq, @debug.Debug, @json.FromJson, @json.ToJson)
+pub(all) struct Substitute {
+  target : String
+  text : String
+}
+
 type Test
 
 #derive(Eq, @debug.Debug)
@@ -422,6 +463,21 @@ pub(all) struct TestFailure {
 }
 pub impl @json.FromJson for TestFailure
 pub impl @json.ToJson for TestFailure
+
+#derive(Eq, @debug.Debug)
+pub(all) struct Trace {
+  session : String
+  scenario : String
+  variant : String
+  inputs : Array[Input]
+  expected : Array[(String, String)]
+}
+
+#derive(Eq, @debug.Debug)
+pub(all) enum Typed {
+  Plain(String)
+  Sensitive
+}
 
 #derive(Eq, @debug.Debug)
 pub(all) enum Up {

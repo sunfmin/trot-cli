@@ -135,6 +135,10 @@ pub(all) enum Refusal {
   StillRed
   /// The finding is not a defect waiting for its end.
   NotOpen
+  /// The trace to record is not there, or records no flow a script replays.
+  BadTrace
+  /// The flow to record is not a scene flow.
+  NotScene
 }
 
 ///|
@@ -163,6 +167,8 @@ pub fn Refusal::all() -> Array[Refusal] {
       NoRed,
       StillRed,
       NotOpen,
+      BadTrace,
+      NotScene,
     ].iter(),
   )
   all
@@ -190,6 +196,8 @@ pub impl @help.Table for Refusal with fn code(self) {
     NoRed => "no_red"
     StillRed => "still_red"
     NotOpen => "not_open"
+    BadTrace => "bad_trace"
+    NotScene => "not_scene"
     Ledger(rule) => @help.Table::code(rule)
   }
 }
@@ -235,6 +243,10 @@ pub impl @help.Table for Refusal with fn help(self) {
       "`fix done` saw the defect red on this commit: a replay recorded it failed here, or the one it ran did not see it pass."
     NotOpen =>
       "The finding is no defect waiting for its end: a baseline or a suggestion has none, a withdrawn defect is gone, and a fixed one is not filed."
+    BadTrace =>
+      "The trace given to `explore record` is not there, or records no flow a script can replay: the message says what it lacks (an action of one session, an inspection after the last, a semantic ID of each control acted on and of no other, a substitute for each sensitive input)."
+    NotScene =>
+      "`explore record` writes the script of a scene flow only: `explore begin --engine scene` makes the flow one."
     Ledger(rule) => @help.Table::help(rule)
   }
 }
@@ -280,6 +292,16 @@ pub(all) enum Answer {
   Fixed(finding~ : FlowFinding, replay~ : FlowReplay)
   /// `explore done`'s answer: the trial run its script passed.
   Tried(trial~ : FlowReplay)
+  /// `explore record`'s answer: the flow whose script it wrote, at `script`,
+  /// from the trace's provider session `session`: how many inputs it
+  /// replays, and the semantic IDs whose state it expects.
+  Scripted(
+    flow~ : String,
+    script~ : String,
+    session~ : String,
+    inputs~ : Int32,
+    expects~ : FixedArray[String],
+  )
   /// `explore review`'s answer: the owner's feedback, the JSON lightbox
   /// answered as text: `moon prove` cannot read a `Json` here either.
   Reviewed(review~ : String)
@@ -334,11 +356,11 @@ pub fn Refusal::exit_code(
   proof_ensure: result => 0 <= result.code && result.code <= 125,
 } {
   match self {
-    Usage | BadFlows => ExitCode::new(2)
+    Usage | BadFlows | BadTrace => ExitCode::new(2)
     Ledger(_) => ExitCode::new(3)
     NoFlow => ExitCode::new(4)
     NotCommitted => ExitCode::new(5)
-    NoScript => ExitCode::new(6)
+    NoScript | NotScene => ExitCode::new(6)
     NoFinding => ExitCode::new(4)
     FindingExists | FlowExists | NotOpen => ExitCode::new(7)
     CutoffUndecided => ExitCode::new(8)

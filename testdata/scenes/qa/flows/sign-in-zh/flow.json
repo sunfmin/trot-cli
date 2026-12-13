@@ -1,0 +1,24 @@
+{
+  "kind": "trot-cli.flow",
+  "version": 1,
+  "name": "sign-in-zh",
+  "title": "Sign in in Chinese",
+  "description": "A user signs in with the scene in Chinese",
+  "order": null,
+  "engine": "scene",
+  "script": "e2e/sign-in-zh.spec.ts",
+  "steps": [
+    {
+      "name": "Open the form in Chinese",
+      "description": "The name and password are empty, labelled in Chinese",
+      "screen": "sign-in",
+      "state": "empty"
+    },
+    {
+      "name": "Signed in in Chinese",
+      "description": "The status greets the user in Chinese",
+      "screen": "sign-in",
+      "state": "signed in"
+    }
+  ]
+}

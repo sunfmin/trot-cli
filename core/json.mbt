@@ -103,6 +103,13 @@ pub impl ToJson for Request with fn to_json(self) {
         "timeout": ToJson::to_json(timeout),
         "up_timeout": ToJson::to_json(up_timeout.get()),
       })
+    Explore(verb=Record(flow~, trace~, finding~, session~, substitutes~), dir~) =>
+      verb_json("explore", "record", Some(flow), dir, {
+        "trace": ToJson::to_json(trace),
+        "finding": ToJson::to_json(finding),
+        "session": optional_json(session),
+        "substitutes": ToJson::to_json(substitutes),
+      })
     Ios(verb=Start(up_timeout~), dir~) =>
       {
         "command": "ios",
@@ -306,6 +313,17 @@ pub impl @json.FromJson for Request with fn from_json(json, path) {
         ),
         dir~,
       )
+    ("explore", "record") =>
+      Explore(
+        verb=Record(
+          flow=required(object, "flow", path),
+          trace=required(object, "trace", path),
+          finding=required(object, "finding", path),
+          session=optional_from(object.get("session"), path),
+          substitutes=required(object, "substitutes", path),
+        ),
+        dir~,
+      )
     ("ios", "session start") =>
       Ios(verb=Start(up_timeout=up_timeout_from(object, path)), dir~)
     ("ios", "session stop") => Ios(verb=Stop, dir~)
@@ -424,6 +442,16 @@ pub impl ToJson for Answer with fn to_json(self) {
         "replay": ToJson::to_json(replay),
       }
     Tried(trial~) => { "trial": ToJson::to_json(trial) }
+    Scripted(flow~, script~, session~, inputs~, expects~) =>
+      {
+        "recorded": {
+          "flow": ToJson::to_json(flow),
+          "script": ToJson::to_json(script),
+          "session": ToJson::to_json(session),
+          "inputs": ToJson::to_json(inputs),
+          "expects": ToJson::to_json(expects),
+        },
+      }
     Reviewed(review~) =>
       { "review": @json.parse(review) catch { _ => Json::string(review) } }
     Replayed(commit~, replays~, lightbox~) =>
@@ -483,6 +511,14 @@ pub impl @json.FromJson for Answer with fn from_json(json, path) {
     )
   } else if object.get("finding") is Some(_) {
     Recorded(finding=@json.from_json(json, path~))
+  } else if object.get("recorded") is Some(Object(recorded)) {
+    Scripted(
+      flow=required(recorded, "flow", path),
+      script=required(recorded, "script", path),
+      session=required(recorded, "session", path),
+      inputs=count(recorded, "inputs", path),
+      expects=required(recorded, "expects", path),
+    )
   } else if object.get("trial") is Some(trial) {
     Tried(trial=@json.from_json(trial, path~))
   } else if object.get("checked") is Some(Object(checked)) {

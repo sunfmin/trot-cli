@@ -78,25 +78,13 @@ pub(all) struct Session {
 }
 
 ///|
-/// What WebdriverIO's `attach` takes to drive the session: the same for a
-/// replayed script and for the agent exploring. `attach` gives a wait no
-/// defaults, and one without an interval gives up at its first look: these are
-/// WebdriverIO's own for a session it makes.
+/// What WebdriverIO's `attach` takes to drive the session.
 pub fn Session::attach(self : Session) -> Json {
-  {
-    "sessionId": Json::string(self.id),
-    "hostname": "127.0.0.1",
-    "port": ToJson::to_json(self.appium_port),
-    "path": "/",
-    "logLevel": "error",
-    "waitforInterval": 100,
-    "waitforTimeout": 5000,
-    "capabilities": {
-      "platformName": "iOS",
-      "appium:automationName": "XCUITest",
-      "appium:udid": Json::string(self.udid),
-    },
-  }
+  attach_options(self.id, self.appium_port, {
+    "platformName": "iOS",
+    "appium:automationName": "XCUITest",
+    "appium:udid": Json::string(self.udid),
+  })
 }
 
 ///|
@@ -128,24 +116,6 @@ pub fn new_session(
       },
     },
   }
-}
-
-///|
-/// What an iOS run's config adds: each test's `driver`, WebdriverIO of the
-/// product at `dir` attached to `session`.
-fn driver_fixture(dir : String, session : Session) -> String {
-  "{\n  const { createRequire } = await import('node:module');\n  const { pathToFileURL } = await import('node:url');\n  const product = createRequire(\{Json::string(dir + "/package.json").stringify()});\n  const session = \{session.attach().stringify()};\n" +
-  (
-    #|  const pw = product('@playwright/test');
-    #|  pw.test = pw.test.extend({
-    #|    driver: [async ({}, use) => {
-    #|      const { attach } = await import(pathToFileURL(product.resolve('webdriverio')).href);
-    #|      await use(await attach(session));
-    #|    }, { scope: 'worker' }],
-    #|  });
-    #|}
-    #|
-  )
 }
 
 ///|

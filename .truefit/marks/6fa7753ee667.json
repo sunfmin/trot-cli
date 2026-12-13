@@ -1,0 +1,6 @@
+{
+  "mark": "not",
+  "sentence": "trot-cli keeps only the major version it asks a provider for.",
+  "source": "docs/adr/0010-scene-flows-recorded-from-traces.md:10",
+  "why": "the decision's source, and where a fact lives in the code: no behaviour a check could see break"
+}

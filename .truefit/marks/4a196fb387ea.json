@@ -1,0 +1,5 @@
+{
+  "mark": "promise",
+  "sentence": "**A sensitive input is never written**: an input the provider redacted, or into a control it marks secure, takes the fixture's own text from `--substitute`; without one, or with one for no sensitive input, recording is refused.",
+  "source": "docs/adr/0010-scene-flows-recorded-from-traces.md:8"
+}

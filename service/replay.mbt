@@ -157,14 +157,16 @@ fn nothing_held(cache : String) -> @core.Session {
 ///|
 /// Starts the product at `dir` with `qa/up.sh` and waits until it is up,
 /// `up_timeout` seconds at most; for an iOS flow on a simulator it leases,
-/// with the app in front. Whatever it takes is noted in `held` at once, for
-/// the caller to give back, also when this ends early. Answers why it is not
-/// up.
+/// with the app in front; for a scene flow, with a provider session opened on
+/// it, noted in `scene`. What it does for each engine is its `match` here.
+/// Whatever it takes is noted in `held` and `scene` at once, for the caller
+/// to give back, also when this ends early. Answers why it is not up.
 async fn start(
   dir : String,
   engine : @ledger.Engine,
   up_timeout : Int32,
   held : Ref[@core.Session],
+  scene~ : Ref[@core.SceneSession?] = Ref(None),
   outlives~ : Bool = false,
 ) -> Result[Unit, String] {
   match up(dir) {
@@ -175,16 +177,13 @@ async fn start(
       )
     NotExecutable => return Err("`\{@core.up_script}` is not executable")
   }
-  let ios = engine == Appium
-  if ios && open_session(dir, held, outlives) is Err(why) {
+  let leases = engine.leases()
+  if leases && open_session(dir, held, outlives) is Err(why) {
     return Err(why)
   }
   let port = free_ports(1)[0]
-  let command = if ios {
-    "\{@core.up_script} \{port} ios \{held.val.udid}"
-  } else {
-    "\{@core.up_script} \{port}"
-  }
+  let on = if leases { " ios \{held.val.udid}" } else { "" }
+  let command = "\{@core.up_script} \{port}\{on}"
   let log = "\{held.val.cache}/up.log"
   let group = start_group(dir, "exec ./\{command}", log)
   if group < 0 {
@@ -192,12 +191,23 @@ async fn start(
   }
   held.val = { ..held.val, product: group, product_port: port, }
   let up = wait_up(group, up_timeout, () => {
-    answers(port) && (!ios || front(held.val) is Some(_))
+    answers(port) && (!leases || front(held.val) is Some(_))
   })
   let why = match up {
-    Up => return Ok(())
+    Up =>
+      match engine {
+        Playwright | Appium => return Ok(())
+        Scene =>
+          match open_scene(port) {
+            Ok(opened) => {
+              scene.val = Some(opened)
+              return Ok(())
+            }
+            Err(why) => why
+          }
+      }
     Exited => "`\{command}` ended before 127.0.0.1:\{port} answered"
-    TimedOut if ios && answers(port) =>
+    TimedOut if leases && answers(port) =>
       "no app came to the front of the simulator within \{up_timeout}s of `\{command}`"
     TimedOut =>
       "127.0.0.1:\{port} did not answer within \{up_timeout}s of `\{command}`"
@@ -230,9 +240,16 @@ async fn run(
     )
   }
   let held = Ref(nothing_held(cache))
-  defer @async.protect_from_cancel(() => give_back(held.val))
+  let scene = Ref(None)
+  defer @async.protect_from_cancel(() => {
+    // The provider session while its provider runs, then the provider.
+    if scene.val is Some(opened) {
+      close_scene(opened)
+    }
+    give_back(held.val)
+  })
   let starting = @async.now()
-  match start(dir, entry.flow.engine, up_timeout, held) {
+  match start(dir, entry.flow.engine, up_timeout, held, scene~) {
     Ok(_) =>
       playwright_run(
         dir,
@@ -241,6 +258,11 @@ async fn run(
         playwright,
         inverting,
         @async.now() - starting,
+        driver=match entry.flow.engine {
+          Playwright => None
+          Appium => Some(held.val.attach())
+          Scene => scene.val.map(opened => opened.attach())
+        },
       )
     Err(log) => NotUp(log~)
   }
@@ -258,8 +280,8 @@ priv struct Wanted {
 ///|
 /// Each of `wanted` run, on a product of its own, answered in their order. Where
 /// the product says its up script may run several times at once, the web ones
-/// go beside each other, `runs_at_once` at most; the others one after another,
-/// after them.
+/// go beside each other, `runs_at_once` at most, of an engine that may
+/// (`Engine::beside`); the others one after another, after them.
 async fn run_each(
   dir : String,
   wanted : Array[Wanted],
@@ -272,7 +294,7 @@ async fn run_each(
   let alone : Array[async () -> Unit] = []
   for i, one in wanted {
     let { entry, cache, inverting, } = one
-    let group = if several && entry.flow.engine == Playwright {
+    let group = if several && entry.flow.engine.beside() {
       beside
     } else {
       alone
@@ -289,7 +311,8 @@ async fn run_each(
 ///|
 /// Runs `script` with the product's `playwright` against the product `held`
 /// runs, which took `up_ms` to come up, with trot-cli's own config, its
-/// report and output in its cache.
+/// report and output in its cache; each test handed `driver` attached so,
+/// when given.
 async fn playwright_run(
   dir : String,
   script : String,
@@ -297,6 +320,7 @@ async fn playwright_run(
   playwright : String,
   inverting : Int32?,
   up_ms : Int64,
+  driver~ : Json?,
 ) -> @core.Run {
   let cache = held.cache
   let report = "\{cache}/report.json"
@@ -310,7 +334,7 @@ async fn playwright_run(
       report~,
       results="\{cache}/results",
       inverting~,
-      session=if held.id == "" { None } else { Some(held) },
+      driver~,
     ),
   )
   let output = "\{cache}/playwright.log"

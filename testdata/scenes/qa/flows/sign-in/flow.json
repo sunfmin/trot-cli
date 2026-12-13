@@ -1,0 +1,24 @@
+{
+  "kind": "trot-cli.flow",
+  "version": 1,
+  "name": "sign-in",
+  "title": "Sign in",
+  "description": "A user signs in with a name and password",
+  "order": null,
+  "engine": "scene",
+  "script": "e2e/sign-in.spec.ts",
+  "steps": [
+    {
+      "name": "Open the form",
+      "description": "The name and password are empty",
+      "screen": "sign-in",
+      "state": "empty"
+    },
+    {
+      "name": "Signed in",
+      "description": "The status greets the user",
+      "screen": "sign-in",
+      "state": "signed in"
+    }
+  ]
+}
