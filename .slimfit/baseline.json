@@ -1,12 +1,12 @@
 {
   "suites": {
     "moonbit": {
-      "prod_lines": 8216,
-      "test_lines": 4460,
-      "tests": 144,
+      "prod_lines": 8752,
+      "test_lines": 5214,
+      "tests": 163,
       "failures": 0,
       "test_seconds": 3.342,
-      "covered_lines": 1968,
+      "covered_lines": 2118,
       "uncovered_lines": 193
     }
   },
@@ -153,14 +153,6 @@
     },
     {
       "suite": "moonbit",
-      "file": "ledger/read.mbt",
-      "start": 828,
-      "end": 853,
-      "hash": "ba2e34f5764c637f",
-      "reason": "run through the built program by cmd/main/fix_wbtest.mbt's 'check --open names each open defect' and main_wbtest.mbt's 'check: stray_file for a screenshot in the ledger'"
-    },
-    {
-      "suite": "moonbit",
       "file": "help/parse.mbt",
       "start": 138,
       "end": 159,
@@ -184,8 +176,8 @@
   ],
   "measured": {
     "moonbit": {
-      "uncovered_lines": 1124,
-      "test_seconds": 109.532
+      "uncovered_lines": 1160,
+      "test_seconds": 115.257
     }
   }
 }

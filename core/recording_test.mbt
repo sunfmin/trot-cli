@@ -335,3 +335,14 @@ test "a flow recorded on an iPhone is bound to it, one drawn on a Mac is refused
   }
   assert_true(record(rendered_on(on_mac, for_iphone), named) is Ok(_))
 }
+
+///|
+test "a recording whose observation is not the profile's is refused" {
+  let no_os = "{\"platform\":\"ios\",\"deviceFamily\":\"iphone\",\"environment\":\"device\"}"
+  assert_eq(
+    @core.read_recording(recording([rendered_on(no_os, for_iphone)])),
+    Err(
+      "action 1 of the recording carries an observation that is not the profile's: `osVersion` is missing",
+    ),
+  )
+}

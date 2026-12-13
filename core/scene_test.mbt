@@ -199,3 +199,58 @@ test "a bound session is taken when the provider answered its target and a host 
     ),
   )
 }
+
+///|
+test "a bound flow takes no profile of another major, nor a runtime that is not the profile's" {
+  let status = (profiles : Json, runtimes : Json) => {
+    @core.provider_status(
+      {
+        "ready": true,
+        "moonlight:profiles": profiles,
+        "moonlight:runtimes": runtimes,
+      },
+      target=ios,
+    )
+  }
+  // 1.0 is served, but only 2.5 is past 1.1: of another major, it binds nothing.
+  assert_eq(
+    status(["1.0", "2.5"], [iphone]),
+    Err(
+      "serves the profile `1.0`, `2.5`, from before a session could be bound to a host",
+    ),
+  )
+  // A runtime without its OS version is none.
+  let no_os : Json = {
+    "platform": "ios",
+    "deviceFamily": "iphone",
+    "environment": "device",
+  }
+  assert_eq(
+    status(["1.2"], [no_os]),
+    Err("has no runtime that serves `ios/iphone`; it lists none"),
+  )
+}
+
+///|
+test "a provider's answered target may carry fields of a later profile" {
+  guard @core.scene_session(
+      {
+        "value": {
+          "sessionId": "s1",
+          "capabilities": {
+            "moonlight:target": {
+              "platform": "ios",
+              "deviceFamily": "iphone",
+              "later": true,
+            },
+            "moonlight:runtime": iphone,
+          },
+        },
+      },
+      7,
+    )
+    is Ok(session) else {
+    fail("no session")
+  }
+  assert_eq(session.serves(Some(ios)), Ok(()))
+}

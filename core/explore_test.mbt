@@ -257,3 +257,29 @@ test "--order takes a whole number from 1; a place before the first is first" {
     ["c", "a", "b", "d"],
   )
 }
+
+///|
+test "explore begin of a bound flow, given no target, keeps its binding" {
+  let ios : @ledger.Target = { platform: "ios", device_family: "iphone", }
+  let entry = checkout(None)
+  let bound = {
+    ..entry,
+    flow: { ..entry.flow, engine: Scene, target: Some(ios), },
+  }
+  let ledger : @ledger.Ledger = {
+    entries: FixedArray::from_array([bound]),
+    language: None,
+    problems: [],
+  }
+  let (_, writes) = @core.record(
+    Explore(
+      verb=Begin(flow="checkout", edit={ ..new_flow, steps: None, }),
+      dir=".",
+    ),
+    ledger,
+    "2026-12-08",
+  )
+  guard writes is [(_, written)] else { fail("not one write") }
+  let flow : @ledger.Flow = @json.from_json(written)
+  assert_eq(flow.target, Some(ios))
+}

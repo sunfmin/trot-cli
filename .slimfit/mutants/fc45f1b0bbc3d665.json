@@ -1,0 +1,40 @@
+{
+  "tree": "98b148e51430a5392be3ffcd16c5ab4131772ae7+acc16af7b09beee6",
+  "picker": "codex:01a26ea0-2799-7900-9ea8-273efce08431:default",
+  "author": "claude-code:29c5fcd8-60bd-511f-b599-25537442c881:opus",
+  "picks": {
+    "moonbit": [
+      {
+        "name": "core/explore.mbt:166:18: replace edit.target is None with false in begin [m-0c3c60e2d8bc6e40]",
+        "why": "Editing an already bound flow without passing --target would silently clear its binding, a case the shown tests do not exercise.",
+        "outcome": "killed",
+        "first_outcome": "survived"
+      },
+      {
+        "name": "core/scene.mbt:158:12: replace false with true in binds [m-9777e7a68351cd90]",
+        "why": "Doctor could accept an unknown or wrong-major installed profile for a bound flow, while its new test checks only the supported profile and 1.1.",
+        "outcome": "killed",
+        "first_outcome": "survived"
+      },
+      {
+        "name": "core/scene.mbt:174:6: replace faults.is_empty() with true in runtime_of [m-ed4d6a1f201b385c]",
+        "why": "A device runtime with matching platform and family but no OS version could pass host selection, while the shown runtime replies are well formed.",
+        "outcome": "killed",
+        "first_outcome": "survived"
+      },
+      {
+        "name": "core/recording.mbt:37:6: replace faults.is_empty() with true in rendered [m-15b418da48f0109a]",
+        "why": "A recording with malformed provenance on every frame could pass the consistency check, while the tests cover valid, absent, and changing provenance.",
+        "outcome": "killed",
+        "first_outcome": "survived"
+      },
+      {
+        "name": "ledger/target.mbt:95:6: replace strict with false in target_from [m-23575d45c437331d]",
+        "why": "An extra field inside a ledger target would go undetected, while the schema test rejects bad capitalization and leaves nested unknown fields untested.",
+        "outcome": "killed",
+        "first_outcome": "survived"
+      }
+    ]
+  },
+  "added_lines": 578
+}
