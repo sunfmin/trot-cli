@@ -289,6 +289,27 @@ test "explore begin of a bound flow, given no target, keeps its binding" {
   guard writes is [(_, written)] else { fail("not one write") }
   let flow : @ledger.Flow = @json.from_json(written)
   assert_eq(flow.target, Some(ios))
+  // Given one, the flow is bound to it in place of the old.
+  let ipad : @ledger.Target = {
+    ..ios,
+    platform: "ipados",
+    device_family: "ipad",
+  }
+  let (_, rebound) = @core.record(
+    Explore(
+      verb=Begin(flow="checkout", edit={
+        ..new_flow,
+        steps: None,
+        target: Some(ipad),
+      }),
+      dir=".",
+    ),
+    ledger,
+    "2026-12-08",
+  )
+  guard rebound is [(_, written)] else { fail("not one write") }
+  let flow : @ledger.Flow = @json.from_json(written)
+  assert_eq(flow.target, Some(ipad))
 }
 
 ///|

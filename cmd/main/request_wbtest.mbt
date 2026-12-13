@@ -86,6 +86,22 @@ test "a command's argument missing or another verb's is refused with what it tak
 }
 
 ///|
+/// The edit of `explore begin` that binds a flow to `ios/iphone` and gives
+/// `accept`, nothing else.
+fn bound(accept : Bool?) -> @core.FlowEdit {
+  {
+    title: None,
+    description: None,
+    engine: None,
+    script: None,
+    steps: None,
+    order: None,
+    target: @ledger.Target::parse("ios/iphone"),
+    accept,
+  }
+}
+
+///|
 test "a command's arguments are its request and what is not given its default" {
   let up_timeout = @core.UpTimeout::new(@core.up_timeout_default)
   let requests : Array[(Array[String], @core.Request)] = [
@@ -169,6 +185,20 @@ test "a command's arguments are its request and what is not given its default" {
         }),
         dir=".",
       ),
+    ),
+    (
+      [
+        "explore", "begin", "--flow", "cart", "--target", "ios/iphone", "--accept",
+        "compatibility",
+      ],
+      Explore(verb=Begin(flow="cart", edit=bound(Some(true))), dir="."),
+    ),
+    (
+      [
+        "explore", "begin", "--flow", "cart", "--target", "ios/iphone", "--accept",
+        "device",
+      ],
+      Explore(verb=Begin(flow="cart", edit=bound(Some(false))), dir="."),
     ),
     (
       ["flow", "import", "flows.json"],
