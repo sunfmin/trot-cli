@@ -158,6 +158,14 @@
       "end": 656,
       "hash": "6076a3a2b64563f1",
       "reason": "run through the built program by cmd/main 'a command there is not is refused: usage, exit 2' (finish and exit: the refusal printed, exit 2); help's choice of index, topic or refusal is asserted in-process by 'help <topic> answers its page, all the whole manual, and refuses one there is not' and '--help answers the manual's index': help() only prints that page, so a fast test could only run it"
+    },
+    {
+      "suite": "moonbit",
+      "file": "core/fix.mbt",
+      "start": 111,
+      "end": 122,
+      "hash": "461e381ffdbf2c6a",
+      "reason": "run through the built program by cmd/main 'fix done: red on an earlier commit then green now is fixed': the plan's refusals (no_red, still_red past it), the fixed defect answered as Recorded on a second fix done, the unfixed one fixed"
     }
   ],
   "kept_levels": [
