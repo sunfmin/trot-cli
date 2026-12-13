@@ -1,6 +1,6 @@
 # A scene flow's script is recorded from a Moonlight trace
 
-The worker of the scene engine decided it (2026-12-13), for the owner, within ADR 0009: the owner asked in the control design session to import "semantic actions, preconditions, expected states and outcomes observed in Moonlight", to redact sensitive inputs for a safe fixture substitute, and ("全部按推荐。") left how open; the owner's comment on the work asked first to "make the engine boundary explicit for existing users before adding this provider".
+The worker of the scene engine decided it (2026-12-13), for the owner, within ADR 0009: the owner asked (control design session, "全部按推荐。") to import "semantic actions, preconditions, expected states and outcomes observed in Moonlight" and redact sensitive inputs, and left how open; then to "make the engine boundary explicit for existing users before adding this provider".
 
 - **The engine boundary is one `match`**: what a flow's engine decides (its packages, whether its runs go beside each other, whether it leases a simulator, what a run starts and hands the script as `driver`) is a method of `Engine` or a `match` on it, never a comparison with one engine. A new engine fails to compile wherever it is not answered, and the web and leased iOS engines answer as before.
 - **A trace is the profile's own messages**: JSON lines, each `moonlight:scene.action` event as BiDi sent it and an Inspect as its Classic response; any other line is skipped, so a wire log reads as a trace. One flow is the actions of one provider session, from one scenario and variant.
@@ -13,7 +13,7 @@ The worker of the scene engine decided it (2026-12-13), for the owner, within AD
 
 - Asserting each action's outcome as it happens, from the provider's events: the replay would subscribe over BiDi, which WebdriverIO's `attach` does not open; the inspection after the last input holds the same changes.
 - Comparing pictures: the profile's fixture draws the same picture of a wrong outcome; the state of the controls tells them apart.
-- Keeping traces in the ledger: a second store of the flow beside its script.
+- Traces in the ledger: a second store of the flow.
 
 ## Consequences
 
