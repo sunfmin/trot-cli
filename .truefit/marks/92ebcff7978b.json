@@ -1,0 +1,5 @@
+{
+  "mark": "not",
+  "sentence": "The worker of the recording issue decided it (2026-12-13), for the owner, within ADR 0009: Moonlight's live sessions hand their actions out as a recording, `{\"kind\": \"moonlight.recording\", \"version\": 1, \"scenario\", \"variant\", \"actions\": [ActionRecord…]}`, and keep no flow ([Moonlight's ADR 0003](https://github.com/sunfmin/moonlight/blob/master/docs/adr/0003-remote-sessions.md)). The issue asked for one step per action, its expected outcome from the record's, and the text of a redacted action from a fixture, never the recording.",
+  "source": "docs/adr/0011-scene-flows-defined-from-moonlight-recordings.md:3"
+}

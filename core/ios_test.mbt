@@ -104,3 +104,35 @@ test "the screen's width is its application's, and an ios part that failed exits
   assert_eq((fault.code, fault.message), (IosFailed, "no simulator"))
   assert_eq(@core.ios_failed("x").exit_code().get(), 12)
 }
+
+///|
+test "a new session is on its simulator, its own ports and prebuilt WebDriverAgent, headless as told" {
+  let always = (headless : Bool) => {
+    match @core.new_session("UDID-1", 8101, 9101, "/cache/wda", headless) {
+      { "capabilities": { "alwaysMatch": always, .. }, .. } => always
+      body => fail("no alwaysMatch: \{body.stringify()}")
+    }
+  }
+  let fields = (always : Json, keys : Array[String]) => {
+    guard always is Object(map) else { fail("not an object") }
+    keys.map(key => map.get(key))
+  }
+  assert_eq(
+    fields(always(true), [
+      "platformName", "appium:automationName", "appium:udid", "appium:wdaLocalPort",
+      "appium:mjpegServerPort", "appium:derivedDataPath", "appium:usePrebuiltWDA",
+      "appium:isHeadless",
+    ]),
+    [
+      Some("iOS"),
+      Some("XCUITest"),
+      Some("UDID-1"),
+      Some(8101),
+      Some(9101),
+      Some("/cache/wda"),
+      Some(true),
+      Some(true),
+    ],
+  )
+  assert_eq(fields(always(false), ["appium:isHeadless"]), [Some(false)])
+}

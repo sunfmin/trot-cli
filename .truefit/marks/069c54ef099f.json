@@ -1,0 +1,5 @@
+{
+  "mark": "not",
+  "sentence": "Asserting only the end state, as from a trace: the recording has no inspection, and each step's outcome is what the owner saw.",
+  "source": "docs/adr/0011-scene-flows-defined-from-moonlight-recordings.md:11"
+}
