@@ -174,6 +174,14 @@
       "end": 708,
       "hash": "07c8d81e83c6a46f",
       "reason": "run through the built program by cmd/main 'ios replay: the script drives the leased simulator and it is given back' (the driver fixture, one worker: the script drives the session, both findings passed), the target_wbtest scene replays bound to a target (the bound guard) and 'explore done: an assertion never seen red is refused' (the inverted expect); the config is only judged by Playwright running it"
+    },
+    {
+      "suite": "moonbit",
+      "file": "ledger/read.mbt",
+      "start": 239,
+      "end": 254,
+      "hash": "f9465f6eaf0a9f1f",
+      "reason": "run through the built program by cmd/main 'check: schema for a labels.json whose language is no tag' (the fault named) and 'lightbox flows --language: the ledger keeps it and check and lightbox take the file' (the tag read back)"
     }
   ],
   "kept_levels": [
