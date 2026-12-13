@@ -145,11 +145,7 @@ pub fn accepted(
     }
     return Ok(None)
   }
-  let compatibility = match (accept, kept) {
-    (Some(accept), _) => accept
-    (None, Some(kept)) => kept.compatibility
-    (None, None) => target.compatibility
-  }
+  let compatibility = accept.unwrap_or(kept.unwrap_or(target).compatibility)
   Ok(Some({ ..target, compatibility, }))
 }
 

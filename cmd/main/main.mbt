@@ -791,8 +791,7 @@ fn explore(
   if value(args, "verb") == "record" {
     return record(args, flow, [..others, "cutoff", "basis", "timeout"])
   }
-  let others = [..others, "target", "accept"]
-  let others = [..others, ..recording]
+  let others = [..others, "target", "accept", ..recording]
   if value(args, "verb") == "review" {
     if misplaced(args, "explore review", [..others, "cutoff", "basis"])
       is Some(why) {

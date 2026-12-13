@@ -152,15 +152,15 @@ pub fn provider_status(
   }
   guard status.get("ready") is Some(True) else { return Err("is not ready") }
   guard target is Some(target) else { return Ok(()) }
-  if !profiles.iter().any(binds) {
-    return Err(
-      "serves the profile \{profiles.map(p => "`\{p}`").join(", ")}, from before a session could be bound to a host",
-    )
-  }
   let wanted = target_profile(target)
   if !profiles.iter().any(p => at_least(p, wanted)) {
+    let before = if profiles.iter().any(binds) {
+      "a target could accept compatibility mode (\{wanted})"
+    } else {
+      "a session could be bound to a host"
+    }
     return Err(
-      "serves the profile \{profiles.map(p => "`\{p}`").join(", ")}, from before a target could accept compatibility mode (\{wanted})",
+      "serves the profile \{profiles.map(p => "`\{p}`").join(", ")}, from before \{before}",
     )
   }
   let runtimes = match status.get("moonlight:runtimes") {
