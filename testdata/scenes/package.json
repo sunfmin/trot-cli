@@ -3,7 +3,7 @@
   "private": true,
   "devDependencies": {
     "@playwright/test": "1.65.2",
-    "moonlight-protocol": "https://codeload.github.com/sunfmin/moonlight-protocol/tar.gz/5407cc450695c34930d0ba6d1e1ab7d28b4f01cf",
+    "moonlight-protocol": "https://codeload.github.com/sunfmin/moonlight-protocol/tar.gz/caf026ed6de254df437aa5eb049ba6d9e6d2d25c",
     "webdriverio": "10.2.0"
   }
 }

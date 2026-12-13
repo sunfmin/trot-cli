@@ -136,6 +136,7 @@ let unedited : @core.FlowEdit = {
   steps: None,
   order: None,
   target: None,
+  accept: None,
 }
 
 ///|
@@ -223,7 +224,10 @@ test "a recording keeps where it was rendered, and a host that changed during it
     is Ok(read) else {
     fail("not read")
   }
-  assert_eq(read.target, Some({ platform: "ios", device_family: "iphone", }))
+  assert_eq(
+    read.target,
+    Some({ platform: "ios", device_family: "iphone", compatibility: false, }),
+  )
   assert_eq(read.runtime.map(r => r.environment), Some("device"))
   // From before 1.2: unknown provenance.
   let click = acted(
@@ -252,8 +256,16 @@ test "a recording keeps where it was rendered, and a host that changed during it
 
 ///|
 test "a recorded flow is bound to the target named, kept, or rendered on a host of it" {
-  let ios : @ledger.Target = { platform: "ios", device_family: "iphone", }
-  let mac : @ledger.Target = { platform: "macos", device_family: "mac", }
+  let ios : @ledger.Target = {
+    platform: "ios",
+    device_family: "iphone",
+    compatibility: false,
+  }
+  let mac : @ledger.Target = {
+    platform: "macos",
+    device_family: "mac",
+    compatibility: false,
+  }
   let read = (actions : Array[String]) => {
     guard @core.read_recording(recording(actions)) is Ok(read) else {
       fail("not read")
@@ -309,7 +321,7 @@ test "a flow recorded on an iPhone is bound to it, one drawn on a Mac is refused
   }
   assert_eq(
     entry.flow.target,
-    Some({ platform: "ios", device_family: "iphone", }),
+    Some({ platform: "ios", device_family: "iphone", compatibility: false, }),
   )
   let flow_json = writes.iter().find_first(w => w.0 == "qa/flows/new/flow.json")
   assert_true(
@@ -331,7 +343,11 @@ test "a flow recorded on an iPhone is bound to it, one drawn on a Mac is refused
   )
   let named = {
     ..whole,
-    target: Some({ platform: "ios", device_family: "iphone", }),
+    target: Some({
+      platform: "ios",
+      device_family: "iphone",
+      compatibility: false,
+    }),
   }
   assert_true(record(rendered_on(on_mac, for_iphone), named) is Ok(_))
 }

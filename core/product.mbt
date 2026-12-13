@@ -128,28 +128,34 @@ pub fn installed_version(text : String) -> String? {
 
 ///|
 /// What `doctor` finds of the flows of `ledger` bound to a target when the
-/// product's installed profile, `profile`, binds no session to a host: none
-/// when no flow is bound, or it binds.
+/// product's installed profile, `profile`, cannot hold their runs: one
+/// before the profile each one's session asks for (`target_profile`). None
+/// when no flow is bound, or it holds them all.
 fn unbound(
   dir : String,
   ledger : @ledger.Ledger,
   profile : String?,
 ) -> Finding? {
+  let version = profile.bind(installed_version).unwrap_or("unknown")
+  let mut needed = binding_profile
   let bound = ledger.entries
     .iter()
     .filter_map(entry => {
-      entry.flow.target.map(target => {
-        "`\{entry.flow.name}` (`\{target.code()}`)"
-      })
+      guard entry.flow.target is Some(target) else { None }
+      let wanted = target_profile(target)
+      guard !at_least(version, wanted) else { None }
+      if at_least(wanted, needed) {
+        needed = wanted
+      }
+      Some("`\{entry.flow.name}` (`\{target.code()}`)")
     })
     .to_array()
-  let version = profile.bind(installed_version).unwrap_or("unknown")
-  if bound.is_empty() || binds(version) {
+  if bound.is_empty() {
     return None
   }
   Some({
-    finding: "`\{dir}/node_modules/moonlight-protocol` is of the profile `\{version}`, and \{bound.join(", ")} are bound to a target, which a profile before \{binding_profile} cannot hold a run to",
-    fix: "pin a commit of the protocol of the profile \{binding_profile} or later: `npm install --save-dev --save-exact \{installable("moonlight-protocol")}` in `\{dir}`",
+    finding: "`\{dir}/node_modules/moonlight-protocol` is of the profile `\{version}`, and \{bound.join(", ")} are bound to a target, which a profile before \{needed} cannot hold a run to",
+    fix: "pin a commit of the protocol of the profile \{needed} or later: `npm install --save-dev --save-exact \{installable("moonlight-protocol")}` in `\{dir}`",
   })
 }
 

@@ -207,7 +207,10 @@ test "a scene flow names its target, a flow of another engine none" {
   let read = @ledger.read(tree(scene, []))
   assert_eq(read.problems.length(), 0)
   let target = read.entries[0].flow.target
-  assert_eq(target, Some({ platform: "ios", device_family: "iphone", }))
+  assert_eq(
+    target,
+    Some({ platform: "ios", device_family: "iphone", compatibility: false, }),
+  )
   // Written back as it was read; a flow bound to no host writes no `target`.
   assert_eq(
     @json.from_json(ToJson::to_json(read.entries[0].flow)),
@@ -235,7 +238,11 @@ test "a scene flow names its target, a flow of another engine none" {
 
 ///|
 test "a replay record speaks for its flow only when it ran for the flow's target" {
-  let ios : @ledger.Target = { platform: "ios", device_family: "iphone", }
+  let ios : @ledger.Target = {
+    platform: "ios",
+    device_family: "iphone",
+    compatibility: false,
+  }
   let mac : @ledger.Runtime = {
     platform: "macos",
     device_family: "mac",
@@ -283,7 +290,7 @@ test "a replay record speaks for its flow only when it ran for the flow's target
 test "a target is written `<platform>/<device family>`" {
   assert_eq(
     @ledger.Target::parse("ipados/ipad"),
-    Some({ platform: "ipados", device_family: "ipad", }),
+    Some({ platform: "ipados", device_family: "ipad", compatibility: false, }),
   )
   assert_eq(
     @ledger.Target::parse("ipados/ipad").map(t => t.code()),
@@ -305,4 +312,73 @@ test "a flow's target in the ledger has the profile's fields alone" {
   assert_eq(problems(tree(scene, [])), [
     ("schema", "`qa/flows/checkout/flow.json`: `later` is not a field of it"),
   ])
+}
+
+///|
+test "a target opts in to compatibility mode with trot-cli's `accept` alone" {
+  let bound = (accept : String) => {
+    flow
+    .replace(old="\"appium\"", new="\"scene\"")
+    .replace(
+      old="\"steps\"",
+      new="\"target\": {\"platform\": \"ios\", \"deviceFamily\": \"iphone\", \"accept\": \{accept}}, \"steps\"",
+    )
+  }
+  let read = @ledger.read(tree(bound("[\"device\", \"compatibility\"]"), []))
+  assert_eq(read.problems.length(), 0)
+  let flow = read.entries[0].flow
+  assert_eq(
+    flow.target,
+    Some({ platform: "ios", device_family: "iphone", compatibility: true, }),
+  )
+  // Written back as it was read.
+  assert_eq(@json.from_json(ToJson::to_json(flow)), flow)
+  assert_true(
+    ToJson::to_json(flow)
+    .stringify()
+    .contains("\"accept\":[\"device\",\"compatibility\"]"),
+  )
+  let only = "`qa/flows/checkout/flow.json`: `accept` is `[\"device\", \"compatibility\"]` or left out: a flow opts in to its platform's compatibility mode beside its device, and to nothing else"
+  assert_eq(problems(tree(bound("[\"compatibility\"]"), [])), [
+    (
+      "schema", "`qa/flows/checkout/flow.json`: `accept` leaves out `device`: a target trot-cli holds a run to always accepts its device",
+    ),
+  ])
+  assert_eq(
+    problems(tree(bound("[\"device\", \"compatibility\", \"simulator\"]"), [])),
+    [("schema", only)],
+  )
+  assert_eq(problems(tree(bound("[\"emulated\"]"), [])), [
+    (
+      "schema", "`qa/flows/checkout/flow.json`: `accept` lists an environment that is none of `device`, `compatibility`, `simulator`, `virtual-machine`",
+    ),
+  ])
+}
+
+///|
+test "a runtime serves a target by the profile 1.3 rule: compatibility mode only where it opts in, a simulator or a VM never" {
+  let iphone : @ledger.Target = {
+    platform: "ios",
+    device_family: "iphone",
+    compatibility: false,
+  }
+  let opted = { ..iphone, compatibility: true, }
+  let on = (family : String, environment : String) => @ledger.Runtime::{
+    platform: "ios",
+    device_family: family,
+    environment,
+    os_version: "26.2",
+  }
+  assert_true(on("iphone", "device").satisfies(iphone))
+  assert_true(on("iphone", "device").satisfies(opted))
+  assert_false(on("mac", "compatibility").satisfies(iphone))
+  assert_true(on("mac", "compatibility").satisfies(opted))
+  for environment in ["simulator", "virtual-machine"] {
+    assert_false(on("iphone", environment).satisfies(opted), msg=environment)
+  }
+  // Another platform's compatibility mode, and another family's device.
+  assert_false(
+    on("mac", "compatibility").satisfies({ ..opted, platform: "ipados", }),
+  )
+  assert_false(on("ipad", "device").satisfies(opted))
 }

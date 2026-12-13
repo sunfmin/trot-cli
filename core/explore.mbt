@@ -60,6 +60,9 @@ pub(all) struct FlowEdit {
   order : Int32?
   /// The target a scene flow is replayed for.
   target : @ledger.Target?
+  /// Whether its target accepts its platform's compatibility mode beside
+  /// its device (`true`), or its device alone (`false`).
+  accept : Bool?
 }
 
 ///|
@@ -125,6 +128,32 @@ fn[T : ToJson + @json.FromJson] shaped(
 }
 
 ///|
+/// `target` as a flow is bound to it: accepting compatibility mode as
+/// `accept` says, else as the flow's target before, `kept`, did, else as
+/// `target` itself does; or why not, when `accept` is given and the flow is
+/// bound to no target.
+pub fn accepted(
+  target : @ledger.Target?,
+  kept : @ledger.Target?,
+  accept : Bool?,
+) -> Result[@ledger.Target?, String] {
+  guard target is Some(target) else {
+    guard accept is None else {
+      return Err(
+        "`--accept` says which environments a flow's target accepts, and the flow is bound to none: give `--target <platform>/<device family>` with it",
+      )
+    }
+    return Ok(None)
+  }
+  let compatibility = match (accept, kept) {
+    (Some(accept), _) => accept
+    (None, Some(kept)) => kept.compatibility
+    (None, None) => target.compatibility
+  }
+  Ok(Some({ ..target, compatibility, }))
+}
+
+///|
 /// What `explore begin` answers and writes: the flow's definition with
 /// `edit` applied, a new flow's made of it alone.
 fn begin(
@@ -151,6 +180,11 @@ fn begin(
       trial: None,
     })
   let old = entry.flow
+  let target = if edit.target is None { old.target } else { edit.target }
+  let target = match accepted(target, old.target, edit.accept) {
+    Ok(target) => target
+    Err(why) => return Err(Answer::usage(why))
+  }
   let flow = shaped(
     @ledger.Flow::{
       ..old,
@@ -163,11 +197,7 @@ fn begin(
         edit.script
       },
       steps: edit.steps.unwrap_or(old.steps),
-      target: if edit.target is None {
-        old.target
-      } else {
-        edit.target
-      },
+      target,
     },
     "the flow `\{name}`",
   )

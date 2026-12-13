@@ -47,7 +47,7 @@ impl @help.Command for Command with fn help(self) {
         text=(
           #|Says whether the product at `--dir` (`.` when not given) can be run by `trot-cli`, each missing piece with its fix: reads everything, changes nothing.
           #|
-          #|It reads, on this machine: the ledger under `qa/` (each rule a single file keeps); `qa/up.sh`, which must be there and executable; and, when a flow of that engine exists, the npm packages the engine needs, pinned to one exact version in the product's package.json and installed at it in its node_modules. trot-cli carries no Node of its own: the product's node_modules hold its Playwright and Appium. For an iOS flow also `agent-xcode`, whose simulators it runs on, and WebDriverAgent built for this Xcode (`trot-cli ios --help`). A scene flow needs nothing more: no simulator, Appium or WebDriverAgent; one bound to a target needs the product's `moonlight-protocol` of the profile {const:binding_profile} or later, and its host is checked by each run, not here (`trot-cli explore --help`). The engines and their packages:
+          #|It reads, on this machine: the ledger under `qa/` (each rule a single file keeps); `qa/up.sh`, which must be there and executable; and, when a flow of that engine exists, the npm packages the engine needs, pinned to one exact version in the product's package.json and installed at it in its node_modules. trot-cli carries no Node of its own: the product's node_modules hold its Playwright and Appium. For an iOS flow also `agent-xcode`, whose simulators it runs on, and WebDriverAgent built for this Xcode (`trot-cli ios --help`). A scene flow needs nothing more: no simulator, Appium or WebDriverAgent; one bound to a target needs the product's `moonlight-protocol` of the profile {const:binding_profile} or later ({const:compatibility_profile} for one that accepts compatibility mode), and its host is checked by each run, not here (`trot-cli explore --help`). The engines and their packages:
           #|
           #|{table:engine}
           #|
@@ -143,7 +143,7 @@ impl @help.Command for Command with fn help(self) {
           #|
           #|## A scene flow bound to a target
           #|
-          #|An app made for iOS is replayed on an iPhone, for iPadOS on an iPad, for macOS on a Mac, at every stage: `--target <platform>/<device family>` (`ios/iphone`, `ipados/ipad`, `macos/mac`) on `begin` or `record --recording` binds a scene flow to one, kept in its `flow.json` as `target`. Each run of it asks the provider for a session bound to that target (the profile {const:binding_profile} or later) and holds the run to the host that serves it: the provider's runtime of that platform and device family, on device. A provider with no such host (a Mac, an iOS app in its compatibility mode, a simulator or a virtual machine never stands in), one older than {const:binding_profile}, one that answers another target or host, and a host that changes during the run (a state or a picture rendered elsewhere) end the run `setup-failed`, its log saying why and what to connect; nothing is asserted, no finding gets a result and no picture is handed on, and it never falls back to another engine, host or simulator. Each picture is then the profile's Capture, judged by the product's `moonlight-protocol` (`verify`) and its digest checked. Without `--target` a flow is bound to no host and runs as before.
+          #|An app made for iOS is replayed on an iPhone, for iPadOS on an iPad, for macOS on a Mac, at every stage: `--target <platform>/<device family>` (`ios/iphone`, `ipados/ipad`, `macos/mac`) on `begin` or `record --recording` binds a scene flow to one, kept in its `flow.json` as `target`. Each run of it asks the provider for a session bound to that target (the profile {const:binding_profile} or later) and holds the run to the host that serves it: the provider's runtime of that platform and device family, on device. A compatibility mode stands in only where the flow opts in: `--accept compatibility` keeps `"accept": ["device", "compatibility"]` in its `target`, and each run of it then asks for the profile {const:compatibility_profile} and takes also its platform's app in another family's compatibility mode (an iOS app on an Apple silicon Mac for `ios/iphone`); each picture of such a run keeps the environment it was drawn in, compatibility's, never shown as a device's (`trot-cli help ledger`), and `--accept device` takes the opt-in back. A provider with no such host (a Mac, a simulator or a virtual machine never stands in, opted in or not; an iOS app in its compatibility mode only where the flow opts in), one older than {const:binding_profile} ({const:compatibility_profile} for a flow that opts in), one that answers another target or host, and a host that changes during the run (a state or a picture rendered elsewhere) end the run `setup-failed`, its log saying why and what to connect; nothing is asserted, no finding gets a result and no picture is handed on, and it never falls back to another engine, host or simulator. Each picture is then the profile's Capture, judged by the product's `moonlight-protocol` (`verify`) and its digest checked. Without `--target` a flow is bound to no host and runs as before.
           #|
           #|One semantic script serves every target: a flow per target names the same `--script`, so each target's results, record and pictures are its own and a pass on one host is never another's (`trot-cli help ledger`). A recording keeps where it was rendered: one whose host changed during it is refused `bad_trace`; without `--target`, and for a flow that names none, the recording's own target binds the flow when it was rendered on a host of it, and one recorded for a target on a host that does not serve it, an iPhone's drawn on a Mac, is refused `bad_trace` until `--target` names the target its actions are kept for.
           #|
@@ -187,6 +187,17 @@ impl @help.Command for Command with fn help(self) {
             "target",
             help="`begin`, `record --recording`: the platform and device family a scene flow is replayed for, `<platform>/<device family>` (`ios/iphone`, `ipados/ipad`, `macos/mac`): each run then only on a host of that target. Kept when not given; from a recording, its own when it was rendered on such a host.",
             value_name="TARGET",
+          ),
+          @help.Arg::option(
+            "accept",
+            help="`begin`, `record --recording`: the environments a scene flow's target accepts. `compatibility` lets its platform's app in another family's compatibility mode (an iOS app on an Apple silicon Mac) stand in for its device, each picture of it kept as compatibility's, never a device's; `device`, its device alone, as without it. Kept when not given; the flow must be bound to a target.",
+            value_name="ENVIRONMENTS",
+            values=[
+              ("device", "Its device alone."),
+              (
+                "compatibility", "Its device, or its platform in compatibility mode.",
+              ),
+            ],
           ),
           @help.Arg::option(
             "script",
@@ -519,7 +530,7 @@ let ledger_topic : @help.Topic = @help.Topic::new(
     #|
     #|Every file opens with its `kind`, `trot-cli.flow`, `trot-cli.finding`, `trot-cli.decision`, `trot-cli.replay`, `trot-cli.trial` or `trot-cli.labels`, and the format's `version`, {const:format_version}. A field it does not know, a field missing, empty or of the wrong type is refused, never ignored.
     #|
-    #|A flow: `{"kind": "trot-cli.flow", "version": 1, "name": "checkout", "title": "Check out", "description": "A shopper buys what is in the cart", "order": 1, "engine": "playwright", "script": "e2e/checkout.spec.ts", "steps": [{"name": "Open the cart", "description": "Each item with its price, and the total", "screen": "cart", "state": "two items"}]}`. `title`, `description` and a step's fields are one line each. `title` is the flow's name in the product's words, no other flow's; `order` its place in lightbox's list, from 1, `null` or left out to come after those with one, by name; `explore begin --order` sets it, moving the others. `script`, from the repository's root, replays the flow, `null` or left out until the flow is explored. `steps` has at least one, each `name` once; its `screen` and `state` are a screen state as lightbox's manifests name it, the one a render test of that screen names too. A scene flow may name `target`, `{"platform": "ios", "deviceFamily": "iphone"}`, each lowercase as its vendor names it: it runs then only on a host of that platform and device family (`trot-cli explore --help`); left out, it is bound to none, and a flow of another engine names none. `engine` is one of:
+    #|A flow: `{"kind": "trot-cli.flow", "version": 1, "name": "checkout", "title": "Check out", "description": "A shopper buys what is in the cart", "order": 1, "engine": "playwright", "script": "e2e/checkout.spec.ts", "steps": [{"name": "Open the cart", "description": "Each item with its price, and the total", "screen": "cart", "state": "two items"}]}`. `title`, `description` and a step's fields are one line each. `title` is the flow's name in the product's words, no other flow's; `order` its place in lightbox's list, from 1, `null` or left out to come after those with one, by name; `explore begin --order` sets it, moving the others. `script`, from the repository's root, replays the flow, `null` or left out until the flow is explored. `steps` has at least one, each `name` once; its `screen` and `state` are a screen state as lightbox's manifests name it, the one a render test of that screen names too. A scene flow may name `target`, `{"platform": "ios", "deviceFamily": "iphone"}`, each lowercase as its vendor names it: it runs then only on a host of that platform and device family (`trot-cli explore --help`); with `"accept": ["device", "compatibility"]`, the only `accept` it may hold, also on its platform in another family's compatibility mode; left out, it is bound to none, and a flow of another engine names none. `engine` is one of:
     #|
     #|{table:engine}
     #|
@@ -539,7 +550,7 @@ let ledger_topic : @help.Topic = @help.Topic::new(
     #|
     #|A defect ends `fixed` (its replay red before the fix, green after: `fix done`), `filed` (its issue recorded: `fix filed`) or `withdrawn` (its reason given: `finding withdraw`); `check --open` names each that has not.
     #|
-    #|A replay record, `qa/flows/<flow>/replay.json`, written by `replay` and by the replay `fix done` runs, absent until the flow's first: `{"kind": "trot-cli.replay", "version": 1, "commit": "<sha>", "verdict": "red", "findings": [{"id": "cart-total", "result": "failed", "commit": "<sha>", "red": "<sha>"}], "pictures": [{"step": "Open the cart", "path": ".trot-cli/lightbox/checkout/cart-two-items.png", "version": 3}]}`. `commit` and `verdict` are the flow's last replay's; each finding's `result` and `commit` are those of the last replay that asserted it, and `red` the commit of the last replay that saw it fail (`null` or left out when none did), kept after it passes: the red `fix done` proves a fix against. `pictures` are the path and version in lightbox of each step's last picture handed there. `target` is the flow's target when it ran and `runtime` the host its provider observed, as `replay` answers them, left out when none or unknown. A record whose `target` is not the flow's now, a record from before it was bound among them, stays as it is, its provenance kept, and counts for nothing: no result, red or picture of it carries over, and the next replay on the flow's target writes the record anew. `verdict` is one of:
+    #|A replay record, `qa/flows/<flow>/replay.json`, written by `replay` and by the replay `fix done` runs, absent until the flow's first: `{"kind": "trot-cli.replay", "version": 1, "commit": "<sha>", "verdict": "red", "findings": [{"id": "cart-total", "result": "failed", "commit": "<sha>", "red": "<sha>"}], "pictures": [{"step": "Open the cart", "path": ".trot-cli/lightbox/checkout/cart-two-items.png", "version": 3}]}`. `commit` and `verdict` are the flow's last replay's; each finding's `result` and `commit` are those of the last replay that asserted it, and `red` the commit of the last replay that saw it fail (`null` or left out when none did), kept after it passes: the red `fix done` proves a fix against. `pictures` are the path and version in lightbox of each step's last picture handed there, and for a flow bound to a target the `environment` of the runtime that drew it, `device` or `compatibility` (handed to lightbox as the variant `environment` when it is not `device`). `target` is the flow's target when it ran and `runtime` the host its provider observed, as `replay` answers them, left out when none or unknown. A record whose `target` is not the flow's now, a record from before it was bound among them, stays as it is, its provenance kept, and counts for nothing: no result, red or picture of it carries over, and the next replay on the flow's target writes the record anew. `verdict` is one of:
     #|
     #|{table:verdict}
     #|
@@ -607,6 +618,7 @@ fn manual() -> @help.Help[Command] {
   .constant("runs_at_once", @core.runs_at_once)
   .constant("profile_major", @core.profile_major)
   .constant("binding_profile", @core.binding_profile)
+  .constant("compatibility_profile", @core.compatibility_profile)
   .constant("ledger_exit", @core.ledger_exit)
   .constant("format_version", @ledger.format_version)
 }
@@ -680,6 +692,13 @@ fn target(args : @argparse.Matches) -> Result[@ledger.Target?, String] {
           )
       }
   }
+}
+
+///|
+/// Whether `--accept` lets the flow's target accept compatibility mode:
+/// `None` when it is not given. The parser refused any other value.
+fn accept(args : @argparse.Matches) -> Bool? {
+  given(args, "accept").map(environments => environments == "compatibility")
 }
 
 ///|
@@ -764,6 +783,7 @@ fn explore(
         Ok(target) => target
         Err(why) => return Err(why)
       },
+      accept: accept(args),
     }
     return Ok(Begin(flow~, edit~))
   }
@@ -771,7 +791,7 @@ fn explore(
   if value(args, "verb") == "record" {
     return record(args, flow, [..others, "cutoff", "basis", "timeout"])
   }
-  let others = [..others, "target"]
+  let others = [..others, "target", "accept"]
   let others = [..others, ..recording]
   if value(args, "verb") == "review" {
     if misplaced(args, "explore review", [..others, "cutoff", "basis"])
@@ -825,7 +845,7 @@ fn record(
           "session",
         ],
       )
-    None => ("explore record", [..others, "target"])
+    None => ("explore record", [..others, "target", "accept"])
   }
   if misplaced(args, command, others) is Some(why) {
     return Err(why)
@@ -871,6 +891,7 @@ fn record(
             Ok(target) => target
             Err(why) => return Err(why)
           },
+          accept: accept(args),
         },
         substitutes~,
       ),

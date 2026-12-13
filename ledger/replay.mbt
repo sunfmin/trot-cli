@@ -86,12 +86,15 @@ pub(all) struct Seen {
 
 ///|
 /// The last picture of a step lightbox was handed: its path and version
-/// there. The picture itself is lightbox's alone.
-#derive(Eq, Debug, ToJson)
+/// there, and for a run bound to a target the environment of the runtime
+/// that drew it, `device` or `compatibility`, so compatibility evidence is
+/// never taken for a device's. The picture itself is lightbox's alone.
+#derive(Eq, Debug)
 pub(all) struct Pictured {
   step : String
   path : String
   version : Int32
+  environment : String?
 }
 
 ///|
@@ -152,7 +155,7 @@ fn seen_from(json : Json, faults : Array[String]) -> Seen {
 ///|
 fn pictured_from(json : Json, faults : Array[String]) -> Pictured {
   guard Fields::new(json, "a picture of `pictures`", faults) is Some(fields) else {
-    return { step: "", path: "", version: 0, }
+    return { step: "", path: "", version: 0, environment: None, }
   }
   let step = fields.line("step")
   let path = fields.text("path")
@@ -160,8 +163,10 @@ fn pictured_from(json : Json, faults : Array[String]) -> Pictured {
   if version is None && faults.is_empty() {
     faults.push("a picture has no `version`")
   }
+  // Left out by a picture of a run bound to no host, or from before.
+  let environment = fields.optional_text("environment")
   fields.finish()
-  { step, path, version: version.unwrap_or(0), }
+  { step, path, version: version.unwrap_or(0), environment, }
 }
 
 ///|
@@ -212,6 +217,19 @@ pub impl ToJson for Verdict with fn to_json(self) {
 ///|
 pub impl ToJson for Outcome with fn to_json(self) {
   Json::string(@help.Table::code(self))
+}
+
+///|
+pub impl ToJson for Pictured with fn to_json(self) {
+  let object : Map[String, Json] = {
+    "step": Json::string(self.step),
+    "path": Json::string(self.path),
+    "version": Json::number(self.version.to_double()),
+  }
+  if self.environment is Some(environment) {
+    object["environment"] = Json::string(environment)
+  }
+  Json::object(object)
 }
 
 ///|

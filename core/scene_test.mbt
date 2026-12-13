@@ -54,7 +54,11 @@ test "a provider session is the one New Session answered, or its refusal" {
 }
 
 ///|
-let ios : @ledger.Target = { platform: "ios", device_family: "iphone", }
+let ios : @ledger.Target = {
+  platform: "ios",
+  device_family: "iphone",
+  compatibility: false,
+}
 
 ///|
 let iphone : Json = {
@@ -253,4 +257,92 @@ test "a provider's answered target may carry fields of a later profile" {
     fail("no session")
   }
   assert_eq(session.serves(Some(ios)), Ok(()))
+}
+
+///|
+test "a flow that accepts compatibility mode asks for profile 1.3 and takes a provider of it with such a host" {
+  let opted = { ..ios, compatibility: true, }
+  assert_eq(@core.scene_session_request(Some(opted)), {
+    "capabilities": {
+      "alwaysMatch": {
+        "moonlight:profile": "1.3",
+        "moonlight:target": {
+          "platform": "ios",
+          "deviceFamily": "iphone",
+          "accept": ["device", "compatibility"],
+        },
+      },
+      "firstMatch": [{}],
+    },
+  })
+  let mac_ios : Json = {
+    "platform": "ios",
+    "deviceFamily": "mac",
+    "environment": "compatibility",
+    "osVersion": "26.2",
+  }
+  let status = (profiles : Json, target : @ledger.Target) => {
+    @core.provider_status(
+      {
+        "ready": true,
+        "moonlight:profiles": profiles,
+        "moonlight:runtimes": [mac_ios],
+      },
+      target~,
+    )
+  }
+  assert_eq(status(["1.3"], opted), Ok(()))
+  // A 1.2 provider would ignore the opt-in.
+  assert_eq(
+    status(["1.2"], opted),
+    Err(
+      "serves the profile `1.2`, from before a target could accept compatibility mode (1.3)",
+    ),
+  )
+  // Without the opt-in a compatibility mode serves nothing.
+  assert_eq(
+    status(["1.3"], ios),
+    Err(
+      "has no runtime that serves `ios/iphone`; it has ios on mac (compatibility, 26.2)",
+    ),
+  )
+}
+
+///|
+test "an opted-in session is taken only when the provider answered the opt-in" {
+  let opted = { ..ios, compatibility: true, }
+  let mac_ios : Json = {
+    "platform": "ios",
+    "deviceFamily": "mac",
+    "environment": "compatibility",
+    "osVersion": "26.2",
+  }
+  let opened = (target : Json) => {
+    @core.scene_session(
+      {
+        "value": {
+          "sessionId": "s1",
+          "capabilities": {
+            "moonlight:target": target,
+            "moonlight:runtime": mac_ios,
+          },
+        },
+      },
+      7,
+    )
+  }
+  guard opened(ToJson::to_json(opted)) is Ok(session) else {
+    fail("no session")
+  }
+  assert_eq(session.serves(Some(opted)), Ok(()))
+  // A provider that ignored the opt-in answers the target without it.
+  guard opened({ "platform": "ios", "deviceFamily": "iphone" }) is Ok(session) else {
+    fail("no session")
+  }
+  assert_eq(
+    session.serves(Some(opted)),
+    Err(
+      "bound the session to `ios/iphone` without the compatibility opt-in the flow gives",
+    ),
+  )
 }

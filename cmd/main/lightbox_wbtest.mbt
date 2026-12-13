@@ -230,11 +230,13 @@ async test "replay --lightbox: one picture per step in lightbox and only its pat
       step: "Open the shop",
       path: "\{at}/checkout/home-the-shop-open.png",
       version: 1,
+      environment: None,
     },
     {
       step: "Add two mugs",
       path: "\{at}/checkout/home-two-mugs-in-the-cart.png",
       version: 1,
+      environment: None,
     },
   ])
   assert_false(left)

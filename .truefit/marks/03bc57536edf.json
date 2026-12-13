@@ -1,0 +1,6 @@
+{
+  "mark": "not",
+  "sentence": "A key beside `target` in a flow's definition: two homes for one binding, and a replay record of the device-only target would count for the opted-in flow.",
+  "source": "docs/adr/0013-a-target-may-accept-compatibility-mode.md:13",
+  "why": "a considered option the decision rejected, not a promise of the tool"
+}

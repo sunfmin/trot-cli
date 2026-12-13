@@ -611,7 +611,7 @@ fn flow_replay(
       commit,
       verdict,
       findings: FixedArray::from_array(seen),
-      pictures: last_pictures(entry, handed),
+      pictures: last_pictures(entry, report, handed),
       target: entry.flow.target,
       runtime: report.runtime,
     },
@@ -731,8 +731,10 @@ fn driver_fixture(dir : String, attach : Json, bound : Json?) -> String {
 /// "file"}`. It hands the script a driver whose every scene state (of Select,
 /// Reset, Reload, Get State and Inspect) must carry the observation of that
 /// target and runtime, and whose `takeScreenshot` is the profile's Capture,
-/// judged by the product's `moonlight-protocol` (`verify`) against the latest
-/// state and its digest checked; after the tests, the state once more. What
+/// judged by the product's `moonlight-protocol` (`verify`, which answers
+/// `{ environment }` or `{ reason }` from profile 1.3, `null` or the reason
+/// before) against the latest state, drawn in the runtime's environment,
+/// and its digest checked; after the tests, the state once more. What
 /// does not hold first is written to `file`, and each thrown: the run is no
 /// product's verdict but a host's, and the service answers it
 /// `setup-failed`.
@@ -761,8 +763,10 @@ let bound_guard : String =
   #|    const states = { moonlightSelect: (r) => r, moonlightReset: (r) => r, moonlightReload: (r) => r, moonlightGetState: (r) => r, moonlightInspect: (r) => r.state };
   #|    const picture = async () => {
   #|      const capture = await browser.moonlightCapture();
-  #|      const why = verify(target, capture, held(await browser.moonlightGetState(), 'the state after a picture'));
+  #|      const verdict = verify(target, capture, held(await browser.moonlightGetState(), 'the state after a picture'));
+  #|      const why = verdict === null || typeof verdict === 'string' ? verdict : verdict.reason;
   #|      if (why) off(`a picture's capture is ${why}`);
+  #|      if (verdict?.environment && verdict.environment !== runtime.environment) off(`a picture was verified as drawn in ${verdict.environment}`);
   #|      held(capture.state, 'a picture');
   #|      const digest = `sha256:${createHash('sha256').update(Buffer.from(capture.image, 'base64')).digest('hex')}`;
   #|      if (digest !== capture.digest) off(`a picture's bytes are not the digest its capture names`);

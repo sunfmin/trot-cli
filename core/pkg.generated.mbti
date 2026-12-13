@@ -9,6 +9,8 @@ import {
 }
 
 // Values
+pub fn accepted(@ledger.Target?, @ledger.Target?, Bool?) -> Result[@ledger.Target?, String]
+
 pub fn answer(Request, @ledger.Tree, @ledger.Ledger, FixedArray[@ledger.File]) -> Answer
 
 pub let appium_major : String
@@ -18,6 +20,8 @@ pub let binary : String
 pub let binding_profile : String
 
 pub let boxes_script : String
+
+pub let compatibility_profile : String
 
 pub fn cutoff_decision(@ledger.Entry, (Cause, String)?) -> Result[@ledger.Decision?, Answer]
 
@@ -93,7 +97,7 @@ pub fn record_script(String, @ledger.Ledger, String, String, String?, finding~ :
 
 pub fn recorded_script(Trace, @ledger.Flow, String, FixedArray[Substitute]) -> Result[String, String]
 
-pub fn recorded_target(Recording, @ledger.Target?, @ledger.Target?) -> Result[@ledger.Target?, String]
+pub fn recorded_target(Recording, @ledger.Target?, @ledger.Target?, accept? : Bool) -> Result[@ledger.Target?, String]
 
 pub fn recording_script(Recording, @ledger.Flow, String, FixedArray[Substitute]) -> Result[String, String]
 
@@ -118,6 +122,8 @@ pub let session_hours : Int32
 pub let several_line : String
 
 pub fn tail(String, Int32) -> String
+
+pub fn target_profile(@ledger.Target) -> String
 
 pub fn tried(@ledger.Entry, String, PlainRun, Array[Run], @ledger.Decision?) -> (Answer, Array[(String, @json.Json)])
 
@@ -261,6 +267,7 @@ pub(all) struct FlowEdit {
   steps : FixedArray[@ledger.Step]?
   order : Int32?
   target : @ledger.Target?
+  accept : Bool?
 }
 pub impl @json.FromJson for FlowEdit
 pub impl @json.ToJson for FlowEdit
@@ -346,6 +353,7 @@ pub struct Picture {
   step : @ledger.Step
   path : String
   body : String
+  environment : String?
 }
 
 pub struct PlainRun {

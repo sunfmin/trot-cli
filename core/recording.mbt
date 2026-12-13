@@ -153,14 +153,16 @@ fn where_(here : (@ledger.Target?, @ledger.Runtime)?) -> String {
 ///|
 /// The target a flow recorded from `recording` is bound to: `given`, else
 /// the one the flow has, `kept`, else the recording's own when it was
-/// rendered on a host that serves it; or why there is none to choose. A
-/// recording bound to a target and rendered on a host that does not serve
-/// it, an iPhone's drawn on a Mac, is no evidence of that target: its
-/// actions are kept only for a target named.
+/// rendered on a host that serves it, accepting compatibility mode as
+/// `accept` says when given; or why there is none to choose. A recording
+/// bound to a target and rendered on a host that does not serve it, an
+/// iPhone's drawn on a Mac, is no evidence of that target: its actions are
+/// kept only for a target named.
 pub fn recorded_target(
   recording : Recording,
   given : @ledger.Target?,
   kept : @ledger.Target?,
+  accept? : Bool,
 ) -> Result[@ledger.Target?, String] {
   if given is Some(_) {
     return Ok(given)
@@ -168,7 +170,11 @@ pub fn recorded_target(
   if kept is Some(_) {
     return Ok(kept)
   }
-  match (recording.target, recording.runtime) {
+  let target = recording.target.map(target => {
+    ..target,
+    compatibility: accept.unwrap_or(target.compatibility),
+  })
+  match (target, recording.runtime) {
     (Some(target), Some(runtime)) if runtime.satisfies(target) =>
       Ok(Some(target))
     (Some(target), Some(runtime)) =>
@@ -375,6 +381,7 @@ pub fn record_flow(
       recording,
       edit.target,
       old.bind(entry => entry.flow.target),
+      accept?=edit.accept,
     ) {
     Ok(target) => target
     Err(why) => return bad(why)
