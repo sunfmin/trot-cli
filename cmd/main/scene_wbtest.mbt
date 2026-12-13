@@ -196,9 +196,10 @@ async test "scene record: the fixture's scripts are what recording their traces 
         "--substitute", "secret=fixture-password",
       ],
     ),
+    // A trace by its absolute path, as the others are by the repository's.
     (
       "pick-row",
-      ["--trace", "traces/pick-row.jsonl", "--finding", "invoice-picked"],
+      ["--trace", "\{dir}/traces/pick-row.jsonl", "--finding", "invoice-picked"],
     ),
   ]
   let answers = []

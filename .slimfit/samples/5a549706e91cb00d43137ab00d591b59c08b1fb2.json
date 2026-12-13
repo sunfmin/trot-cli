@@ -1,0 +1,29 @@
+{
+  "tip": "5a549706e91cb00d43137ab00d591b59c08b1fb2",
+  "from": "a81358b5652d4cf3ee236c4f2713b6cfd5861a8e",
+  "pool": 120,
+  "drawn": {
+    "moonbit": [
+      {
+        "name": "core/record.mbt:231:50: replace == with != in read_trace [m-4c138c9752c0e13a]",
+        "outcome": "killed"
+      },
+      {
+        "name": "service/replay.mbt:181:13: replace && with || in start [m-3efd7882b414e473]",
+        "outcome": "unviable"
+      },
+      {
+        "name": "core/record.mbt:110:22: replace a.length() < b.length() with false in sorted [m-fbf0c03f13e64833]",
+        "outcome": "survived"
+      },
+      {
+        "name": "cmd/main/main.mbt:687:8: replace misplaced( args, \"explore begin\", [\"cutoff\", \"basis\", \"timeout\", ..recording], ) is Some(why) with false in explore [m-6006c0bea7082cb3]",
+        "outcome": "unviable"
+      },
+      {
+        "name": "service/service.mbt:73:30: replace true with false in handle [m-c480364d75503173]",
+        "outcome": "killed"
+      }
+    ]
+  }
+}
