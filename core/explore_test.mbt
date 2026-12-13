@@ -202,6 +202,7 @@ let new_flow : @core.FlowEdit = {
   steps: Some([{ name: "n", description: "d", screen: "cart", state: "s", }]),
   order: None,
   target: None,
+  accept: None,
 }
 
 ///|
@@ -221,6 +222,7 @@ test "explore begin places a flow in lightbox's list, moving the others" {
     steps: None,
     order: Some(2),
     target: None,
+    accept: None,
   }
   assert_eq(
     begun(four_flows(), "d", moved),
@@ -253,6 +255,7 @@ test "--order takes a whole number from 1; a place before the first is first" {
       steps: None,
       order: Some(0),
       target: None,
+      accept: None,
     }).0,
     ["c", "a", "b", "d"],
   )
@@ -260,7 +263,11 @@ test "--order takes a whole number from 1; a place before the first is first" {
 
 ///|
 test "explore begin of a bound flow, given no target, keeps its binding" {
-  let ios : @ledger.Target = { platform: "ios", device_family: "iphone", }
+  let ios : @ledger.Target = {
+    platform: "ios",
+    device_family: "iphone",
+    compatibility: false,
+  }
   let entry = checkout(None)
   let bound = {
     ..entry,
@@ -282,4 +289,26 @@ test "explore begin of a bound flow, given no target, keeps its binding" {
   guard writes is [(_, written)] else { fail("not one write") }
   let flow : @ledger.Flow = @json.from_json(written)
   assert_eq(flow.target, Some(ios))
+}
+
+///|
+test "explore begin --accept opts a bound flow in to compatibility mode, kept when not given; refused without a target" {
+  let ios : @ledger.Target = {
+    platform: "ios",
+    device_family: "iphone",
+    compatibility: false,
+  }
+  let opted = { ..ios, compatibility: true, }
+  assert_eq(@core.accepted(Some(ios), None, Some(true)), Ok(Some(opted)))
+  assert_eq(
+    @core.accepted(Some(opted), Some(opted), Some(false)),
+    Ok(Some(ios)),
+  )
+  // Kept when not given, a new `--target` among them.
+  assert_eq(@core.accepted(Some(ios), Some(opted), None), Ok(Some(opted)))
+  assert_eq(@core.accepted(None, None, None), Ok(None))
+  guard @core.accepted(None, None, Some(true)) is Err(why) else {
+    fail("an opt-in of no target was taken")
+  }
+  assert_true(why.contains("give `--target"), msg=why)
 }

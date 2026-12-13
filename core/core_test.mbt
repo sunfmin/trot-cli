@@ -67,6 +67,7 @@ test "a request is its command under `command`, its verb under `verb`" {
           ]),
           order: Some(3),
           target: None,
+          accept: None,
         }),
         dir=".",
       ),
@@ -201,7 +202,14 @@ test "an answer is its fields alone, and reads back" {
               red: Some("c1"),
             },
           ],
-          pictures: [{ step: "Open the cart", path: "p.png", version: 2, }],
+          pictures: [
+            {
+              step: "Open the cart",
+              path: "p.png",
+              version: 2,
+              environment: None,
+            },
+          ],
           target: None,
           runtime: None,
         }),

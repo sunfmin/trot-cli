@@ -10,6 +10,8 @@ import {
 // Values
 pub fn check(Tree, Ledger, FixedArray[File]) -> Array[Problem]
 
+pub let compatibility_accept : Array[String]
+
 pub let definition_file : String
 
 pub fn file_text(@json.Json) -> String
@@ -169,12 +171,14 @@ pub fn Outcome::all() -> Array[Self]
 pub impl @json.ToJson for Outcome
 pub impl @help.Table for Outcome
 
-#derive(Eq, @debug.Debug, @json.ToJson)
+#derive(Eq, @debug.Debug)
 pub(all) struct Pictured {
   step : String
   path : String
   version : Int32
+  environment : String?
 }
+pub impl @json.ToJson for Pictured
 
 #derive(Eq, @debug.Debug)
 pub(all) struct Problem {
@@ -274,6 +278,7 @@ pub impl @json.FromJson for Step
 pub(all) struct Target {
   platform : String
   device_family : String
+  compatibility : Bool
 }
 pub fn Target::code(Self) -> String
 pub fn Target::parse(String) -> Self?

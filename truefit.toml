@@ -412,3 +412,27 @@ name = "recorded-target-only-from-its-host"
 says = "Its target binds a flow only when it ran on a host of that target."
 source = "docs/adr/0012-scene-flows-bound-to-their-target.md:11"
 check = ["test a recorded flow is bound to the target named, kept, or rendered on a host of it", "test a flow recorded on an iPhone is bound to it, one drawn on a Mac is refused until a target is named"]
+
+[[promise]]
+name = "a-flow-opts-in-to-compatibility-by-its-target"
+says = "**A flow opts in by its target**: `--accept compatibility` keeps `\"accept\": [\"device\", \"compatibility\"]` in the flow's `target`, the only `accept` a ledger holds; `--accept device` takes it back."
+source = "docs/adr/0013-a-target-may-accept-compatibility-mode.md:5"
+check = ["test a target opts in to compatibility mode with trot-cli's `accept` alone", "test explore begin --accept opts a bound flow in to compatibility mode, kept when not given; refused without a target"]
+
+[[promise]]
+name = "an-opted-in-run-asks-for-profile-1-3"
+says = "**An opted-in run asks for profile 1.3** and takes a runtime of its platform on its device or in another family's compatibility mode; a provider older than 1.3 ends it `setup-failed`, as it would ignore the opt-in."
+source = "docs/adr/0013-a-target-may-accept-compatibility-mode.md:6"
+check = ["test a flow that accepts compatibility mode asks for profile 1.3 and takes a provider of it with such a host", "test bound scene replay with the opt-in: an iPhone flow runs on a Mac's iOS compatibility mode, each picture kept as compatibility's; without it, setup-failed"]
+
+[[promise]]
+name = "no-simulator-or-vm-stands-in-opted-in-or-not"
+says = "**A simulator or a virtual machine never stands in**, opted in or not."
+source = "docs/adr/0013-a-target-may-accept-compatibility-mode.md:7"
+check = ["test bound scene replay with the opt-in never runs on a simulator", "test a runtime serves a target by the profile 1.3 rule: compatibility mode only where it opts in, a simulator or a VM never"]
+
+[[promise]]
+name = "each-picture-keeps-its-environment"
+says = "**Each picture keeps the environment it was drawn in**: the replay record names it with each picture, and lightbox gets a compatibility mode's as the variant `environment`, so compatibility evidence is never shown as a device's."
+source = "docs/adr/0013-a-target-may-accept-compatibility-mode.md:8"
+check = ["test bound scene replay with the opt-in: an iPhone flow runs on a Mac's iOS compatibility mode, each picture kept as compatibility's; without it, setup-failed"]

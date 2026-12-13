@@ -18,13 +18,21 @@ fn pictured(steps : Array[String]) -> Json {
 
 ///|
 test "a replay hands one picture per step reached and records its path and version" {
-  let before : @ledger.Pictured = { step: "Pay", path: "old.png", version: 4, }
+  let before : @ledger.Pictured = {
+    step: "Pay",
+    path: "old.png",
+    version: 4,
+    environment: None,
+  }
   let entry = checkout(
     Some({
       commit: "c1",
       verdict: Green,
       findings: [],
-      pictures: [before, { step: "Gone", path: "gone.png", version: 1, }],
+      pictures: [
+        before,
+        { step: "Gone", path: "gone.png", version: 1, environment: None, },
+      ],
       target: None,
       runtime: None,
     }),
@@ -81,12 +89,14 @@ test "a replay hands one picture per step reached and records its path and versi
       step: "Open",
       path: ".trot-cli/lightbox/checkout/cart-two.png",
       version: 3,
+      environment: None,
     },
     before,
     {
       step: "Back",
       path: ".trot-cli/lightbox/checkout/cart-two~2.png",
       version: 1,
+      environment: None,
     },
   ])
 }

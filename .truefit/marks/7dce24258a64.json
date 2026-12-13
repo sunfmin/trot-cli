@@ -1,0 +1,6 @@
+{
+  "mark": "not",
+  "sentence": "Relaxing the rule for every flow: every product would lose the device-only binding the owner chose for it.",
+  "source": "docs/adr/0013-a-target-may-accept-compatibility-mode.md:12",
+  "why": "a considered option the decision rejected, not a promise of the tool"
+}

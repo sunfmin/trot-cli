@@ -9,6 +9,23 @@ pub let profile_major : String = "1"
 pub let binding_profile : String = "1.2"
 
 ///|
+/// The version of the profile a session bound to a target that opts in to
+/// compatibility mode asks for: the first whose target carries `accept`.
+/// An older provider would ignore the opt-in.
+pub let compatibility_profile : String = "1.3"
+
+///|
+/// The version of the profile a session bound to `target` asks for, and a
+/// provider must serve to take it.
+pub fn target_profile(target : @ledger.Target) -> String {
+  if target.compatibility {
+    compatibility_profile
+  } else {
+    binding_profile
+  }
+}
+
+///|
 /// A provider session of a scene run: `id` at 127.0.0.1:`port`, opened by
 /// trot-cli before the script joins it, and the capabilities the provider
 /// answered, as JSON text: `moon prove` cannot read a `Json` in a struct.
@@ -26,13 +43,14 @@ pub(all) struct SceneSession {
 ///|
 /// The body of New Session that opens a scene run's provider session: the
 /// profile's major version, or for a flow bound to `target`, the version
-/// that binds and the target; the script selects its scenario.
+/// that binds it (`target_profile`) and the target; the script selects its
+/// scenario.
 pub fn scene_session_request(target : @ledger.Target?) -> Json {
   let always : Map[String, Json] = match target {
     None => { "moonlight:profile": Json::string(profile_major) }
     Some(target) =>
       {
-        "moonlight:profile": Json::string(binding_profile),
+        "moonlight:profile": Json::string(target_profile(target)),
         "moonlight:target": ToJson::to_json(target),
       }
   }
@@ -99,6 +117,8 @@ pub fn provider_refused(
   let fix = match target {
     None =>
       "a scene flow runs on a provider of the Moonlight Protocol's WebDriver profile \{profile_major}, never on a simulator; `\{up_script} <port>` must start one that serves it"
+    Some(target) if target.compatibility =>
+      "a flow bound to `\{target.code()}` that accepts compatibility mode runs only on a provider of the profile \{compatibility_profile} or later whose runtime is \{target.platform} on a \{target.device_family} device, or \{target.platform} in another family's compatibility mode: `\{up_script} <port>` must start one on such a host, or the flow waits for one; never on a simulator, a virtual machine or another platform's host"
     Some(target) =>
       "a flow bound to `\{target.code()}` runs only on a provider of the profile \{binding_profile} or later whose runtime is \{target.platform} on a \{target.device_family} device: `\{up_script} <port>` must start one on such a host, or the flow waits for one; never on a simulator, a virtual machine, a compatibility mode or another family's host"
   }
@@ -132,9 +152,15 @@ pub fn provider_status(
   }
   guard status.get("ready") is Some(True) else { return Err("is not ready") }
   guard target is Some(target) else { return Ok(()) }
-  if !profiles.iter().any(binds) {
+  let wanted = target_profile(target)
+  if !profiles.iter().any(p => at_least(p, wanted)) {
+    let before = if profiles.iter().any(binds) {
+      "a target could accept compatibility mode (\{wanted})"
+    } else {
+      "a session could be bound to a host"
+    }
     return Err(
-      "serves the profile \{profiles.map(p => "`\{p}`").join(", ")}, from before a session could be bound to a host",
+      "serves the profile \{profiles.map(p => "`\{p}`").join(", ")}, from before \{before}",
     )
   }
   let runtimes = match status.get("moonlight:runtimes") {
@@ -153,16 +179,34 @@ pub fn provider_status(
 /// Whether the profile version `version` binds a session to a host: 1.2 or a
 /// later 1.x.
 fn binds(version : String) -> Bool {
+  at_least(version, binding_profile)
+}
+
+///|
+/// Whether the profile version `version` is `wanted`, a 1.x, or a later 1.x.
+fn at_least(version : String, wanted : String) -> Bool {
+  match (minor_of(version), minor_of(wanted)) {
+    (Some(have), Some(want)) => have >= want
+    _ => false
+  }
+}
+
+///|
+/// The minor of a profile version of this major, `1.<minor>`; `None` when
+/// it is none.
+fn minor_of(version : String) -> Double? {
   guard version.split(".").to_array() is [major, minor] &&
     major == profile_major else {
-    return false
+    return None
   }
   // A JSON number of the minor: digits alone, as the profile writes it.
-  !minor.is_empty() &&
-  minor.iter().all(c => c >= '0' && c <= '9') &&
-  (@json.parse(minor.to_owned()) catch { _ => Json::null() })
-  is Number(minor, ..) &&
-  minor >= 2
+  guard !minor.is_empty() &&
+    minor.iter().all(c => c >= '0' && c <= '9') &&
+    (@json.parse(minor.to_owned()) catch { _ => Json::null() })
+    is Number(minor, ..) else {
+    return None
+  }
+  Some(minor)
 }
 
 ///|
@@ -255,6 +299,11 @@ pub fn SceneSession::serves(
 ) -> Result[Unit, String] {
   guard target is Some(target) else { return Ok(()) }
   guard self.target == Some(target) else {
+    if self.target.map(t => t.code()) == Some(target.code()) {
+      return Err(
+        "bound the session to `\{target.code()}` \{if target.compatibility { "without" } else { "with" }} the compatibility opt-in the flow \{if target.compatibility { "gives" } else { "does not give" }}",
+      )
+    }
     let answered = self.target.map(t => "`\{t.code()}`").unwrap_or("none")
     return Err(
       "bound the session to the target \{answered}, not `\{target.code()}`",

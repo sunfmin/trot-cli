@@ -31,12 +31,23 @@ fn shots_of(result : Map[String, Json]) -> Array[Shot] {
 
 ///|
 /// A step's picture to hand to lightbox: its flow and step, its path from
-/// `pictures_dir`, and its bytes in base64.
+/// `pictures_dir`, its bytes in base64, and for a run bound to a target the
+/// environment of the runtime that drew it (`drawn_in`).
 pub struct Picture {
   flow : String
   step : @ledger.Step
   path : String
   body : String
+  environment : String?
+}
+
+///|
+/// The environment a run of `entry` drew its pictures in, `device` or
+/// `compatibility`, as its provider observed it: for a run bound to a
+/// target alone, as only such a run is held to its host.
+fn drawn_in(entry : @ledger.Entry, report : Report) -> String? {
+  guard entry.flow.target is Some(_) else { return None }
+  report.runtime.map(runtime => runtime.environment)
 }
 
 ///|
@@ -66,6 +77,7 @@ pub fn pictures(
           step,
           path: "\{entry.flow.name}/\{name}.png",
           body: shot.body,
+          environment: drawn_in(entry, report),
         })
       } else {
         missing.push({ flow: entry.flow.name, step: step.name, })
@@ -87,10 +99,16 @@ fn file_name(text : String) -> String {
 pub fn manifest(pictures : Array[Picture]) -> Json {
   let images : Map[String, Json] = Map([])
   for picture in pictures {
-    images[picture.path] = {
+    let image : Map[String, Json] = {
       "screen": Json::string(picture.step.screen),
       "state": Json::string(picture.step.state),
     }
+    // A compatibility mode's picture is of another variant than a device's,
+    // so lightbox never shows it as one; a device's names none, as before.
+    if picture.environment is Some(environment) && environment != "device" {
+      image["variants"] = { "environment": Json::string(environment) }
+    }
+    images[picture.path] = Json::object(image)
   }
   { "kind": "lightbox.manifest", "version": 1, "images": Json::object(images) }
 }
@@ -196,8 +214,10 @@ pub fn handed(
 /// `handed` holds, else the one recorded before.
 fn last_pictures(
   entry : @ledger.Entry,
+  report : Report,
   handed : Handed?,
 ) -> FixedArray[@ledger.Pictured] {
+  let environment = drawn_in(entry, report)
   let before = entry.last().map(replay => replay.pictures).unwrap_or([])
   let now = handed.map(handed => handed.pictures).unwrap_or([])
   let pictures = []
@@ -205,7 +225,7 @@ fn last_pictures(
     let step = step.name
     if now.iter().find_first(p => p.flow == entry.flow.name && p.step == step)
       is Some({ path, version, .. }) {
-      pictures.push(@ledger.Pictured::{ step, path, version, })
+      pictures.push(@ledger.Pictured::{ step, path, version, environment, })
     } else if before.iter().find_first(p => p.step == step) is Some(last) {
       pictures.push(last)
     }
