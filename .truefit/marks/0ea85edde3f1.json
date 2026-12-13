@@ -1,0 +1,5 @@
+{
+  "mark": "not",
+  "sentence": "A flow sharing a script is recorded again only with the same actions and outcomes, or under another `--script`. Undo: an ADR superseding this one; the script selects the recorded variant again.",
+  "source": "docs/adr/0014-one-recorded-script-serves-every-target.md:17"
+}

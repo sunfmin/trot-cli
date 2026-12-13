@@ -438,3 +438,15 @@ name = "each-picture-keeps-its-environment"
 says = "**Each picture keeps the environment it was drawn in**: the replay record names it with each picture, and lightbox gets a compatibility mode's as the variant `environment`, so compatibility evidence is never shown as a device's."
 source = "docs/adr/0013-a-target-may-accept-compatibility-mode.md:8"
 check = ["test bound scene replay with the opt-in: an iPhone flow runs on a Mac's iOS compatibility mode, each picture kept as compatibility's; without it, setup-failed"]
+
+[[promise]]
+name = "recorded-script-selects-no-size"
+says = "**A recorded script selects no size**: it selects its scenario in the first variant the session lists of it in the recorded locale and appearance, whatever its size; a session that lists none ends the test, naming the variants it lists."
+source = "docs/adr/0014-one-recorded-script-serves-every-target.md:7"
+check = ["test a recorded script selects its scenario in the variant the session offers in the recorded locale and appearance, of any size", "test scene replay: every flow green on the provider, beside each other, nothing of a simulator called", "test bound scene replay: a script recorded at an iPhone's size replays on a host that lists its variant only at an iPad's"]
+
+[[promise]]
+name = "shared-recorded-script-kept"
+says = "**A flow recorded into a script another flow names keeps that script**: the recording is checked against it, and refused `bad_trace` naming the first line that differs unless its actions, outcomes and finding are the script's; the test's title stays the first flow's."
+source = "docs/adr/0014-one-recorded-script-serves-every-target.md:8"
+check = ["test a flow of another target recorded into a script another flow names keeps it when its actions and outcomes are the script's, and is refused naming the first difference when not"]

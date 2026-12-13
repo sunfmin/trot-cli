@@ -77,6 +77,65 @@ let drifting : String =
   #|}).listen(port, '127.0.0.1')
 
 ///|
+/// A provider that lists the reference scenario's variants at an iPad's size,
+/// 820×1180, as an iPad host does: the reference provider behind a proxy at
+/// the port, which selects the reference's own variant for one of that size
+/// and refuses one of any other, the recorded 390×844 among them.
+let resized : String =
+  #|import http from 'node:http'
+  #|import { startReferenceProvider } from './node_modules/moonlight-protocol/conformance/provider.mjs'
+  #|const [port] = process.argv.slice(2).map(Number)
+  #|const { url } = await startReferenceProvider()
+  #|const listed = (v) => ({ ...v, width: 820, height: 1180 })
+  #|const original = new Map()
+  #|http.createServer(async (req, res) => {
+  #|  const chunks = []
+  #|  for await (const c of req) chunks.push(c)
+  #|  let body = chunks.length ? Buffer.concat(chunks).toString() : undefined
+  #|  if (req.url.endsWith('/moonlight/select') && body) {
+  #|    const asked = JSON.parse(body)
+  #|    const variant = asked.variant && original.get(JSON.stringify(asked.variant))
+  #|    if (asked.variant && !variant) {
+  #|      res.writeHead(400, { 'content-type': 'application/json' })
+  #|      return res.end(JSON.stringify({ value: { error: 'invalid argument', message: `the scenario offers no such variant: ${JSON.stringify(asked.variant)}` } }))
+  #|    }
+  #|    body = JSON.stringify(variant ? { ...asked, variant } : asked)
+  #|  }
+  #|  const answer = await fetch(url + req.url, { method: req.method, headers: { 'content-type': 'application/json' }, body })
+  #|  let text = await answer.text()
+  #|  if (req.url.endsWith('/moonlight/scenarios')) {
+  #|    const json = JSON.parse(text)
+  #|    for (const s of json.value.scenarios) s.variants = s.variants.map((v) => { original.set(JSON.stringify(listed(v)), v); return listed(v) })
+  #|    text = JSON.stringify(json)
+  #|  }
+  #|  res.writeHead(answer.status, { 'content-type': 'application/json' })
+  #|  res.end(text)
+  #|}).listen(port, '127.0.0.1')
+
+///|
+async test "bound scene replay: a script recorded at an iPhone's size replays on a host that lists its variant only at an iPad's" {
+  let dir = scenes(
+    [
+      ("qa/up.sh", counted_up(true, "node resized.mjs \"$1\"")),
+      ("resized.mjs", resized),
+      ..bound_flow("sign-in-ipad", "ipados/ipad"),
+    ],
+  )
+  let env = away(dir)
+  let (code, answer) = in_env(
+    dir,
+    env,
+    ["replay", "--flow", "sign-in-ipad"],
+    binary(),
+  )
+  let recording = @fs.read_text("\{dir}/recordings/sign-in-live.json")
+  clean(dir)
+  assert_true(recording.contains("\"width\": 390"), msg=recording)
+  assert_eq(code, 0, msg=ToJson::to_json(answer).stringify())
+  assert_eq(where_ran(answer), [("sign-in-ipad", "green", "ipados/ipad/device")])
+}
+
+///|
 /// The replays of `answer`, each `(flow, verdict, runtime)`, the runtime as
 /// `<platform>/<family>/<environment>` or `-`.
 fn where_ran(answer : @core.Answer) -> Array[(String, String, String)] {

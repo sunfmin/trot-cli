@@ -91,7 +91,7 @@ pub fn read_trace(String, String?) -> Result[Trace, String]
 
 pub fn record(Request, @ledger.Ledger, String) -> (Answer, Array[(String, @json.Json)])
 
-pub fn record_flow(String, @ledger.Ledger, String, String, String?, finding~ : String, edit~ : FlowEdit, substitutes~ : FixedArray[Substitute], today~ : String) -> Result[(Answer, Array[(String, @json.Json)], String, String), Answer]
+pub fn record_flow(String, @ledger.Ledger, String, String, String?, finding~ : String, edit~ : FlowEdit, substitutes~ : FixedArray[Substitute], scripts~ : FixedArray[@ledger.File], today~ : String) -> Result[(Answer, Array[(String, @json.Json)], String, String), Answer]
 
 pub fn record_script(String, @ledger.Ledger, String, String, String?, finding~ : String, session~ : String?, substitutes~ : FixedArray[Substitute]) -> Result[(Answer, String, String), Answer]
 

@@ -123,6 +123,7 @@ fn record_click(
     finding~,
     edit~,
     substitutes=[],
+    scripts=[],
     today="2026-12-13",
   )
 }
@@ -312,6 +313,7 @@ test "a flow recorded on an iPhone is bound to it, one drawn on a Mac is refused
       finding="as-recorded",
       edit~,
       substitutes=[],
+      scripts=[],
       today="2026-12-13",
     )
   }
@@ -360,5 +362,129 @@ test "a recording whose observation is not the profile's is refused" {
     Err(
       "action 1 of the recording carries an observation that is not the profile's: `osVersion` is missing",
     ),
+  )
+}
+
+///|
+test "a recorded script selects its scenario in the variant the session offers in the recorded locale and appearance, of any size" {
+  let text = recording([
+    acted(
+      "{\"kind\":\"click\",\"semanticId\":\"submit\",\"redacted\":false}", "{\"changed\":[\"status\"]}",
+    ),
+  ]).replace_all(
+    old="\"variant\":{\"locale\":\"en\"}",
+    new="\"variant\":{\"locale\":\"en\",\"width\":393,\"height\":852,\"appearance\":\"light\"}",
+  )
+  guard @core.read_recording(text) is Ok(read) else { fail("not read") }
+  let flow : @ledger.Flow = {
+    name: "new",
+    title: "t",
+    description: "d",
+    order: None,
+    engine: Scene,
+    script: Some("e2e/new.spec.ts"),
+    steps: @core.recording_steps(read),
+    target: None,
+  }
+  guard @core.recording_script(read, flow, "as-recorded", []) is Ok(script) else {
+    fail("no script")
+  }
+  assert_true(
+    script.contains(
+      "  await driver.moonlightSelect(\"conformance\", await offered(driver, \"conformance\", {\"locale\":\"en\",\"appearance\":\"light\"}));",
+    ),
+    msg=script,
+  )
+  assert_false(script.contains("393"), msg=script)
+}
+
+///|
+/// `explore record --recording` of the flow `flow`, a new one bound to
+/// `ipados/ipad` naming `e2e/new.spec.ts`, from a recording of `actions`, in
+/// a ledger whose flow `new` names that script, holding `kept`.
+fn record_shared(
+  flow : String,
+  actions : Array[String],
+  kept : String,
+) -> Result[(@core.Answer, Array[@core.Write], String, String), @core.Answer] {
+  let entry = checkout(None)
+  let entry = {
+    ..entry,
+    flow: {
+      ..entry.flow,
+      name: "new",
+      engine: Scene,
+      script: Some("e2e/new.spec.ts"),
+    },
+    findings: [],
+  }
+  @core.record_flow(
+    ".",
+    { entries: [entry], language: None, problems: [], },
+    flow,
+    "rec.json",
+    Some(recording(actions)),
+    finding="as-recorded",
+    edit={
+      ..unedited,
+      title: Some("On an iPad"),
+      description: Some("d"),
+      script: Some("e2e/new.spec.ts"),
+      target: Some({
+        platform: "ipados",
+        device_family: "ipad",
+        compatibility: false,
+      }),
+    },
+    substitutes=[],
+    scripts=[{ path: "e2e/new.spec.ts", text: Some(kept), }],
+    today="2026-12-14",
+  )
+}
+
+///|
+test "a flow of another target recorded into a script another flow names keeps it when its actions and outcomes are the script's, and is refused naming the first difference when not" {
+  let click = (id : String) => {
+    acted(
+      "{\"kind\":\"click\",\"semanticId\":\"\{id}\",\"redacted\":false}",
+      "{\"changed\":[\"status\"]}",
+    )
+  }
+  guard record_click(
+      { entries: [], language: None, problems: [], },
+      "new",
+      "as-recorded",
+      {
+        ..unedited,
+        title: Some("On an iPhone"),
+        description: Some("d"),
+        script: Some("e2e/new.spec.ts"),
+      },
+    )
+    is Ok((_, _, _, kept)) else {
+    fail("not recorded")
+  }
+  guard record_shared("new-ipad", [click("submit")], kept)
+    is Ok((_, _, script, written)) else {
+    fail("not recorded")
+  }
+  assert_eq(script, "e2e/new.spec.ts")
+  assert_eq(written, kept)
+  guard record_shared("new-ipad", [click("cancel")], kept)
+    is Err(Refused(faults=[fault], ..)) else {
+    fail("not refused")
+  }
+  assert_eq(@help.Table::code(fault.code), "bad_trace")
+  assert_true(
+    fault.message.contains(
+      "`e2e/new.spec.ts` is the script of `new` too, and this recording is not its",
+    ),
+    msg=fault.message,
+  )
+  assert_true(
+    fault.message.contains(
+      "is `  await driver.elementClick(await control(driver, \"submit\"));` there, `  await driver.elementClick(await control(driver, \"cancel\"));` here",
+    ),
+    msg=fault.message,
   )
 }

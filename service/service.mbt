@@ -91,6 +91,7 @@ pub async fn handle(request : @core.Request) -> @core.Answer {
           finding~,
           edit~,
           substitutes~,
+          scripts=scripts(dir, ledger),
           today=today(),
         ) {
         Ok((answer, files, script, written)) => {

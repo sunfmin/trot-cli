@@ -17,6 +17,12 @@ const state = (inspection, id: string) => inspection.controls
 const picture = async (driver, step: string) =>
   test.info().attach(step, { body: Buffer.from(await driver.takeScreenshot(), 'base64'), contentType: 'image/png' });
 
+const offered = async (driver, scenario: string, recorded) => {
+  const listed = (await driver.moonlightListScenarios()).scenarios.find((s) => s.id === scenario);
+  const variant = listed?.variants.find((v) => Object.keys(recorded).every((k) => JSON.stringify(v[k]) === JSON.stringify(recorded[k])));
+  if (!variant) throw new Error(`the session offers ${scenario} in no variant of ${JSON.stringify(recorded)}: ${JSON.stringify(listed?.variants ?? [])}`);
+  return variant;
+};
 const observed = (inspection) => {
   const seen = new Map();
   for (const c of inspection.controls) {
@@ -40,7 +46,7 @@ const outcome = (before, after, kind: string, id: string) => {
 
 test("[finding:as-recorded] Sign in, as recorded live: each step ends as recorded", async ({ driver }) => {
   addExtensionCommands(driver);
-  await driver.moonlightSelect("moonlight.conformance", {"locale":"en","width":390,"height":844,"appearance":"light"});
+  await driver.moonlightSelect("moonlight.conformance", await offered(driver, "moonlight.conformance", {"locale":"en","appearance":"light"}));
   let before;
   before = await driver.moonlightInspect();
   await driver.elementSendKeys(await control(driver, "name"), "Ada");
