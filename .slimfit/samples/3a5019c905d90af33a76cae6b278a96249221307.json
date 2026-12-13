@@ -1,0 +1,29 @@
+{
+  "tip": "3a5019c905d90af33a76cae6b278a96249221307",
+  "from": "ddc46ed0f71d12f00334238a3d1a204977d18d68",
+  "pool": 43,
+  "drawn": {
+    "moonbit": [
+      {
+        "name": "core/scene.mbt:302:39: replace == with != in SceneSession::serves [m-66b139676f09303d]",
+        "outcome": "killed"
+      },
+      {
+        "name": "core/scene.mbt:302:8: replace self.target.map(t => t.code()) == Some(target.code()) with false in SceneSession::serves [m-6fb63db545e23991]",
+        "outcome": "killed"
+      },
+      {
+        "name": "core/scene.mbt:204:29: replace >= with < in minor_of [m-6e9617b2f72569dd]",
+        "outcome": "killed"
+      },
+      {
+        "name": "ledger/target.mbt:75:23: replace == with != in Runtime::satisfies [m-b958e8e245926084]",
+        "outcome": "killed"
+      },
+      {
+        "name": "core/explore.mbt:179:19: replace edit.target is None with false in begin [m-257d4fa5f0e5d7e1]",
+        "outcome": "killed"
+      }
+    ]
+  }
+}
