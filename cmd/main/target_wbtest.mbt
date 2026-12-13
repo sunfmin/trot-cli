@@ -241,3 +241,44 @@ async test "a host serves a target by the profile's own rule, its verifications"
   }
   assert_true(judged >= 10, msg="\{judged} verifications")
 }
+
+///|
+async test "bound scene doctor: a protocol whose profile binds no host is a finding of the bound flows" {
+  let dir = scenes(bound_flow("sign-in-iphone", "ios/iphone"))
+  let env = away(dir)
+  let (_, fine) = in_env(dir, env, ["doctor"], binary())
+  // The product's protocol as an older pin installed it: profile 1.1.
+  let source = scenes_source()
+  @fs.remove("\{dir}/node_modules")
+  let protocol = "\{dir}/node_modules/moonlight-protocol"
+  @fs.mkdir("\{protocol}/profile", recursive=true)
+  @fs.symlink(
+    target="\{source}/node_modules/@playwright",
+    "\{dir}/node_modules/@playwright",
+  )
+  @fs.symlink(
+    target="\{source}/node_modules/webdriverio",
+    "\{dir}/node_modules/webdriverio",
+  )
+  @fs.write_text(
+    "\{protocol}/package.json",
+    @fs.read_text("\{source}/node_modules/moonlight-protocol/package.json"),
+  )
+  @fs.write_text(
+    "\{protocol}/profile/moonlight.profile.json",
+    "{\"profile\": \"moonlight\", \"version\": \"1.1\"}",
+  )
+  let (_, old) = in_env(dir, env, ["doctor"], binary())
+  clean(dir)
+  assert_eq(fine, Doctor(findings=[]))
+  guard old is Doctor(findings=[finding]) else {
+    fail(ToJson::to_json(old).stringify())
+  }
+  assert_true(
+    finding.finding.contains(
+      "is of the profile `1.1`, and `sign-in-iphone` (`ios/iphone`) are bound to a target",
+    ),
+    msg=finding.finding,
+  )
+  assert_true(finding.fix.contains("1.2 or later"), msg=finding.fix)
+}

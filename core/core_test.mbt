@@ -66,6 +66,7 @@ test "a request is its command under `command`, its verb under `verb`" {
             { name: "n", description: "d", screen: "cart", state: "empty", },
           ]),
           order: Some(3),
+          target: None,
         }),
         dir=".",
       ),

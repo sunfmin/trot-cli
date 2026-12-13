@@ -23,7 +23,7 @@ pub fn cutoff_decision(@ledger.Entry, (Cause, String)?) -> Result[@ledger.Decisi
 
 pub fn dirty(String) -> Array[String]
 
-pub fn doctor(String, @ledger.Ledger, Up, String?, FixedArray[@ledger.File], (Bool, Wda)?) -> Answer
+pub fn doctor(String, @ledger.Ledger, Up, String?, FixedArray[@ledger.File], (Bool, Wda)?, profile? : String) -> Answer
 
 pub fn elements(@json.Json) -> FixedArray[Element]
 
@@ -92,6 +92,8 @@ pub fn record_flow(String, @ledger.Ledger, String, String, String?, finding~ : S
 pub fn record_script(String, @ledger.Ledger, String, String, String?, finding~ : String, session~ : String?, substitutes~ : FixedArray[Substitute]) -> Result[(Answer, String, String), Answer]
 
 pub fn recorded_script(Trace, @ledger.Flow, String, FixedArray[Substitute]) -> Result[String, String]
+
+pub fn recorded_target(Recording, @ledger.Target?, @ledger.Target?) -> Result[@ledger.Target?, String]
 
 pub fn recording_script(Recording, @ledger.Flow, String, FixedArray[Substitute]) -> Result[String, String]
 
@@ -258,6 +260,7 @@ pub(all) struct FlowEdit {
   script : String?
   steps : FixedArray[@ledger.Step]?
   order : Int32?
+  target : @ledger.Target?
 }
 pub impl @json.FromJson for FlowEdit
 pub impl @json.ToJson for FlowEdit
@@ -366,6 +369,8 @@ pub(all) struct Recording {
   scenario : String
   variant : String
   actions : Array[(Input, Outcome)]
+  target : @ledger.Target?
+  runtime : @ledger.Runtime?
 }
 
 #derive(Eq, @debug.Debug, @json.FromJson, @json.ToJson)

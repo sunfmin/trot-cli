@@ -135,6 +135,7 @@ let unedited : @core.FlowEdit = {
   script: None,
   steps: None,
   order: None,
+  target: None,
 }
 
 ///|
@@ -183,4 +184,99 @@ test "a flow recorded again keeps the finding it has of that id, writing none" {
   }
   assert_eq(recorded.findings, entry.findings)
   assert_eq(writes.map(write => write.0), ["qa/flows/checkout/flow.json"])
+}
+
+///|
+/// An ActionRecord like `acted`'s, its state rendered on `runtime` (the
+/// profile's Runtime as JSON text) for `target`, `null` for none.
+fn rendered_on(runtime : String, target : String) -> String {
+  let observation = if target == "null" {
+    "{\"runtime\":\{runtime},\"textCategory\":\"large\",\"bounds\":{\"x\":0,\"y\":0,\"width\":390,\"height\":844},\"scale\":3,\"limitations\":[]}"
+  } else {
+    "{\"target\":\{target},\"runtime\":\{runtime},\"textCategory\":\"large\",\"bounds\":{\"x\":0,\"y\":0,\"width\":390,\"height\":844},\"scale\":3,\"limitations\":[]}"
+  }
+  acted(
+    "{\"kind\":\"click\",\"semanticId\":\"submit\",\"redacted\":false}", "{\"changed\":[\"status\"]}",
+  ).replace(
+    old="\"variant\":{\"locale\":\"en\"}}",
+    new="\"variant\":{\"locale\":\"en\"},\"observation\":\{observation}}",
+  )
+}
+
+///|
+let on_iphone : String = "{\"platform\":\"ios\",\"deviceFamily\":\"iphone\",\"environment\":\"device\",\"osVersion\":\"26.2\"}"
+
+///|
+let on_mac : String = "{\"platform\":\"ios\",\"deviceFamily\":\"mac\",\"environment\":\"compatibility\",\"osVersion\":\"26.2\"}"
+
+///|
+let for_iphone : String = "{\"platform\":\"ios\",\"deviceFamily\":\"iphone\"}"
+
+///|
+test "a recording keeps where it was rendered, and a host that changed during it is refused" {
+  guard @core.read_recording(
+      recording([
+        rendered_on(on_iphone, for_iphone),
+        rendered_on(on_iphone, for_iphone),
+      ]),
+    )
+    is Ok(read) else {
+    fail("not read")
+  }
+  assert_eq(read.target, Some({ platform: "ios", device_family: "iphone", }))
+  assert_eq(read.runtime.map(r => r.environment), Some("device"))
+  // From before 1.2: unknown provenance.
+  let click = acted(
+    "{\"kind\":\"click\",\"semanticId\":\"submit\",\"redacted\":false}", "{\"changed\":[]}",
+  )
+  guard @core.read_recording(recording([click])) is Ok(old) else {
+    fail("not read")
+  }
+  assert_eq((old.target, old.runtime), (None, None))
+  assert_eq(
+    @core.read_recording(
+      recording([
+        rendered_on(on_iphone, for_iphone),
+        rendered_on(on_mac, for_iphone),
+      ]),
+    ),
+    Err(
+      "action 2 of the recording was rendered on ios on mac (compatibility, 26.2) for `ios/iphone`, action 1 on ios on iphone (device, 26.2) for `ios/iphone`: the host changed during the recording; record the flow again on one host",
+    ),
+  )
+  assert_true(
+    @core.read_recording(recording([rendered_on(on_iphone, for_iphone), click]))
+    is Err(_),
+  )
+}
+
+///|
+test "a recorded flow is bound to the target named, kept, or rendered on a host of it" {
+  let ios : @ledger.Target = { platform: "ios", device_family: "iphone", }
+  let mac : @ledger.Target = { platform: "macos", device_family: "mac", }
+  let read = (actions : Array[String]) => {
+    guard @core.read_recording(recording(actions)) is Ok(read) else {
+      fail("not read")
+    }
+    read
+  }
+  let on_device = read([rendered_on(on_iphone, for_iphone)])
+  assert_eq(@core.recorded_target(on_device, None, None), Ok(Some(ios)))
+  // The same semantic actions, for a Mac flow named or kept.
+  assert_eq(@core.recorded_target(on_device, Some(mac), None), Ok(Some(mac)))
+  assert_eq(@core.recorded_target(on_device, None, Some(mac)), Ok(Some(mac)))
+  // An iPhone's drawn on a Mac is no iPhone's: only a target named takes it.
+  let drawn_on_mac = read([rendered_on(on_mac, for_iphone)])
+  assert_eq(
+    @core.recorded_target(drawn_on_mac, None, None),
+    Err(
+      "it was recorded for `ios/iphone` on ios on mac (compatibility, 26.2), a host that does not serve it: give `--target ios/iphone` to keep its actions for a flow replayed only on such a host, or record it again on one",
+    ),
+  )
+  assert_eq(@core.recorded_target(drawn_on_mac, Some(ios), None), Ok(Some(ios)))
+  // Unbound, or from before: bound to nothing, as before.
+  assert_eq(
+    @core.recorded_target(read([rendered_on(on_mac, "null")]), None, None),
+    Ok(None),
+  )
 }

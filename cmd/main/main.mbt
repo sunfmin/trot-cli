@@ -178,6 +178,11 @@ impl @help.Command for Command with fn help(self) {
             values=values(@ledger.Engine::all()),
           ),
           @help.Arg::option(
+            "target",
+            help="`begin`, `record --recording`: the platform and device family a scene flow is replayed for, `<platform>/<device family>` (`ios/iphone`, `ipados/ipad`, `macos/mac`): each run then only on a host of that target. Kept when not given; from a recording, its own when it was rendered on such a host.",
+            value_name="TARGET",
+          ),
+          @help.Arg::option(
             "script",
             help="`begin`: the script's path from the repository's root, written or not yet.",
             value_name="PATH",
@@ -654,6 +659,23 @@ fn[T : @help.Table] coded(
 }
 
 ///|
+/// The target `--target` names, `<platform>/<device family>`; or why it is
+/// none.
+fn target(args : @argparse.Matches) -> Result[@ledger.Target?, String] {
+  match given(args, "target") {
+    None => Ok(None)
+    Some(code) =>
+      match @ledger.Target::parse(code) {
+        Some(target) => Ok(Some(target))
+        None =>
+          Err(
+            "`--target` is `<platform>/<device family>`, each lowercase as its vendor names it (`ios/iphone`, `ipados/ipad`, `macos/mac`), not `\{code}`",
+          )
+      }
+  }
+}
+
+///|
 /// The lines of an argument that takes one thing per line, none empty.
 fn lines(args : @argparse.Matches, name : String) -> Array[String]? {
   given(args, name).map(text => {
@@ -731,6 +753,10 @@ fn explore(
         Some(Ok(order)) => Some(order)
         Some(Err(why)) => return Err(why)
       },
+      target: match target(args) {
+        Ok(target) => target
+        Err(why) => return Err(why)
+      },
     }
     return Ok(Begin(flow~, edit~))
   }
@@ -738,6 +764,7 @@ fn explore(
   if value(args, "verb") == "record" {
     return record(args, flow, [..others, "cutoff", "basis", "timeout"])
   }
+  let others = [..others, "target"]
   let others = [..others, ..recording]
   if value(args, "verb") == "review" {
     if misplaced(args, "explore review", [..others, "cutoff", "basis"])
@@ -791,7 +818,7 @@ fn record(
           "session",
         ],
       )
-    None => ("explore record", others)
+    None => ("explore record", [..others, "target"])
   }
   if misplaced(args, command, others) is Some(why) {
     return Err(why)
@@ -833,6 +860,10 @@ fn record(
           script: given(args, "script"),
           steps: None,
           order: None,
+          target: match target(args) {
+            Ok(target) => target
+            Err(why) => return Err(why)
+          },
         },
         substitutes~,
       ),

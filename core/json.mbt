@@ -184,6 +184,7 @@ pub impl ToJson for FlowEdit with fn to_json(self) {
     "script": optional_json(self.script),
     "steps": optional_json(self.steps),
     "order": optional_json(self.order),
+    "target": optional_json(self.target),
   }
 }
 
@@ -197,6 +198,7 @@ pub impl @json.FromJson for FlowEdit with fn from_json(json, path) {
     script: optional_from(object.get("script"), path),
     steps: optional_from(object.get("steps"), path),
     order: optional_from(object.get("order"), path),
+    target: optional_from(object.get("target"), path),
   }
 }
 

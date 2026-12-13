@@ -125,6 +125,9 @@ pub async fn handle(request : @core.Request) -> @core.Answer {
         } else {
           None
         },
+        profile?=text(
+          "\{dir}/node_modules/moonlight-protocol/profile/moonlight.profile.json",
+        ),
       )
     }
     _ => @core.answer(request, tree, ledger, scripts(dir, ledger))

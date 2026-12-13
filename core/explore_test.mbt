@@ -201,6 +201,7 @@ let new_flow : @core.FlowEdit = {
   script: Some("e2e/new.spec.ts"),
   steps: Some([{ name: "n", description: "d", screen: "cart", state: "s", }]),
   order: None,
+  target: None,
 }
 
 ///|
@@ -219,6 +220,7 @@ test "explore begin places a flow in lightbox's list, moving the others" {
     script: None,
     steps: None,
     order: Some(2),
+    target: None,
   }
   assert_eq(
     begun(four_flows(), "d", moved),
@@ -250,6 +252,7 @@ test "--order takes a whole number from 1; a place before the first is first" {
       script: None,
       steps: None,
       order: Some(0),
+      target: None,
     }).0,
     ["c", "a", "b", "d"],
   )

@@ -58,6 +58,8 @@ pub(all) struct FlowEdit {
   /// Its place in lightbox's list, from 1: the flows from there on move one
   /// down, and the list is numbered anew.
   order : Int32?
+  /// The target a scene flow is replayed for.
+  target : @ledger.Target?
 }
 
 ///|
@@ -161,6 +163,11 @@ fn begin(
         edit.script
       },
       steps: edit.steps.unwrap_or(old.steps),
+      target: if edit.target is None {
+        old.target
+      } else {
+        edit.target
+      },
     },
     "the flow `\{name}`",
   )
