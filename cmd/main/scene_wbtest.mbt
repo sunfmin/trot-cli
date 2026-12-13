@@ -23,7 +23,11 @@ async fn scenes(changes : Array[(String, String)]) -> String {
     ),
   )
   for change in changes {
-    @fs.write_text("\{dir}/\{change.0}", change.1)
+    let path = "\{dir}/\{change.0}"
+    if path.rev_find("/") is Some(at) {
+      @fs.mkdir(path.clamped_view(end=at), recursive=true, allow_existing=true)
+    }
+    @fs.write_text(path, change.1)
   }
   @fs.chmod("\{dir}/qa/up.sh", 0o755)
   @fs.symlink(target="\{source}/node_modules", "\{dir}/node_modules")

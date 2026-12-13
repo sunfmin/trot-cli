@@ -28,23 +28,39 @@ async fn provider(
 
 ///|
 /// Opens the provider session of a scene run on the provider at `port`,
-/// once it serves the profile: the session, or why there is none, as a
-/// `setup-failed` run tells it.
-async fn open_scene(port : Int32) -> Result[@core.SceneSession, String] {
-  let refused = (why : String) => Err(@core.provider_refused(port, why))
+/// once it serves the profile, bound to `target` when the flow names one:
+/// the session, or why there is none, as a `setup-failed` run tells it. A
+/// session the provider opened on a host that does not serve the target is
+/// deleted before it answers why.
+async fn open_scene(
+  port : Int32,
+  target : @ledger.Target?,
+) -> Result[@core.SceneSession, String] {
+  let refused = (why : String) => {
+    Err(@core.provider_refused(port, why, target?))
+  }
   let status = match provider(port, "/status") {
     Ok({ "value": status, .. }) => status
     Ok(_) => return refused("answered `/status` with no value")
     Err(why) => return refused(why)
   }
-  if @core.provider_status(status) is Err(why) {
+  if @core.provider_status(status, target?) is Err(why) {
     return refused(why)
   }
-  match provider(port, "/session", body=@core.scene_session_request()) {
-    Ok(answer) =>
-      @core.scene_session(answer, port).map_err(why => {
-        @core.provider_refused(port, why)
-      })
+  let opened = match
+    provider(port, "/session", body=@core.scene_session_request(target)) {
+    Ok(answer) => @core.scene_session(answer, port)
+    Err(why) => Err(why)
+  }
+  match opened {
+    Ok(session) =>
+      match session.serves(target) {
+        Ok(_) => Ok(session)
+        Err(why) => {
+          close_scene(session)
+          refused(why)
+        }
+      }
     Err(why) => refused(why)
   }
 }

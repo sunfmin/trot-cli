@@ -658,7 +658,9 @@ pub fn replayed(
 /// 0 for none. A run whose engine drives the app through WebdriverIO gives
 /// `driver`, what WebdriverIO's `attach` takes to join the run's session:
 /// each test is handed it as `driver`, and the tests of the script run one
-/// after another on that one session.
+/// after another on that one session. A scene run bound to a target gives
+/// `bound`, what `SceneSession::bound` answers: the driver handed then holds
+/// every state and picture to that target and runtime.
 pub fn playwright_config(
   dir : String,
   script : String,
@@ -667,6 +669,7 @@ pub fn playwright_config(
   results~ : String,
   inverting~ : Int32?,
   driver~ : Json?,
+  bound? : Json,
 ) -> String {
   let text = (value : String) => Json::string(value).stringify()
   let watched = match inverting {
@@ -675,7 +678,10 @@ pub fn playwright_config(
   }
   let (driver, one_device) = match driver {
     Some(attach) =>
-      (driver_fixture(dir, attach), "  workers: 1,\n  timeout: 120000,\n")
+      (
+        driver_fixture(dir, attach, bound),
+        "  workers: 1,\n  timeout: 120000,\n",
+      )
     None => ("", "")
   }
   watched +
@@ -690,21 +696,89 @@ pub fn playwright_config(
 
 ///|
 /// What a config adds for a run that gives `driver`: each test's `driver`,
-/// WebdriverIO of the product at `dir` attached with `attach`.
-fn driver_fixture(dir : String, attach : Json) -> String {
+/// WebdriverIO of the product at `dir` attached with `attach`; for a run
+/// `bound` to a target, guarded by `bound_guard`.
+fn driver_fixture(dir : String, attach : Json, bound : Json?) -> String {
+  let (guard_code, guarded) = match bound {
+    Some(bound) =>
+      (
+        "  const bound = \{bound.stringify()};\n" + bound_guard,
+        "await guard(await attach(session))",
+      )
+    None => ("", "await attach(session)")
+  }
   "{\n  const { createRequire } = await import('node:module');\n  const { pathToFileURL } = await import('node:url');\n  const product = createRequire(\{Json::string(dir + "/package.json").stringify()});\n  const session = \{attach.stringify()};\n" +
+  guard_code +
   (
     #|  const pw = product('@playwright/test');
     #|  pw.test = pw.test.extend({
     #|    driver: [async ({}, use) => {
     #|      const { attach } = await import(pathToFileURL(product.resolve('webdriverio')).href);
-    #|      await use(await attach(session));
+  ) +
+  "\n      const driver = \{guarded};\n" +
+  (
+    #|      await use(driver);
+    #|      if (driver.settle) await driver.settle();
     #|    }, { scope: 'worker' }],
     #|  });
     #|}
     #|
   )
 }
+
+///|
+/// The guard of a driver bound to a target, `bound`: `{"target", "runtime",
+/// "file"}`. It hands the script a driver whose every scene state (of Select,
+/// Reset, Reload, Get State and Inspect) must carry the observation of that
+/// target and runtime, and whose `takeScreenshot` is the profile's Capture,
+/// judged by the product's `moonlight-protocol` (`verify`) against the latest
+/// state and its digest checked; after the tests, the state once more. What
+/// does not hold first is written to `file`, and each thrown: the run is no
+/// product's verdict but a host's, and the service answers it
+/// `setup-failed`.
+let bound_guard : String =
+  #|  const guard = async (browser) => {
+  #|    const { verify, addExtensionCommands } = await import(pathToFileURL(product.resolve('moonlight-protocol/conformance/profile.mjs')).href);
+  #|    const { writeFileSync } = await import('node:fs');
+  #|    const { createHash } = await import('node:crypto');
+  #|    const { target, runtime } = bound;
+  #|    const fields = { target: ['platform', 'deviceFamily'], runtime: ['platform', 'deviceFamily', 'environment', 'osVersion'] };
+  #|    const same = (kind, a, b) => !!a && !!b && fields[kind].every((f) => a[f] === b[f]);
+  #|    const named = (r) => (r ? fields.runtime.map((f) => r[f]).join(' ') : 'no runtime');
+  #|    const off = (why) => {
+  #|      const message = `the host changed under the run: ${why}; the session was bound to ${target.platform}/${target.deviceFamily} on ${named(runtime)}, and nothing it showed after is evidence of that target`;
+  #|      try { writeFileSync(bound.file, message, { flag: 'wx' }); } catch {}
+  #|      throw new Error(`trot-cli: ${message}`);
+  #|    };
+  #|    const held = (state, what) => {
+  #|      const o = state?.observation;
+  #|      if (!o) off(`${what} carries no observation, so its host is unknown`);
+  #|      if (!same('target', o.target, target)) off(`${what} was rendered for ${o.target ? `${o.target.platform}/${o.target.deviceFamily}` : 'no target'}`);
+  #|      if (!same('runtime', o.runtime, runtime)) off(`${what} was rendered on ${named(o.runtime)}`);
+  #|      return state;
+  #|    };
+  #|    addExtensionCommands(browser);
+  #|    const states = { moonlightSelect: (r) => r, moonlightReset: (r) => r, moonlightReload: (r) => r, moonlightGetState: (r) => r, moonlightInspect: (r) => r.state };
+  #|    const picture = async () => {
+  #|      const capture = await browser.moonlightCapture();
+  #|      const why = verify(target, capture, held(await browser.moonlightGetState(), 'the state after a picture'));
+  #|      if (why) off(`a picture's capture is ${why}`);
+  #|      held(capture.state, 'a picture');
+  #|      const digest = `sha256:${createHash('sha256').update(Buffer.from(capture.image, 'base64')).digest('hex')}`;
+  #|      if (digest !== capture.digest) off(`a picture's bytes are not the digest its capture names`);
+  #|      return capture.image;
+  #|    };
+  #|    const settle = async () => { held(await browser.moonlightGetState(), 'the state after the tests'); };
+  #|    return new Proxy(browser, {
+  #|      get(on, key) {
+  #|        if (key === 'takeScreenshot') return picture;
+  #|        if (key === 'settle') return settle;
+  #|        if (key in states) return async (...args) => { const result = await on[key](...args); held(states[key](result), key); return result; };
+  #|        const value = Reflect.get(on, key);
+  #|        return typeof value === 'function' ? value.bind(on) : value;
+  #|      },
+  #|    });
+  #|  };
 
 ///|
 /// The seconds `replay` waits for the product to answer when `--up-timeout`
