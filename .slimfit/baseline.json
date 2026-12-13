@@ -150,6 +150,14 @@
       "end": 159,
       "hash": "427311c7e3d800e5",
       "reason": "run through the built program by cmd/main/main_wbtest.mbt's 'a command there is not is refused: usage, exit 2'"
+    },
+    {
+      "suite": "moonbit",
+      "file": "cmd/main/main.mbt",
+      "start": 629,
+      "end": 656,
+      "hash": "6076a3a2b64563f1",
+      "reason": "run through the built program by cmd/main 'a command there is not is refused: usage, exit 2' (finish and exit: the refusal printed, exit 2); help's choice of index, topic or refusal is asserted in-process by 'help <topic> answers its page, all the whole manual, and refuses one there is not' and '--help answers the manual's index': help() only prints that page, so a fast test could only run it"
     }
   ],
   "kept_levels": [
