@@ -1,0 +1,29 @@
+{
+  "tip": "d7f8c8ffd9328338dfa98a1cad7e8a79102ffe03",
+  "from": "9277844bfabce968e0596e050852495caf1a19e0",
+  "pool": 17,
+  "drawn": {
+    "moonbit": [
+      {
+        "name": "core/recording.mbt:292:10: replace key != \"width\" && key != \"height\" with true in unsized [m-41e22e4937ed1a9f]",
+        "outcome": "killed"
+      },
+      {
+        "name": "core/recording.mbt:480:35: replace == with != in record_flow [m-4bd8605f7c5073d4]",
+        "outcome": "killed"
+      },
+      {
+        "name": "core/recording.mbt:518:33: replace && with || in first_difference [m-599b41c6c3de4cb6]",
+        "outcome": "unviable"
+      },
+      {
+        "name": "core/recording.mbt:476:23: replace != with == in record_flow [m-453301c29e103810]",
+        "outcome": "killed"
+      },
+      {
+        "name": "core/recording.mbt:530:12: replace titled(a) != titled(b) with false in first_difference [m-c76895ac7c0aae75]",
+        "outcome": "killed"
+      }
+    ]
+  }
+}

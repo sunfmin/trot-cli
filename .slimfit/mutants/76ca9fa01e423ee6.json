@@ -1,0 +1,28 @@
+{
+  "tree": "d7f8c8ffd9328338dfa98a1cad7e8a79102ffe03+b2fa2d5b0301a421",
+  "picker": "codex:01a270cb-8801-7972-8960-82684203ae67:default",
+  "author": "claude-code:be499ec9-96e5-57ca-8005-147262ca8084:opus",
+  "picks": {
+    "moonbit": [
+      {
+        "name": "core/recording.mbt:476:31: replace && with || in record_flow [m-9b4e08feffb7e1b3]",
+        "why": "The shared-script test supplies a genuine sharer, so it would miss an unrelated flow being treated as a sharer when re-recording a private script.",
+        "outcome": "killed",
+        "first_outcome": "killed"
+      },
+      {
+        "name": "core/recording.mbt:519:32: replace + with - in first_difference [m-3cb05ee49c33b540]",
+        "why": "The title test uses the same finding in both scripts, so truncating the final character of a finding ID could hide a mismatch between two findings.",
+        "outcome": "killed",
+        "first_outcome": "survived"
+      },
+      {
+        "name": "core/recording.mbt:524:22: replace + with - in first_difference [m-589c4b8bf4c6c4b0]",
+        "why": "The refusal test checks the differing text and error code but never checks the reported line number.",
+        "outcome": "killed",
+        "first_outcome": "survived"
+      }
+    ]
+  },
+  "added_lines": 97
+}

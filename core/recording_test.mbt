@@ -488,3 +488,41 @@ test "a flow of another target recorded into a script another flow names keeps i
     msg=fault.message,
   )
 }
+
+///|
+test "a recording into a shared script is refused at the line where it differs, the finding its test is titled after among them" {
+  guard record_click(
+      { entries: [], language: None, problems: [], },
+      "new",
+      "as-recordee",
+      {
+        ..unedited,
+        title: Some("On an iPhone"),
+        description: Some("d"),
+        script: Some("e2e/new.spec.ts"),
+      },
+    )
+    is Ok((_, _, _, kept)) else {
+    fail("not recorded")
+  }
+  guard kept.split("\n").to_array().search_by(l => l.has_prefix("test("))
+    is Some(at) else {
+    fail("no test line in \{kept}")
+  }
+  guard record_shared(
+      "new-ipad",
+      [
+        acted(
+          "{\"kind\":\"click\",\"semanticId\":\"submit\",\"redacted\":false}", "{\"changed\":[\"status\"]}",
+        ),
+      ],
+      kept,
+    )
+    is Err(Refused(faults=[fault], ..)) else {
+    fail("not refused")
+  }
+  assert_true(
+    fault.message.contains("line \{at + 1} is `test(\"[finding:as-recordee]"),
+    msg=fault.message,
+  )
+}
