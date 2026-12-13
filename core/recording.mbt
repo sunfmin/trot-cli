@@ -512,25 +512,25 @@ fn first_difference(
   kept : String,
   written : String,
 ) -> (Int32, String, String)? {
-  let there = kept.split("\n").map(line => line.to_owned()).to_array()
-  let here = written.split("\n").map(line => line.to_owned()).to_array()
-  let titled = (line : String) => {
+  let there = kept.split("\n")
+  let here = written.split("\n")
+  let titled = (line : StringView) => {
     if line.has_prefix("test(") && line.find("]") is Some(at) {
-      line.clamped_view(end=at + 1).to_owned()
+      line.clamped_view(end=at + 1)
     } else {
       line
     }
   }
-  let lines = if there.length() > here.length() {
-    there.length()
-  } else {
-    here.length()
-  }
-  for i in 0..<lines {
-    let a = there.get(i).unwrap_or("")
-    let b = here.get(i).unwrap_or("")
-    if titled(a) != titled(b) {
-      return Some((i + 1, a, b))
+  for i = 1; ; i = i + 1 {
+    match (there.next(), here.next()) {
+      (None, None) => break
+      (a, b) => {
+        let a = a.unwrap_or("")
+        let b = b.unwrap_or("")
+        if titled(a) != titled(b) {
+          return Some((i, a.to_owned(), b.to_owned()))
+        }
+      }
     }
   }
   None

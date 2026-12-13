@@ -53,27 +53,45 @@ fn reference_up(options : String) -> String {
 /// behind a proxy at the port that, once it has passed `after` captures,
 /// answers every observation's runtime as a Mac's. Its pixels are the
 /// reference provider's, whoever is said to draw them.
-let drifting : String =
+let drifting : String = (
+    #|const [port, after] = process.argv.slice(2).map(Number)
+    #|const mac = { platform: 'macos', deviceFamily: 'mac', environment: 'device', osVersion: '26.2' }
+    #|let captures = 0
+    #|const moved = (v) => {
+    #|  if (Array.isArray(v)) return v.map(moved)
+    #|  if (v && typeof v === 'object') return Object.fromEntries(Object.entries(v).map(([k, x]) => [k, k === 'observation' && x ? { ...x, runtime: mac } : moved(x)]))
+    #|  return v
+    #|}
+    #|const asked = (req, body) => body
+    #|const answered = (req, body) => {
+    #|  if (captures >= after) body = JSON.stringify(moved(JSON.parse(body)))
+    #|  if (req.url.endsWith('/moonlight/capture')) captures += 1
+    #|  return body
+    #|}
+    #|
+  ) +
+  forwarding
+
+///|
+/// The proxy at the port in front of the reference provider: each request's
+/// body as `asked(req, body)` answers it, and each answer's as
+/// `answered(req, body)` does; `asked` may answer `{ refused }` instead, a
+/// 400 of that message.
+let forwarding : String =
   #|import http from 'node:http'
   #|import { startReferenceProvider } from './node_modules/moonlight-protocol/conformance/provider.mjs'
-  #|const [port, after] = process.argv.slice(2).map(Number)
-  #|const mac = { platform: 'macos', deviceFamily: 'mac', environment: 'device', osVersion: '26.2' }
   #|const { url } = await startReferenceProvider()
-  #|let captures = 0
-  #|const moved = (v) => {
-  #|  if (Array.isArray(v)) return v.map(moved)
-  #|  if (v && typeof v === 'object') return Object.fromEntries(Object.entries(v).map(([k, x]) => [k, k === 'observation' && x ? { ...x, runtime: mac } : moved(x)]))
-  #|  return v
-  #|}
   #|http.createServer(async (req, res) => {
   #|  const chunks = []
   #|  for await (const c of req) chunks.push(c)
-  #|  const answer = await fetch(url + req.url, { method: req.method, headers: { 'content-type': 'application/json' }, body: chunks.length ? Buffer.concat(chunks) : undefined })
-  #|  let body = await answer.text()
-  #|  if (captures >= after) body = JSON.stringify(moved(JSON.parse(body)))
-  #|  if (req.url.endsWith('/moonlight/capture')) captures += 1
+  #|  const body = asked(req, chunks.length ? Buffer.concat(chunks).toString() : undefined)
+  #|  if (body?.refused) {
+  #|    res.writeHead(400, { 'content-type': 'application/json' })
+  #|    return res.end(JSON.stringify({ value: { error: 'invalid argument', message: body.refused } }))
+  #|  }
+  #|  const answer = await fetch(url + req.url, { method: req.method, headers: { 'content-type': 'application/json' }, body })
   #|  res.writeHead(answer.status, { 'content-type': 'application/json' })
-  #|  res.end(body)
+  #|  res.end(answered(req, await answer.text()))
   #|}).listen(port, '127.0.0.1')
 
 ///|
@@ -81,36 +99,27 @@ let drifting : String =
 /// 820×1180, as an iPad host does: the reference provider behind a proxy at
 /// the port, which selects the reference's own variant for one of that size
 /// and refuses one of any other, the recorded 390×844 among them.
-let resized : String =
-  #|import http from 'node:http'
-  #|import { startReferenceProvider } from './node_modules/moonlight-protocol/conformance/provider.mjs'
-  #|const [port] = process.argv.slice(2).map(Number)
-  #|const { url } = await startReferenceProvider()
-  #|const listed = (v) => ({ ...v, width: 820, height: 1180 })
-  #|const original = new Map()
-  #|http.createServer(async (req, res) => {
-  #|  const chunks = []
-  #|  for await (const c of req) chunks.push(c)
-  #|  let body = chunks.length ? Buffer.concat(chunks).toString() : undefined
-  #|  if (req.url.endsWith('/moonlight/select') && body) {
-  #|    const asked = JSON.parse(body)
-  #|    const variant = asked.variant && original.get(JSON.stringify(asked.variant))
-  #|    if (asked.variant && !variant) {
-  #|      res.writeHead(400, { 'content-type': 'application/json' })
-  #|      return res.end(JSON.stringify({ value: { error: 'invalid argument', message: `the scenario offers no such variant: ${JSON.stringify(asked.variant)}` } }))
-  #|    }
-  #|    body = JSON.stringify(variant ? { ...asked, variant } : asked)
-  #|  }
-  #|  const answer = await fetch(url + req.url, { method: req.method, headers: { 'content-type': 'application/json' }, body })
-  #|  let text = await answer.text()
-  #|  if (req.url.endsWith('/moonlight/scenarios')) {
-  #|    const json = JSON.parse(text)
-  #|    for (const s of json.value.scenarios) s.variants = s.variants.map((v) => { original.set(JSON.stringify(listed(v)), v); return listed(v) })
-  #|    text = JSON.stringify(json)
-  #|  }
-  #|  res.writeHead(answer.status, { 'content-type': 'application/json' })
-  #|  res.end(text)
-  #|}).listen(port, '127.0.0.1')
+let resized : String = (
+    #|const [port] = process.argv.slice(2).map(Number)
+    #|const listed = (v) => ({ ...v, width: 820, height: 1180 })
+    #|const original = new Map()
+    #|const asked = (req, body) => {
+    #|  if (!req.url.endsWith('/moonlight/select') || !body) return body
+    #|  const select = JSON.parse(body)
+    #|  if (!select.variant) return body
+    #|  const variant = original.get(JSON.stringify(select.variant))
+    #|  if (!variant) return { refused: `the scenario offers no such variant: ${JSON.stringify(select.variant)}` }
+    #|  return JSON.stringify({ ...select, variant })
+    #|}
+    #|const answered = (req, body) => {
+    #|  if (!req.url.endsWith('/moonlight/scenarios')) return body
+    #|  const json = JSON.parse(body)
+    #|  for (const s of json.value.scenarios) s.variants = s.variants.map((v) => { original.set(JSON.stringify(listed(v)), v); return listed(v) })
+    #|  return JSON.stringify(json)
+    #|}
+    #|
+  ) +
+  forwarding
 
 ///|
 async test "bound scene replay: a script recorded at an iPhone's size replays on a host that lists its variant only at an iPad's" {
