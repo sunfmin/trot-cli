@@ -1,0 +1,40 @@
+{
+  "tree": "3a5019c905d90af33a76cae6b278a96249221307+d1fba762150c532c",
+  "picker": "codex:01a26f36-7d57-7941-8f8a-4e7cd2e0073d:default",
+  "author": "claude-code:f64ee555-9b46-5fc3-a923-b7998a0d94d9:opus",
+  "picks": {
+    "moonbit": [
+      {
+        "name": "cmd/main/main.mbt:701:58: replace == with != in accept [m-d126554983861e27]",
+        "why": "The helper tests pass booleans directly and the replay fixture sets the ledger field, so reversing the CLI meanings of compatibility and device could survive.",
+        "outcome": "killed",
+        "first_outcome": "survived"
+      },
+      {
+        "name": "core/explore.mbt:179:19: replace edit.target is None with true in begin [m-094390d9a4377e84]",
+        "why": "The begin test checks that omitting a target preserves the binding, leaving room for an explicitly supplied replacement target to be silently ignored.",
+        "outcome": "killed",
+        "first_outcome": "killed"
+      },
+      {
+        "name": "core/product.mbt:147:10: replace at_least(wanted, needed) with true in unbound [m-aa6c0cf67c825702]",
+        "why": "If the installed profile is below both minima, a device-only flow listed after an opted-in flow could lower the reported minimum from 1.3 to 1.2.",
+        "outcome": "killed",
+        "first_outcome": "survived"
+      },
+      {
+        "name": "core/scene.mbt:189:38: replace >= with < in at_least [m-f5630e26d293362e]",
+        "why": "The profile tests directly assert the 1.3 boundary, including acceptance at 1.3 and rejection at 1.2.",
+        "outcome": "killed",
+        "first_outcome": "killed"
+      },
+      {
+        "name": "core/scene.mbt:204:36: replace && with || in minor_of [m-a5b4992241ab85ee]",
+        "why": "The relaxed character check could let a JSON exponent such as 1.2e1 pass as a profile version, while the shown tests use ordinary digit-only minors.",
+        "outcome": "killed",
+        "first_outcome": "survived"
+      }
+    ]
+  },
+  "added_lines": 180
+}

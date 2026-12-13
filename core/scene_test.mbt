@@ -292,6 +292,8 @@ test "a flow that accepts compatibility mode asks for profile 1.3 and takes a pr
     )
   }
   assert_eq(status(["1.3"], opted), Ok(()))
+  // A JSON number with an exponent is no profile's minor, though 1.3e1 is 30.
+  assert_true(status(["1.3e1"], opted) is Err(_))
   // A 1.2 provider would ignore the opt-in.
   assert_eq(
     status(["1.2"], opted),
