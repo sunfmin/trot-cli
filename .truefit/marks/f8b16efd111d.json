@@ -1,0 +1,6 @@
+{
+  "mark": "not",
+  "sentence": "The worker of the scene engine decided it (2026-12-13), for the owner, within ADR 0009: the owner asked (control design session, \"全部按推荐。\")",
+  "source": "docs/adr/0010-scene-flows-recorded-from-traces.md:3",
+  "why": "the decision's source: who decided it and what was asked"
+}
