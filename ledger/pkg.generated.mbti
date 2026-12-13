@@ -83,6 +83,9 @@ pub(all) enum Engine {
   Appium
 }
 pub fn Engine::all() -> Array[Self]
+pub fn Engine::beside(Self) -> Bool
+pub fn Engine::leases(Self) -> Bool
+pub fn Engine::packages(Self) -> Array[String]
 pub impl @json.ToJson for Engine
 pub impl @help.Table for Engine
 
@@ -145,8 +148,8 @@ pub(all) struct Ledger {
   language : String?
   problems : FixedArray[Problem]
 }
+pub fn Ledger::engines(Self) -> Array[Engine]
 pub fn Ledger::entry(Self, String) -> Entry?
-pub fn Ledger::has_ios(Self) -> Bool
 pub fn Ledger::lightbox_flows(Self) -> @json.Json
 pub fn Ledger::ordered(Self) -> Array[Flow]
 

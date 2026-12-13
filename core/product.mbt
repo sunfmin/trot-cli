@@ -43,17 +43,18 @@ pub(all) enum Up {
 }
 
 ///|
-/// The npm packages the ledger's flows need, pinned in the product's
-/// package.json and installed in its node_modules: Playwright runs every
-/// flow's script.
+/// The npm packages the ledger's flows need, each once: those of each of
+/// their engines.
 pub fn needed(ledger : @ledger.Ledger) -> Array[String] {
-  if ledger.entries.is_empty() {
-    []
-  } else if ledger.has_ios() {
-    ["@playwright/test", "appium", "appium-xcuitest-driver", "webdriverio"]
-  } else {
-    ["@playwright/test"]
+  let needed = []
+  for engine in ledger.engines() {
+    for name in engine.packages() {
+      if !needed.contains(name) {
+        needed.push(name)
+      }
+    }
   }
+  needed
 }
 
 ///|

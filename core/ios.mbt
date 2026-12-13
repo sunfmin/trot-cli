@@ -131,24 +131,6 @@ pub fn new_session(
 }
 
 ///|
-/// What an iOS run's config adds: each test's `driver`, WebdriverIO of the
-/// product at `dir` attached to `session`.
-fn driver_fixture(dir : String, session : Session) -> String {
-  "{\n  const { createRequire } = await import('node:module');\n  const { pathToFileURL } = await import('node:url');\n  const product = createRequire(\{Json::string(dir + "/package.json").stringify()});\n  const session = \{session.attach().stringify()};\n" +
-  (
-    #|  const pw = product('@playwright/test');
-    #|  pw.test = pw.test.extend({
-    #|    driver: [async ({}, use) => {
-    #|      const { attach } = await import(pathToFileURL(product.resolve('webdriverio')).href);
-    #|      await use(await attach(session));
-    #|    }, { scope: 'worker' }],
-    #|  });
-    #|}
-    #|
-  )
-}
-
-///|
 /// A place on the screen, in points.
 #derive(Eq, Debug, ToJson, FromJson)
 pub(all) struct Rect {

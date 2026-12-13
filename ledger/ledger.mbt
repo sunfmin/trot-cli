@@ -22,7 +22,10 @@ pub let labels_path : String = "qa/flows/labels.json"
 pub let format_version : Int32 = 1
 
 ///|
-/// What drives a flow's script: the browser or the iOS app.
+/// What drives a flow's script: the browser or the iOS app. Every question
+/// whose answer depends on the engine is a method here, or a `match` on it,
+/// never a comparison with one engine: a new engine is a compile error
+/// wherever it must be answered.
 #derive(Eq, Debug)
 pub(all) enum Engine {
   /// A web flow: a Playwright Test `.spec.ts`.
@@ -36,6 +39,40 @@ pub(all) enum Engine {
 /// Every engine, in the order the manual lists them.
 pub fn Engine::all() -> Array[Engine] {
   [Playwright, Appium]
+}
+
+///|
+/// The npm packages a flow of the engine needs, pinned in the product's
+/// package.json and installed in its node_modules: Playwright runs every
+/// script.
+pub fn Engine::packages(self : Engine) -> Array[String] {
+  match self {
+    Playwright => ["@playwright/test"]
+    Appium =>
+      ["@playwright/test", "appium", "appium-xcuitest-driver", "webdriverio"]
+  }
+}
+
+///|
+/// Whether runs of the engine's flows may go beside each other, each on a
+/// start of the product of its own, where `qa/up.sh` says it may: an app
+/// keeps what the last flow did on its simulator, where a browser context
+/// does not.
+pub fn Engine::beside(self : Engine) -> Bool {
+  match self {
+    Playwright => true
+    Appium => false
+  }
+}
+
+///|
+/// Whether a run of the engine's flows leases a simulator from agent-xcode's
+/// pool and drives it through Appium and WebDriverAgent.
+pub fn Engine::leases(self : Engine) -> Bool {
+  match self {
+    Playwright => false
+    Appium => true
+  }
 }
 
 ///|
@@ -405,9 +442,12 @@ pub(all) struct Ledger {
 }
 
 ///|
-/// Whether a flow of the ledger is an iOS one.
-pub fn Ledger::has_ios(self : Ledger) -> Bool {
-  self.entries.iter().any(entry => entry.flow.engine == Appium)
+/// The engines the ledger's flows are driven by, each once, in the order
+/// `Engine::all` lists them.
+pub fn Ledger::engines(self : Ledger) -> Array[Engine] {
+  Engine::all().filter(engine => {
+    self.entries.iter().any(entry => entry.flow.engine == engine)
+  })
 }
 
 ///|
