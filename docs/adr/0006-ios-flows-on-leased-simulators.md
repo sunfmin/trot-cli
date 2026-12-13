@@ -19,4 +19,4 @@ The worker of trot-cli's iOS issue decided it (2026-12-07), for the owner, withi
 
 ## Consequences
 
-A trial leases a simulator for each of its runs. The tests of one script share the app, in order. The product pins `@playwright/test` and `webdriverio` beside Appium. Undo: an ADR superseding this one.
+A trial leases a simulator for each of its runs. The tests of one script share the app, in order. The product pins `@playwright/test` and `webdriverio` beside Appium. It is the engine of leased simulators alone: a scene flow runs on a provider (ADR 0009). Undo: an ADR superseding this one.
