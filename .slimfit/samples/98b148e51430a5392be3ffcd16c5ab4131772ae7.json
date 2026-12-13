@@ -1,0 +1,29 @@
+{
+  "tip": "98b148e51430a5392be3ffcd16c5ab4131772ae7",
+  "from": "03ed8098d6fdbb91a7bb11a85992cd5026df7d12",
+  "pool": 70,
+  "drawn": {
+    "moonbit": [
+      {
+        "name": "core/scene.mbt:214:69: replace false with true in scene_session [m-67fb676121477191]",
+        "outcome": "survived"
+      },
+      {
+        "name": "core/scene.mbt:162:47: replace && with || in binds [m-d196f3a52fa1484a]",
+        "outcome": "killed"
+      },
+      {
+        "name": "core/recording.mbt:168:6: replace kept is Some(_) with false in recorded_target [m-38eab466af8514f0]",
+        "outcome": "killed"
+      },
+      {
+        "name": "core/scene.mbt:215:16: replace faults.is_empty() with false in scene_session [m-85e6ee637ca4004d]",
+        "outcome": "killed"
+      },
+      {
+        "name": "ledger/target.mbt:41:27: replace && with || in Target::parse [m-7974027db3049cc9]",
+        "outcome": "killed"
+      }
+    ]
+  }
+}

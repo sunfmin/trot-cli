@@ -293,3 +293,16 @@ test "a target is written `<platform>/<device family>`" {
     assert_eq(@ledger.Target::parse(bad), None, msg=bad)
   }
 }
+
+///|
+test "a flow's target in the ledger has the profile's fields alone" {
+  let scene = flow
+    .replace(old="\"appium\"", new="\"scene\"")
+    .replace(
+      old="\"steps\"",
+      new="\"target\": {\"platform\": \"ios\", \"deviceFamily\": \"iphone\", \"later\": true}, \"steps\"",
+    )
+  assert_eq(problems(tree(scene, [])), [
+    ("schema", "`qa/flows/checkout/flow.json`: `later` is not a field of it"),
+  ])
+}
