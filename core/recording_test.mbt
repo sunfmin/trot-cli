@@ -79,3 +79,108 @@ test "what is no recording of one flow is refused, saying what it lacks" {
     assert_true(why.contains(one.1), msg=why)
   }
 }
+
+///|
+test "a typed or keyed text the recording leaves out is sensitive; a step that changes nothing says so" {
+  let text = recording([
+    acted(
+      "{\"kind\":\"type\",\"semanticId\":\"name\",\"redacted\":false}", "{\"changed\":[]}",
+    ),
+    acted(
+      "{\"kind\":\"key\",\"semanticId\":\"name\",\"redacted\":false}", "{\"changed\":[],\"focus\":\"name\"}",
+    ),
+  ])
+  guard @core.read_recording(text) is Ok(read) else { fail("not read") }
+  assert_eq(read.actions.map(one => one.0.text), [
+    Some(Sensitive),
+    Some(Sensitive),
+  ])
+  assert_eq(@core.recording_steps(read).map(step => step.description), [
+    "Changes nothing; nothing focused", "Changes nothing; name focused",
+  ])
+}
+
+///|
+/// `explore record --recording` of `flow` in `ledger`, a recording of one
+/// click, its finding `finding` and `edit`.
+fn record_click(
+  ledger : @ledger.Ledger,
+  flow : String,
+  finding : String,
+  edit : @core.FlowEdit,
+) -> Result[(@core.Answer, Array[@core.Write], String, String), @core.Answer] {
+  let text = recording([
+    acted(
+      "{\"kind\":\"click\",\"semanticId\":\"submit\",\"redacted\":false}", "{\"changed\":[\"status\"]}",
+    ),
+  ])
+  @core.record_flow(
+    ".",
+    ledger,
+    flow,
+    "rec.json",
+    Some(text),
+    finding~,
+    edit~,
+    substitutes=[],
+    today="2026-12-13",
+  )
+}
+
+///|
+let unedited : @core.FlowEdit = {
+  title: None,
+  description: None,
+  engine: None,
+  script: None,
+  steps: None,
+  order: None,
+}
+
+///|
+test "a new flow recorded takes its title, description and script, each one" {
+  let ledger : @ledger.Ledger = { entries: [], language: None, problems: [], }
+  let whole : @core.FlowEdit = {
+    ..unedited,
+    title: Some("t"),
+    description: Some("d"),
+    script: Some("e2e/new.spec.ts"),
+  }
+  assert_true(record_click(ledger, "new", "as-recorded", whole) is Ok(_))
+  for
+    edit in (
+      [
+        { ..whole, title: None, },
+        { ..whole, description: None, },
+        { ..whole, script: None, },
+      ] : Array[@core.FlowEdit]) {
+    guard record_click(ledger, "new", "as-recorded", edit)
+      is Err(Refused(faults=[fault], ..)) else {
+      fail("not refused")
+    }
+    assert_eq(@help.Table::code(fault.code), "usage")
+    assert_true(
+      fault.message.contains(
+        "takes its `--title`, `--description` and `--script`",
+      ),
+      msg=fault.message,
+    )
+  }
+}
+
+///|
+test "a flow recorded again keeps the finding it has of that id, writing none" {
+  let entry = checkout(None)
+  let entry = { ..entry, flow: { ..entry.flow, engine: Scene, }, }
+  let ledger : @ledger.Ledger = {
+    entries: [entry],
+    language: None,
+    problems: [],
+  }
+  guard record_click(ledger, "checkout", "pay-shown", unedited)
+    is Ok((Flow(entry=recorded), writes, _, _)) else {
+    fail("not recorded")
+  }
+  assert_eq(recorded.findings, entry.findings)
+  assert_eq(writes.map(write => write.0), ["qa/flows/checkout/flow.json"])
+}
