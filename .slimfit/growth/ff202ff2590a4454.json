@@ -1,0 +1,10 @@
+{
+  "tree": "37be332c6724ef990c4ccd469f3aef18befcd5d4+d1fba762150c532c",
+  "lines": 139,
+  "serves": "trot-cli#47",
+  "considered": "Reusing Target for the opt-in (a Bool beside platform and family, not a new key on Flow), Report.runtime for each picture's environment, and binds() rebuilt on one at_least(); a general Array accept was weighed and refused, since a ledger holds only the one opt-in",
+  "reviewer": "codex:01a26f32-95e0-7812-b6db-6592a5c9c5aa:default",
+  "author": "claude-code:c183c9e0-ccaa-585b-8a0c-fc9d58d7f64f:opus",
+  "cut": "In core/scene.mbt, collapse the two profile checks into one minimum-version check and select the existing diagnostic on failure. In core/explore.mbt, replace the three-arm compatibility fallback with `accept.unwrap_or(kept.unwrap_or(target).compatibility)`. In cmd/main/main.mbt, add `target`, `accept` and the recording options in one `others` assignment.",
+  "answer": "Made all three cuts as named; the suite passes (170/170)"
+}
