@@ -20,3 +20,5 @@ The Moonlight Protocol binds a session to a target and tells the runtime of each
 A bound flow's product pins a `moonlight-protocol` of profile 1.2 or later; `doctor` says so. TodoTide's replays drawn with AppKit for mobile keep their actions and prove nothing of iOS. Undo: an ADR superseding this one; `target` goes.
 
 Amended by [0013](0013-a-target-may-accept-compatibility-mode.md): a target may accept its platform's compatibility mode where its flow opts in.
+
+Amended by [0014](0014-one-recorded-script-serves-every-target.md): a recorded script selects its variant by the recorded locale and appearance, never its size, and a flow recorded into a script another flow names keeps it.

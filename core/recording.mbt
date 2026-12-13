@@ -263,7 +263,7 @@ pub fn recording_script(
   let body = [
     "test(\{title}, async ({ driver }) => {",
     "  addExtensionCommands(driver);",
-    "  await driver.moonlightSelect(\{js(recording.scenario)}, \{recording.variant});",
+    "  await driver.moonlightSelect(\{js(recording.scenario)}, await offered(driver, \{js(recording.scenario)}, \{unsized(recording.variant)}));",
     "  let before;",
     ..lines,
     "});",
@@ -277,7 +277,38 @@ pub fn recording_script(
 /// inspections before and after.
 let recording_header : String = recording_words +
   recorded_helpers +
+  variant_helpers +
   outcome_helpers
+
+///|
+/// The recorded variant `variant`, JSON text, without its size: the size is
+/// the target's, an iPhone's on an iPhone and a Mac window's on a Mac, so
+/// one script serves the flows of every target.
+fn unsized(variant : String) -> String {
+  let kept : Map[String, Json] = Map([])
+  let parsed = Some(@json.parse(variant)) catch { _ => None }
+  if parsed is Some(Object(fields)) {
+    for key, value in fields {
+      if key != "width" && key != "height" {
+        kept[key] = value
+      }
+    }
+  }
+  Json::object(kept).stringify()
+}
+
+///|
+/// How a script recorded from a recording picks the variant it selects: the
+/// first the session lists of its scenario in the recorded locale and
+/// appearance, whatever its size.
+let variant_helpers : String =
+  #|const offered = async (driver, scenario: string, recorded) => {
+  #|  const listed = (await driver.moonlightListScenarios()).scenarios.find((s) => s.id === scenario);
+  #|  const variant = listed?.variants.find((v) => Object.keys(recorded).every((k) => JSON.stringify(v[k]) === JSON.stringify(recorded[k])));
+  #|  if (!variant) throw new Error(`the session offers ${scenario} in no variant of ${JSON.stringify(recorded)}: ${JSON.stringify(listed?.variants ?? [])}`);
+  #|  return variant;
+  #|};
+  #|
 
 ///|
 /// The opening words of a script recorded from a recording.
@@ -321,9 +352,11 @@ let outcome_helpers : String =
 /// `text` (`None` when there is none), its steps one per action, `edit`'s
 /// title, description and script set (a new flow takes all three); its
 /// finding `finding`, a baseline registered on `today` when the flow has
-/// none of that id. The answer, the ledger's files to write, and the script
-/// to write, its path from the repository's root and its text; or the
-/// refusal.
+/// none of that id. A script another flow names too, its text among
+/// `scripts`, is kept, and the recording refused unless its actions and
+/// outcomes are the script's. The answer, the ledger's files to write, and
+/// the script to write, its path from the repository's root and its text; or
+/// the refusal.
 pub fn record_flow(
   dir : String,
   ledger : @ledger.Ledger,
@@ -333,6 +366,7 @@ pub fn record_flow(
   finding~ : String,
   edit~ : FlowEdit,
   substitutes~ : FixedArray[Substitute],
+  scripts~ : FixedArray[@ledger.File],
   today~ : String,
 ) -> Result[(Answer, Array[Write], String, String), Answer] {
   let problems = ledger.problems
@@ -431,20 +465,73 @@ pub fn record_flow(
       Err(refused) => return Err(refused)
     }
   }
-  match recording_script(recording, defined, finding, substitutes) {
-    Ok(written) =>
-      Ok(
-        (
-          Flow(entry={
-            ..entry,
-            flow: defined,
-            findings: FixedArray::from_array(findings),
-          }),
-          writes,
-          script,
-          written,
-        ),
-      )
-    Err(why) => bad(why)
+  let written = match
+    recording_script(recording, defined, finding, substitutes) {
+    Ok(written) => written
+    Err(why) => return bad(why)
   }
+  let sharer = ledger.entries
+    .iter()
+    .find_first(other => {
+      other.flow.name != flow && other.flow.script == Some(script)
+    })
+  let kept = scripts
+    .iter()
+    .find_first(file => file.path == script)
+    .bind(file => file.text)
+  let written = match (sharer, kept) {
+    (Some(other), Some(kept)) =>
+      match first_difference(kept, written) {
+        None => kept
+        Some((line, there, here)) =>
+          return bad(
+            "`\{script}` is the script of `\{other.flow.name}` too, and this recording is not its: line \{line} is `\{there}` there, `\{here}` here. Flows share a script only with the same actions and outcomes: record them so, or give another `--script`",
+          )
+      }
+    _ => written
+  }
+  Ok(
+    (
+      Flow(entry={
+        ..entry,
+        flow: defined,
+        findings: FixedArray::from_array(findings),
+      }),
+      writes,
+      script,
+      written,
+    ),
+  )
+}
+
+///|
+/// The first line, counted from 1, where the script `kept` and `written`
+/// differ, and that line of each (empty past its end); `None` when they are
+/// the same but for the title of the test after its finding.
+fn first_difference(
+  kept : String,
+  written : String,
+) -> (Int32, String, String)? {
+  let there = kept.split("\n")
+  let here = written.split("\n")
+  let titled = (line : StringView) => {
+    if line.has_prefix("test(") && line.find("]") is Some(at) {
+      line.clamped_view(end=at + 1)
+    } else {
+      line
+    }
+  }
+  for i = 1; ; i = i + 1 {
+    match (there.next(), here.next()) {
+      (None, None) => break
+      (a, b) => {
+        let a = a.unwrap_or("")
+        let b = b.unwrap_or("")
+        if titled(a) != titled(b) {
+          return Some((i, a.to_owned(), b.to_owned()))
+        }
+      }
+    }
+  }
+  None
 }

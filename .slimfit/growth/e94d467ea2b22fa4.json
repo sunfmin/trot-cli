@@ -1,0 +1,10 @@
+{
+  "tree": "85506438d40ad77b1b476d95d8fbe80af2b7c138+d1fba762150c532c",
+  "lines": 71,
+  "serves": "trot-cli#50",
+  "considered": "Reusing recorded_helpers for offered (it also opens trace-recorded scripts); reusing the trace recorder's script comparison (there is none); a parser of the existing script's steps in place of a line diff (more code than comparing the generated text)",
+  "reviewer": "codex:01a270c4-e556-7652-a7ed-6f6bf68b92da:default",
+  "author": "claude-code:0bc8547a-35b8-5977-9fe5-ec86eed40b25:opus",
+  "cut": "In core/recording.mbt, have first_difference walk the two split iterators directly, treating exhausted sides as empty lines and preserving the title exception and first mismatch diagnostic. Append offered to recorded_helpers and remove the separate variant_helpers binding. In cmd/main/target_wbtest.mbt, share HTTP forwarding with the drifting provider proxy and keep the resized proxy’s variant translation in its request and response hooks.",
+  "answer": "Made: first_difference walks the split iterators directly; drifting and resized share one forwarding proxy with request/answer hooks. Not made: offered stays out of recorded_helpers, which also opens every trace-recorded script: they would carry an unused helper, and three fixture scripts and their trial digests would change for nothing."
+}
