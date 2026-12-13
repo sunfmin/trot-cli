@@ -778,27 +778,29 @@ fn record(
   flow : String,
   others : Array[String],
 ) -> Result[@core.ExploreVerb, String] {
-  let from_recording = given(args, "recording")
-  let others = if from_recording is Some(_) {
-    // A recording defines the flow: what `begin` sets of it, but its steps.
-    [
-      ..others.filter(name => !["title", "description", "script"].contains(name)),
-      "trace",
-      "session",
-    ]
-  } else {
-    others
-  }
-  let command = if from_recording is Some(_) {
-    "explore record --recording"
-  } else {
-    "explore record"
+  // A recording defines the flow: what `begin` sets of it, but its steps.
+  let (command, others) = match given(args, "recording") {
+    Some(_) =>
+      (
+        "explore record --recording",
+        [
+          ..others.filter(name => {
+            !["title", "description", "script"].contains(name)
+          }),
+          "trace",
+          "session",
+        ],
+      )
+    None => ("explore record", others)
   }
   if misplaced(args, command, others) is Some(why) {
     return Err(why)
   }
-  guard given(args, "finding") is Some(finding) &&
-    (from_recording is Some(_) || given(args, "trace") is Some(_)) else {
+  let source = match given(args, "recording") {
+    Some(recording) => Some(recording)
+    None => given(args, "trace")
+  }
+  guard given(args, "finding") is Some(finding) && source is Some(source) else {
     return Err(
       "`explore record` takes `--trace` or `--recording`, and `--finding`",
     )
@@ -818,11 +820,11 @@ fn record(
     })
   }
   let substitutes = FixedArray::from_array(substitutes)
-  if from_recording is Some(recording) {
+  if given(args, "recording") is Some(_) {
     return Ok(
       Recording(
         flow~,
-        recording~,
+        recording=source,
         finding~,
         edit={
           title: given(args, "title"),
@@ -836,13 +838,10 @@ fn record(
       ),
     )
   }
-  guard given(args, "trace") is Some(trace) else {
-    return Err("`explore record` takes `--trace` or `--recording`")
-  }
   Ok(
     Record(
       flow~,
-      trace~,
+      trace=source,
       finding~,
       session=given(args, "session"),
       substitutes~,

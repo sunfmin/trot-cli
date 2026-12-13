@@ -1,0 +1,10 @@
+{
+  "tree": "2c3a4d5d0bd917527acded2b51f67a22217f1a80+6fd837292373ffa2",
+  "lines": 419,
+  "serves": "trot-cli#43",
+  "considered": "explore begin's flow definition (begin in core/explore.mbt, now reused for the recording's flow), the trace path of explore record (read_trace, recorded_script, typed_text, input_line, the script helpers: reused; the stray-substitute check shared), and the request JSON decoder's record arm (now one arm for both)",
+  "reviewer": "codex:01a26e2b-f331-7862-8d65-454ce208a810:default",
+  "author": "claude-code:4adad4f5-74f5-517b-9a3b-13bd313d5ba7:opus",
+  "cut": "In core/recording.mbt reuse the flow definition and edit logic from core/explore.mbt with Scene and the generated steps, preserving deferred writes until the script validates. In core/record.mbt and core/recording.mbt share the unused-substitute check over replay inputs and keep each source’s diagnostic. In cmd/main/main.mbt select the record source once and carry its path through validation and dispatch. In core/json.mbt combine the record decoder arms and read flow, finding and substitutes once while keeping both existing JSON shapes.",
+  "answer": "Made all four: record_flow calls begin with engine Scene and the recording's steps, writing nothing until the script is made; stray_substitute is shared by both scripts, each keeping its message; the CLI picks --recording or --trace once as the source; one decoder arm reads flow, finding and substitutes and branches on recording. 107 lines out, 85 in; 141/141 tests green after."
+}

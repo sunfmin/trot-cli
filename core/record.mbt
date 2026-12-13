@@ -299,6 +299,25 @@ pub fn read_trace(text : String, session : String?) -> Result[Trace, String] {
 }
 
 ///|
+/// The control of the first of `substitutes` that stands for no sensitive
+/// one of `inputs`, if any.
+fn stray_substitute(
+  substitutes : FixedArray[Substitute],
+  inputs : Array[Input],
+) -> String? {
+  substitutes
+  .iter()
+  .find_first(substitute => {
+    !inputs
+    .iter()
+    .any(input => {
+      input.target == substitute.target && input.text is Some(Sensitive)
+    })
+  })
+  .map(substitute => substitute.target)
+}
+
+///|
 /// The text a script types for `input`: its own, or for a sensitive one the
 /// fixture's substitute `substitutes` gives for its control; or why there
 /// is none.
@@ -354,15 +373,10 @@ pub fn recorded_script(
   finding : String,
   substitutes : FixedArray[Substitute],
 ) -> Result[String, String] {
-  for substitute in substitutes {
-    let id = substitute.target
-    if !trace.inputs
-      .iter()
-      .any(input => input.target == id && input.text is Some(Sensitive)) {
-      return Err(
-        "`--substitute \{id}=…` names no sensitive input of the trace: a substitute stands only for what the trace redacted",
-      )
-    }
+  if stray_substitute(substitutes, trace.inputs) is Some(id) {
+    return Err(
+      "`--substitute \{id}=…` names no sensitive input of the trace: a substitute stands only for what the trace redacted",
+    )
   }
   let lines = []
   for input in trace.inputs {

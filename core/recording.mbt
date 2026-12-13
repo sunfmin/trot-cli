@@ -137,15 +137,11 @@ pub fn recording_script(
   finding : String,
   substitutes : FixedArray[Substitute],
 ) -> Result[String, String] {
-  for substitute in substitutes {
-    let id = substitute.target
-    if !recording.actions
-      .iter()
-      .any(one => one.0.target == id && one.0.text is Some(Sensitive)) {
-      return Err(
-        "`--substitute \{id}=…` names no redacted input of the recording: a substitute stands only for what Moonlight did not keep",
-      )
-    }
+  if stray_substitute(substitutes, recording.actions.map(one => one.0))
+    is Some(id) {
+    return Err(
+      "`--substitute \{id}=…` names no redacted input of the recording: a substitute stands only for what Moonlight did not keep",
+    )
   }
   let lines = []
   for i, one in recording.actions {
@@ -282,56 +278,23 @@ pub fn record_flow(
     Ok(recording) => recording
     Err(why) => return bad(why)
   }
-  let entry = old.unwrap_or({
-    flow: {
-      name: flow,
-      title: "",
-      description: "",
-      order: None,
-      engine: Scene,
-      script: None,
-      steps: [],
-    },
-    findings: [],
-    decisions: [],
-    replay: None,
-    trial: None,
-  })
-  let was = entry.flow
-  let defined = match
-    shaped(
-      @ledger.Flow::{
-        ..was,
-        title: edit.title.unwrap_or(was.title),
-        description: edit.description.unwrap_or(was.description),
-        engine: Scene,
-        script: if edit.script is None {
-          was.script
-        } else {
-          edit.script
-        },
-        steps: recording_steps(recording),
-      },
-      "the flow `\{flow}`",
-    ) {
-    Ok(defined) => defined
-    Err(refused) => return Err(refused)
+  let edit = {
+    ..edit,
+    engine: Some(Scene),
+    steps: Some(recording_steps(recording)),
+    order: None,
   }
-  guard defined.script is Some(script) else {
+  let (entry, writes) = match begin(ledger, flow, edit) {
+    Ok((Flow(entry~), writes)) => (entry, writes)
+    Ok((answer, _)) | Err(answer) => return Err(answer)
+  }
+  let defined = entry.flow
+  guard defined.script is Some(script) && script != "" else {
     return Err(
       Answer::refuse(
         NoScript,
         "`\{flow}` names no script to write",
         "give `--script <path>`",
-      ),
-    )
-  }
-  let writes : Array[Write] = []
-  if old.map(entry => entry.flow) != Some(defined) {
-    writes.push(
-      (
-        @ledger.flow_path(flow, @ledger.definition_file),
-        ToJson::to_json(defined),
       ),
     )
   }
