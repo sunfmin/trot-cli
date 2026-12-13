@@ -146,22 +146,13 @@ fn observed(line : Json) -> Observed? {
   guard line is Object(line) else { return None }
   match (line.get("method"), line.get("params"), line.get("value")) {
     (Some(String("moonlight:scene.action")), Some(Object(record)), _) => {
-      guard observed_at(record.get("state")) is Some((session, revision)) else {
+      guard observed_at(record.get("state")) is Some((session, revision)) &&
+        record.get("state") is Some(Object(state)) else {
         return None
       }
-      let (scenario, variant) = match record.get("state") {
-        Some(Object(state)) =>
-          (
-            match state.get("scenario") {
-              Some(String(scenario)) => Some(scenario)
-              _ => None
-            },
-            match state.get("variant") {
-              Some(Object(_) as variant) => Some(variant.stringify())
-              _ => None
-            },
-          )
-        _ => (None, None)
+      let variant = match state.get("variant") {
+        Some(Object(_) as variant) => Some(variant.stringify())
+        _ => None
       }
       let action = match record.get("action") {
         Some(Object(action)) => action
@@ -175,7 +166,7 @@ fn observed(line : Json) -> Observed? {
         Acted({
           session,
           revision,
-          scenario,
+          scenario: text_of(state, "scenario"),
           variant,
           kind: text_of(action, "kind"),
           target: text_of(action, "semanticId"),

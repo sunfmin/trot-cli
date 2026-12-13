@@ -177,18 +177,13 @@ async fn start(
       )
     NotExecutable => return Err("`\{@core.up_script}` is not executable")
   }
-  match engine {
-    Playwright | Scene => ()
-    Appium =>
-      if open_session(dir, held, outlives) is Err(why) {
-        return Err(why)
-      }
+  let leases = engine.leases()
+  if leases && open_session(dir, held, outlives) is Err(why) {
+    return Err(why)
   }
   let port = free_ports(1)[0]
-  let command = match engine {
-    Playwright | Scene => "\{@core.up_script} \{port}"
-    Appium => "\{@core.up_script} \{port} ios \{held.val.udid}"
-  }
+  let on = if leases { " ios \{held.val.udid}" } else { "" }
+  let command = "\{@core.up_script} \{port}\{on}"
   let log = "\{held.val.cache}/up.log"
   let group = start_group(dir, "exec ./\{command}", log)
   if group < 0 {
@@ -196,29 +191,23 @@ async fn start(
   }
   held.val = { ..held.val, product: group, product_port: port, }
   let up = wait_up(group, up_timeout, () => {
-    match engine {
-      Playwright | Scene => answers(port)
-      Appium => answers(port) && front(held.val) is Some(_)
-    }
+    answers(port) && (!leases || front(held.val) is Some(_))
   })
   let why = match up {
     Up =>
-      return match engine {
-        Playwright | Appium => Ok(())
+      match engine {
+        Playwright | Appium => return Ok(())
         Scene =>
           match open_scene(port) {
             Ok(opened) => {
               scene.val = Some(opened)
-              Ok(())
+              return Ok(())
             }
-            Err(why) =>
-              Err(
-                "\{why}; the tail of `\{command}`'s log, \{log}:\n\{@core.tail(log_text(log), log_lines)}",
-              )
+            Err(why) => why
           }
       }
     Exited => "`\{command}` ended before 127.0.0.1:\{port} answered"
-    TimedOut if engine.leases() && answers(port) =>
+    TimedOut if leases && answers(port) =>
       "no app came to the front of the simulator within \{up_timeout}s of `\{command}`"
     TimedOut =>
       "127.0.0.1:\{port} did not answer within \{up_timeout}s of `\{command}`"

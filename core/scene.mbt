@@ -27,20 +27,33 @@ pub fn scene_session_request() -> Json {
 }
 
 ///|
-/// What WebdriverIO's `attach` takes to join `self`, waits as
-/// `Session::attach` gives them.
+/// What WebdriverIO's `attach` takes to join `self`.
 pub fn SceneSession::attach(self : SceneSession) -> Json {
+  attach_options(
+    self.id,
+    self.port,
+    @json.parse(self.capabilities) catch {
+      _ => Json::object(Map([]))
+    },
+  )
+}
+
+///|
+/// What WebdriverIO's `attach` takes to join the session `id` at
+/// 127.0.0.1:`port` of `capabilities`, for a replayed script and the agent
+/// exploring alike. `attach` gives a wait no defaults, and one without an
+/// interval gives up at its first look: these are WebdriverIO's own for a
+/// session it makes.
+fn attach_options(id : String, port : Int32, capabilities : Json) -> Json {
   {
-    "sessionId": Json::string(self.id),
+    "sessionId": Json::string(id),
     "hostname": "127.0.0.1",
-    "port": ToJson::to_json(self.port),
+    "port": ToJson::to_json(port),
     "path": "/",
     "logLevel": "error",
     "waitforInterval": 100,
     "waitforTimeout": 5000,
-    "capabilities": @json.parse(self.capabilities) catch {
-      _ => Json::object(Map([]))
-    },
+    "capabilities": capabilities,
   }
 }
 
