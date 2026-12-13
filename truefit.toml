@@ -355,7 +355,7 @@ check = ["test scene record: the fixture's scripts are what recording their trac
 
 [[promise]]
 name = "recording-defines-the-flow"
-says = "**A recording defines the flow**: `explore record --recording <path|->` writes the flow's `flow.json`, engine `scene`, one step per action (named by its place, kind and control, described by its outcome, on the scenario's screen) and its script."
+says = "**A recording defines the flow**: `explore record --recording <path|->` writes the flow's definition, engine `scene`, one step per action (named by its place, kind and control, described by its outcome, on the scenario's screen) and its script."
 source = "docs/adr/0011-scene-flows-defined-from-moonlight-recordings.md:5"
 check = ["test scene record: a Moonlight recording is the fixture's flow, a step per action, the redacted text nowhere", "test scene record: a recording that defines no flow a script replays is refused, writing nothing", "test a recording is one step per action, its outcome sorted by code unit, a redacted text never read"]
 
