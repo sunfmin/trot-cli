@@ -1,0 +1,40 @@
+{
+  "tree": "d15b1cdcfb942e9296b4d3b3b60560ac7cab7d4c+d1fba762150c532c",
+  "picker": "codex:01a26df7-497f-7a93-8e04-ad73a9afcdb2:default",
+  "author": "claude-code:1be8c91b-2447-5e43-a9b4-6c7c4b4477ca:opus",
+  "picks": {
+    "moonbit": [
+      {
+        "name": "core/record.mbt:255:45: replace && with || in read_trace [m-bd2af12a4e7d5a69]",
+        "why": "The locale fixtures record separate flows, so they may miss a trace that changes only its variant midway through a session.",
+        "outcome": "killed",
+        "first_outcome": "survived"
+      },
+      {
+        "name": "core/record.mbt:116:16: replace - with + in sorted [m-fd83c74330267513]",
+        "why": "The fixture traits differ before either string ends, leaving the ordering of a trait and its longer prefix extension untested.",
+        "outcome": "killed",
+        "first_outcome": "survived"
+      },
+      {
+        "name": "core/product.mbt:95:31: replace && with || in pinned_commit [m-548d94cb04466eb5]",
+        "why": "Doctor checks a short branch name and a valid hash, so it may still accept a 40-character revision containing non-hex characters.",
+        "outcome": "killed",
+        "first_outcome": "survived"
+      },
+      {
+        "name": "ledger/ledger.mbt:70:15: replace false with true in Engine::beside [m-8bde13b591f17e4c]",
+        "why": "The scene concurrency test uses only scene flows, so it may miss leased iOS runs becoming eligible to overlap when the startup script opts in.",
+        "outcome": "killed",
+        "first_outcome": "killed"
+      },
+      {
+        "name": "service/service.mbt:55:21: replace trace.has_prefix(\"/\") with false in handle [m-e022365297c823b4]",
+        "why": "The recording tests pass repository-relative paths, leaving the documented absolute trace path behavior untested.",
+        "outcome": "killed",
+        "first_outcome": "survived"
+      }
+    ]
+  },
+  "added_lines": 830
+}
