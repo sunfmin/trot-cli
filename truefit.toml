@@ -346,3 +346,9 @@ name = "import-names-any-title"
 says = "**An import names any title**: a title with no letter a-z or digit, or whose letters make a name an earlier flow has, is named by its place in the file, `flow-3`; labels in Chinese could not be imported otherwise."
 source = "docs/adr/0008-one-language-of-the-labels.md:7"
 check = ["test flow import: a file's language is the ledger's and one in another is refused"]
+
+[[promise]]
+name = "sensitive-input-never-written"
+says = "**A sensitive input is never written**: an input the provider redacted, or into a control it marks secure, takes the fixture's own text from `--substitute`; without one, or with one for no sensitive input, recording is refused."
+source = "docs/adr/0010-scene-flows-recorded-from-traces.md:8"
+check = ["test scene record: the fixture's scripts are what recording their traces writes", "test scene record: what no script can replay is refused, naming what it lacks"]

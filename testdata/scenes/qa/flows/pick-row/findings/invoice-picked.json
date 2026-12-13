@@ -1,0 +1,20 @@
+{
+  "kind": "trot-cli.finding",
+  "version": 1,
+  "id": "invoice-picked",
+  "type": "baseline",
+  "severity": null,
+  "should_hold": "Pointing at an invoice selects that invoice",
+  "seen": "Invoice 7 is selected",
+  "repro": [
+    "point at Invoice 7"
+  ],
+  "history": [
+    {
+      "status": "open",
+      "at": "2026-12-13",
+      "issue": null,
+      "reason": null
+    }
+  ]
+}

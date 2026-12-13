@@ -24,11 +24,13 @@ pub let appium_major : String = "3"
 
 ///|
 /// The version `npm install` is told of a package: the latest driver runs on
-/// the latest Appium only, so both are held to Appium 3's.
+/// the latest Appium only, so both are held to Appium 3's; the profile's
+/// package is on no registry, its source pinned at a commit.
 fn installable(name : String) -> String {
   match name {
     "appium" => "appium@\{appium_major}"
     "appium-xcuitest-driver" => "appium-xcuitest-driver@12"
+    "moonlight-protocol" => "github:sunfmin/moonlight-protocol#<commit>"
     _ => name
   }
 }
@@ -73,6 +75,27 @@ fn is_exact(version : String) -> Bool {
   .all(part => {
     part.length() > 0 && part.iter().all(char => char >= '0' && char <= '9')
   })
+}
+
+///|
+/// The commit a package's source `version` is pinned at: a git or tarball
+/// source whose last part, after its `#` or `/`, is a whole commit id, as
+/// `github:<owner>/<repo>#<commit>` or a codeload tarball of the commit.
+/// `None` for a version, a branch or a short id.
+fn pinned_commit(version : String) -> String? {
+  let at = match (version.rev_find("#"), version.rev_find("/")) {
+    (Some(hash), _) => hash
+    (None, Some(slash)) => slash
+    (None, None) => return None
+  }
+  let commit = version.clamped_view(start=at + 1)
+  guard commit.length() == 40 &&
+    commit
+    .iter()
+    .all(char => (char >= '0' && char <= '9') || (char >= 'a' && char <= 'f')) else {
+    return None
+  }
+  Some(commit.to_owned())
 }
 
 ///|
@@ -179,10 +202,11 @@ pub fn doctor(
       })
       continue
     }
-    if !is_exact(version) {
+    let commit = pinned_commit(version)
+    if !is_exact(version) && commit is None {
       findings.push({
         finding: "`\{name}` is pinned as `\{version}` in `\{dir}/package.json`, a range, not one version",
-        fix: "pin it exactly: `npm install --save-dev --save-exact \{name}@<version>` in `\{dir}`",
+        fix: "pin it exactly: `npm install --save-dev --save-exact \{name}@<version>`, or its source at a whole commit id, in `\{dir}`",
       })
       continue
     }
@@ -198,6 +222,8 @@ pub fn doctor(
       _ => None
     }
     match have {
+      // A source at a commit: npm's lock holds it to that commit.
+      Some(_) if commit is Some(_) => ()
       Some(have) if have == version => ()
       Some(have) =>
         findings.push({

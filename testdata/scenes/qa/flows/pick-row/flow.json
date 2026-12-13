@@ -1,0 +1,18 @@
+{
+  "kind": "trot-cli.flow",
+  "version": 1,
+  "name": "pick-row",
+  "title": "Pick an invoice",
+  "description": "A user picks an invoice from the list",
+  "order": null,
+  "engine": "scene",
+  "script": "e2e/pick-row.spec.ts",
+  "steps": [
+    {
+      "name": "Picked an invoice",
+      "description": "Invoice 7 is selected",
+      "screen": "invoices",
+      "state": "none picked"
+    }
+  ]
+}

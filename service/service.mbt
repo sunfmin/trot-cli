@@ -4,7 +4,8 @@
 /// machine (the ledger under `qa/`, each flow's script, and for `doctor`
 /// `qa/up.sh`, package.json and node_modules), and asks the core. `replay`,
 /// `explore done`, `explore review` and `fix done` run the product and its
-/// flows; `replay`, `explore begin`, `explore done`, `fix`, `flow import` and
+/// flows; `explore record` writes a scene flow's script from a trace;
+/// `replay`, `explore begin`, `explore done`, `fix`, `flow import` and
 /// `finding`'s verbs but `list` write the ledger, and `lightbox flows`
 /// lightbox's flow file. `replay --lightbox` and `explore review` run
 /// lightbox. `ios` runs Appium on a simulator of agent-xcode's pool, as each of
@@ -50,6 +51,34 @@ pub async fn handle(request : @core.Request) -> @core.Answer {
       )
     Fix(verb=Done(up_timeout~, ..), ..) =>
       fix(request, tree, ledger, scripts(dir, ledger), up_timeout.get())
+    Explore(verb=Record(flow~, trace~, finding~, session~, substitutes~), ..) => {
+      let path = if trace.has_prefix("/") { trace } else { "\{dir}/\{trace}" }
+      match
+        @core.record_script(
+          dir,
+          ledger,
+          flow,
+          trace,
+          text(path),
+          finding~,
+          session~,
+          substitutes~,
+        ) {
+        Ok((answer, script, written)) => {
+          let path = "\{dir}/\{script}"
+          if path.rev_find("/") is Some(at) {
+            @fs.mkdir(
+              path.clamped_view(end=at),
+              recursive=true,
+              allow_existing=true,
+            )
+          }
+          @fs.write_text(path, written)
+          answer
+        }
+        Err(refused) => refused
+      }
+    }
     Explore(verb=Begin(..), ..)
     | Fix(verb=Filed(..), ..)
     | Finding(verb=Add(..) | Update(..) | Withdraw(..), ..) =>

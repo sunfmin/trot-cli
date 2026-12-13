@@ -22,7 +22,8 @@ pub let labels_path : String = "qa/flows/labels.json"
 pub let format_version : Int32 = 1
 
 ///|
-/// What drives a flow's script: the browser or the iOS app. Every question
+/// What drives a flow's script: the browser, the iOS app on a leased
+/// simulator, or the app's scene on its provider. Every question
 /// whose answer depends on the engine is a method here, or a `match` on it,
 /// never a comparison with one engine: a new engine is a compile error
 /// wherever it must be answered.
@@ -33,12 +34,16 @@ pub(all) enum Engine {
   /// An iOS flow: a Playwright Test `.spec.ts` that drives the app through
   /// Appium 3 and its XCUITest driver.
   Appium
+  /// A scene flow: a Playwright Test `.spec.ts` that drives the app's scene
+  /// through the provider `qa/up.sh` starts, of the Moonlight Protocol's
+  /// WebDriver profile; no simulator, Appium or WebDriverAgent.
+  Scene
 }
 
 ///|
 /// Every engine, in the order the manual lists them.
 pub fn Engine::all() -> Array[Engine] {
-  [Playwright, Appium]
+  [Playwright, Appium, Scene]
 }
 
 ///|
@@ -50,6 +55,7 @@ pub fn Engine::packages(self : Engine) -> Array[String] {
     Playwright => ["@playwright/test"]
     Appium =>
       ["@playwright/test", "appium", "appium-xcuitest-driver", "webdriverio"]
+    Scene => ["@playwright/test", "webdriverio", "moonlight-protocol"]
   }
 }
 
@@ -60,7 +66,7 @@ pub fn Engine::packages(self : Engine) -> Array[String] {
 /// does not.
 pub fn Engine::beside(self : Engine) -> Bool {
   match self {
-    Playwright => true
+    Playwright | Scene => true
     Appium => false
   }
 }
@@ -70,7 +76,7 @@ pub fn Engine::beside(self : Engine) -> Bool {
 /// pool and drives it through Appium and WebDriverAgent.
 pub fn Engine::leases(self : Engine) -> Bool {
   match self {
-    Playwright => false
+    Playwright | Scene => false
     Appium => true
   }
 }
@@ -80,6 +86,7 @@ pub impl @help.Table for Engine with fn code(self) {
   match self {
     Playwright => "playwright"
     Appium => "appium"
+    Scene => "scene"
   }
 }
 
@@ -90,6 +97,8 @@ pub impl @help.Table for Engine with fn help(self) {
       "A web flow, its script a Playwright Test `.spec.ts`: the product's package.json pins `@playwright/test`."
     Appium =>
       "An iOS flow, its script a Playwright Test `.spec.ts` that drives the app with WebdriverIO through Appium 3 and its XCUITest driver: the product's package.json pins `@playwright/test`, `appium`, `appium-xcuitest-driver` and `webdriverio`."
+    Scene =>
+      "A scene flow, its script a Playwright Test `.spec.ts` that drives the app's scene with WebdriverIO through the provider `qa/up.sh` starts, of the Moonlight Protocol's WebDriver profile: no simulator, Appium or WebDriverAgent. The product's package.json pins `@playwright/test`, `webdriverio` and `moonlight-protocol`, the last at a commit."
   }
 }
 

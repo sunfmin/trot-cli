@@ -1,0 +1,55 @@
+{
+  "kind": "lightbox.flows",
+  "version": 1,
+  "language": "en",
+  "flows": [
+    {
+      "name": "Pick an invoice",
+      "description": "A user picks an invoice from the list",
+      "steps": [
+        {
+          "name": "Picked an invoice",
+          "description": "Invoice 7 is selected",
+          "screen": "invoices",
+          "state": "none picked"
+        }
+      ]
+    },
+    {
+      "name": "Sign in",
+      "description": "A user signs in with a name and password",
+      "steps": [
+        {
+          "name": "Open the form",
+          "description": "The name and password are empty",
+          "screen": "sign-in",
+          "state": "empty"
+        },
+        {
+          "name": "Signed in",
+          "description": "The status greets the user",
+          "screen": "sign-in",
+          "state": "signed in"
+        }
+      ]
+    },
+    {
+      "name": "Sign in in Chinese",
+      "description": "A user signs in with the scene in Chinese",
+      "steps": [
+        {
+          "name": "Open the form in Chinese",
+          "description": "The name and password are empty, labelled in Chinese",
+          "screen": "sign-in",
+          "state": "empty"
+        },
+        {
+          "name": "Signed in in Chinese",
+          "description": "The status greets the user in Chinese",
+          "screen": "sign-in",
+          "state": "signed in"
+        }
+      ]
+    }
+  ]
+}

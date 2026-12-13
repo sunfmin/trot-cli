@@ -81,6 +81,7 @@ pub impl @json.ToJson for Decision
 pub(all) enum Engine {
   Playwright
   Appium
+  Scene
 }
 pub fn Engine::all() -> Array[Self]
 pub fn Engine::beside(Self) -> Bool

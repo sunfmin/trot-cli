@@ -1,0 +1,21 @@
+{
+  "kind": "trot-cli.finding",
+  "version": 1,
+  "id": "signed-in",
+  "type": "baseline",
+  "severity": null,
+  "should_hold": "Signing in greets the user by name",
+  "seen": "The status reads Signed in as alice, the button selected",
+  "repro": [
+    "type alice as the name and a password",
+    "sign in"
+  ],
+  "history": [
+    {
+      "status": "open",
+      "at": "2026-12-13",
+      "issue": null,
+      "reason": null
+    }
+  ]
+}

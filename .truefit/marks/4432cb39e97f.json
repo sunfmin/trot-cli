@@ -1,0 +1,6 @@
+{
+  "mark": "not",
+  "sentence": "The worker of the scene engine decided it (2026-12-13), for the owner, within ADR 0009: the owner asked in the control design session to import \"semantic actions, preconditions, expected states and outcomes observed in Moonlight\", to redact sensitive inputs for a safe fixture substitute, and (\"全部按推荐。\")",
+  "source": "docs/adr/0010-scene-flows-recorded-from-traces.md:3",
+  "why": "the decision's source, and where a fact lives in the code: no behaviour a check could see break"
+}

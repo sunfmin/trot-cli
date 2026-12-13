@@ -1,0 +1,6 @@
+{
+  "mark": "not",
+  "sentence": "**The engine boundary is one `match`**: what a flow's engine decides (its packages, whether its runs go beside each other, whether it leases a simulator, what a run starts and hands the script as `driver`) is a method of `Engine` or a `match` on it, never a comparison with one engine.",
+  "source": "docs/adr/0010-scene-flows-recorded-from-traces.md:5",
+  "why": "a rule of the code's shape, kept by the compiler: a match on Engine that misses an engine does not build; web and iOS behaving as before is kept by their own tests"
+}
