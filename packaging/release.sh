@@ -138,21 +138,52 @@ binary() {
     }
 }
 
+# described: answers (in $desc) moon.mod's `description`, the formula's
+# desc and its one home, refused, naming the rule it breaks, unless it is one
+# English line of what the tool does: not empty, at most 80 characters
+# (Homebrew's limit), not starting with the tool's name, saying neither
+# `binary` nor `parses a command`, no period at its end.
+described() {
+    desc=$(sed -n 's/^description = "\(.*\)"$/\1/p' moon.mod)
+    lower=$(printf '%s\n' "$desc" | tr '[:upper:]' '[:lower:]')
+    broken=
+    if [ -z "$desc" ]; then
+        broken="it is empty"
+    elif [ "${#desc}" -gt 80 ]; then
+        broken="it is ${#desc} characters, over 80"
+    else
+        case $lower in
+        "$NAME"*) broken="it starts with the tool's name, $NAME" ;;
+        *binary*) broken="it says 'binary'" ;;
+        *"parses a command"*) broken="it says 'parses a command'" ;;
+        *.) broken="it ends with a period" ;;
+        esac
+    fi
+    [ -z "$broken" ] || {
+        echo "release: moon.mod's description '$desc' is no formula desc: $broken. Write one English line of what the tool does, at most 80 characters, not starting with its name, without 'binary' or 'parses a command', no period at its end" >&2
+        exit 1
+    }
+}
+
 # build <release or empty> <outdir>: the macOS arm64 binary and the formula
 # in <outdir>; answers (in $version) the version the binary says. An empty
-# release builds the development form.
+# release builds the development form. The formula is marked `# audience:
+# agent` exactly when the repo holds the tool's skill,
+# skills/<name>/SKILL.md.
 build() {
+    described
+    audience=
+    [ ! -f "skills/$NAME/SKILL.md" ] || audience="  # audience: agent
+"
     binary "$1" "$2"
     archs=$(lipo -archs "$bin")
     [ "$archs" = "$ARCHS" ] || {
         echo "release: $bin holds '$archs', not '$ARCHS'" >&2
         exit 1
     }
-    desc=$(sed -n 's/^description = "\(.*\)"$/\1/p' moon.mod)
-    [ -n "$desc" ] || desc=$NAME
     cat >"$2/$NAME.rb" <<FORMULA
 class $CLASS < Formula
-  desc "$desc"
+${audience}  desc "$desc"
   homepage "$REPO"
   url "@URL@"
   sha256 "@SHA256@"
