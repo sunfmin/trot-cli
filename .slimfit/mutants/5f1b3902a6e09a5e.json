@@ -1,0 +1,40 @@
+{
+  "tree": "2e5c188f826730ea5c42f4189617c91d4507b3e8+c72067198f3629e4",
+  "picker": "agy:e8eb410b-da29-41f1-a83e-8d7c06ec9d89:gemini-4-neon-high",
+  "author": "claude-code:ed67cefb-e751-5a67-9aac-dd2f07e03ec4:opus",
+  "picks": {
+    "moonbit": [
+      {
+        "name": "help/help.mbt:195:21: replace true with false in CommandHelp::new [m-7de8ac13ea4c644f]",
+        "why": "No command in trot-cli sets Arg::field or calls Help::request_source, so flipping CommandHelp::new's default request flag from true to false is unobserved by tests.",
+        "outcome": "killed",
+        "first_outcome": "survived"
+      },
+      {
+        "name": "help/request.mbt:75:39: replace || with && in fields_of [m-2178fd00718f52f1]",
+        "why": "help/request.mbt has no tests or callers in trot-cli, so turning arg.verbs.is_empty() || arg.verbs.contains(v) into && (dropping all verb fields) will survive.",
+        "outcome": "killed",
+        "first_outcome": "survived"
+      },
+      {
+        "name": "help/request.mbt:447:71: replace != with == in Help::request [m-3d6b8a246ecd3c83]",
+        "why": "Help::request is untested in this repo, so inverting the non-empty value filter v != \"\" to v == \"\" will survive.",
+        "outcome": "killed",
+        "first_outcome": "survived"
+      },
+      {
+        "name": "help/request.mbt:515:27: replace != with == in field_faults [m-d75750d884e9e7e6]",
+        "why": "field_faults is called by help::check, but no Arg declares a field, so the Flag/Switch mismatch check is always skipped and inverting != to == will survive.",
+        "outcome": "killed",
+        "first_outcome": "survived"
+      },
+      {
+        "name": "scratch/scratch.mbt:36:15: replace @fs.exists(\"/bin/rm\") with true in remove [m-4d2438f56841b903]",
+        "why": "On Unix hosts /bin/rm always exists, so scratch_test.mbt never exercises the PATH \"rm\" fallback branch and cannot tell @fs.exists(\"/bin/rm\") from true.",
+        "outcome": "survived",
+        "first_outcome": "survived"
+      }
+    ]
+  },
+  "added_lines": 474
+}
