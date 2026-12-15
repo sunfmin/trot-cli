@@ -17,10 +17,14 @@ const state = (inspection, id: string) => inspection.controls
 const picture = async (driver, step: string) =>
   test.info().attach(step, { body: Buffer.from(await driver.takeScreenshot(), 'base64'), contentType: 'image/png' });
 
+const recordedIds = {};
 const offered = async (driver, scenario: string, recorded) => {
   const listed = (await driver.moonlightListScenarios()).scenarios.find((s) => s.id === scenario);
-  const variant = listed?.variants.find((v) => Object.keys(recorded).every((k) => JSON.stringify(v[k]) === JSON.stringify(recorded[k])));
-  if (!variant) throw new Error(`the session offers ${scenario} in no variant of ${JSON.stringify(recorded)}: ${JSON.stringify(listed?.variants ?? [])}`);
+  const fit = (listed?.variants ?? []).filter((v) => Object.keys(recorded).every((k) => JSON.stringify(v[k]) === JSON.stringify(recorded[k])));
+  const bound = driver.capabilities['moonlight:target'];
+  const id = recordedIds[bound ? `${bound.platform}/${bound.deviceFamily}` : 'unbound'];
+  const variant = fit.length > 1 && id ? fit.find((v) => v.id === id) : fit[0];
+  if (!variant) throw new Error(`the session offers ${scenario} in no variant of ${JSON.stringify({ ...recorded, id })}: ${JSON.stringify(listed?.variants ?? [])}`);
   return variant;
 };
 const observed = (inspection) => {

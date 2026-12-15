@@ -15,3 +15,5 @@ Decided by a trot-cli worker for the owner, 2026-12-14, as the issue filed of it
 ## Consequences
 
 A recording's width and height are kept in no script. A flow sharing a script is recorded again only with the same actions and outcomes, or under another `--script`. Undo: an ADR superseding this one; the script selects the recorded variant again.
+
+Amended by [0015](0015-a-variants-id-is-kept-per-target.md): where several variants fit, the script selects by the id recorded on its target, and a shared script keeps its test, its opening written anew.

@@ -1,0 +1,5 @@
+{
+  "mark": "not",
+  "sentence": "Amends [0014](0014-one-recorded-script-serves-every-target.md), whose script selects the first variant of the recorded locale and appearance.",
+  "source": "docs/adr/0015-a-variants-id-is-kept-per-target.md:3"
+}

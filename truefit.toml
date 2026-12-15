@@ -450,3 +450,15 @@ name = "shared-recorded-script-kept"
 says = "**A flow recorded into a script another flow names keeps that script**: the recording is checked against it, and refused `bad_trace` naming the first line that differs unless its actions, outcomes and finding are the script's; the test's title stays the first flow's."
 source = "docs/adr/0014-one-recorded-script-serves-every-target.md:8"
 check = ["test a flow of another target recorded into a script another flow names keeps it when its actions and outcomes are the script's, and is refused naming the first difference when not"]
+
+[[promise]]
+name = "variant-id-tells-apart-what-fits"
+says = "**An id tells apart only variants that both fit**: a recorded script keeps the id recorded on each target, and selects by its session's target's where several variants fit the recorded locale and appearance; one that fits alone is selected whatever its id, and the first where no id was recorded on that target."
+source = "docs/adr/0015-a-variants-id-is-kept-per-target.md:7"
+check = ["test flows of several targets recorded in variants of their own ids share one script, which keeps each target's id", "test bound scene trial: one script recorded on two targets starts each in the text size recorded there, the only one told by its id"]
+
+[[promise]]
+name = "one-target-one-variant-of-a-script"
+says = "**Flows of one target share a script in one variant**: a recording of another id than the script keeps for its target is refused `bad_trace` while another flow of that target names the script."
+source = "docs/adr/0015-a-variants-id-is-kept-per-target.md:8"
+check = ["test a script two flows of one target share is recorded in one variant: another id is refused"]

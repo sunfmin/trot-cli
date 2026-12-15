@@ -145,6 +145,75 @@ async test "bound scene replay: a script recorded at an iPhone's size replays on
 }
 
 ///|
+/// A provider that lists the reference scenario's variants twice, in two text
+/// sizes of one display that only their `id` tells apart, `<display>-large`
+/// first, the display its session's device family; it notes each id selected
+/// in `.git/selected`.
+let two_sizes : String = (
+    #|import { appendFileSync } from 'node:fs'
+    #|const [port] = process.argv.slice(2).map(Number)
+    #|const families = new Map()
+    #|const session = (req) => req.url.split('/')[2]
+    #|const asked = (req, body) => {
+    #|  if (!req.url.endsWith('/moonlight/select') || !body) return body
+    #|  const select = JSON.parse(body)
+    #|  if (!select.variant) return body
+    #|  const { id, ...variant } = select.variant
+    #|  appendFileSync('.git/selected', `${id}\n`)
+    #|  return JSON.stringify({ ...select, variant })
+    #|}
+    #|const answered = (req, body) => {
+    #|  const json = JSON.parse(body)
+    #|  if (req.url === '/session') families.set(json.value.sessionId, json.value.capabilities?.['moonlight:target']?.deviceFamily)
+    #|  if (!req.url.endsWith('/moonlight/scenarios')) return body
+    #|  for (const s of json.value.scenarios) s.variants = s.variants.flatMap((v) => ['large', 'accessibility3'].map((size) => ({ ...v, id: `${families.get(session(req))}-${size}` })))
+    #|  return JSON.stringify(json)
+    #|}
+    #|
+  ) +
+  forwarding
+
+///|
+async test "bound scene trial: one script recorded on two targets starts each in the text size recorded there, the only one told by its id" {
+  let recorded = fixture("recordings/sign-in-live.json")
+  let of = (id : String) => {
+    recorded.replace_all(
+      old="\"appearance\": \"light\"",
+      new="\"appearance\": \"light\", \"id\": \"\{id}\"",
+    )
+  }
+  let dir = scenes([
+    ("qa/up.sh", counted_up(true, "node sizes.mjs \"$1\"")),
+    ("sizes.mjs", two_sizes),
+    ("iphone.json", of("iphone-accessibility3")),
+    ("ipad.json", of("ipad-large")),
+  ])
+  for one in [("iphone", "ios/iphone"), ("ipad", "ipados/ipad")] {
+    let (name, target) = one
+    let (code, answer) = record_stdin(dir, "sized-\{name}", "\{name}.json", [
+      "--target", target, "--finding", "as-recorded", "--title", name, "--description",
+      "Signs in", "--script", "e2e/sized.spec.ts", "--substitute", "secret=fixture-password",
+    ])
+    assert_eq(code, 0, msg=answer.stringify())
+  }
+  let env = away(dir)
+  let selected = []
+  for name in ["sized-iphone", "sized-ipad"] {
+    let (code, answer) = in_env(
+      dir,
+      env,
+      ["explore", "done", "--flow", name],
+      binary(),
+    )
+    assert_eq(code, 0, msg=ToJson::to_json(answer).stringify())
+    // A trial selects once in each of its runs, always the same.
+    selected.push(sh(dir, "sort -u .git/selected; rm .git/selected").trim())
+  }
+  clean(dir)
+  assert_eq(selected, ["iphone-accessibility3", "ipad-large"])
+}
+
+///|
 /// The replays of `answer`, each `(flow, verdict, runtime)`, the runtime as
 /// `<platform>/<family>/<environment>` or `-`.
 fn where_ran(answer : @core.Answer) -> Array[(String, String, String)] {
