@@ -158,3 +158,38 @@ test "a review whose run pictured no step is refused with why it pictured none" 
     "no test attached a picture named `[step:<name>]`",
   )
 }
+
+///|
+test "the flow file is neither written from a ledger without a flow nor imported into one that does not read" {
+  let empty : @ledger.Ledger = { entries: [], language: None, problems: [], }
+  guard @core.lightbox_flows("shop", empty, Some("de"))
+    is (Refused(faults=[fault], ..), []) else {
+    fail("written")
+  }
+  assert_eq(fault.code, NoFlow)
+  let broken = {
+    ..empty,
+    problems: [
+      { rule: StrayFile, file: "qa/a.png", message: "stray", fix: "delete it", },
+    ],
+  }
+  let file = "{\"kind\": \"lightbox.flows\", \"version\": 1, \"flows\": [{\"name\": \"Pay\", \"description\": \"d\", \"steps\": [{\"name\": \"n\", \"description\": \"d\", \"screen\": \"s\", \"state\": \"t\"}]}]}"
+  let imported = (ledger : @ledger.Ledger) => {
+    @core.import_flows("shop", ledger, "flows.json", Some(file), Playwright)
+  }
+  guard imported(broken) is (Refused(faults=[fault], ..), []) else {
+    fail("imported")
+  }
+  assert_eq(fault.code, Ledger(StrayFile))
+  // No ledger yet is none broken: the import makes it.
+  let none = {
+    ..empty,
+    problems: [
+      { rule: NoLedger, file: "qa/", message: "none", fix: "explore", },
+    ],
+  }
+  guard imported(none) is (Flows(flows=[flow]), [_]) else {
+    fail("not imported")
+  }
+  assert_eq(flow.title, "Pay")
+}

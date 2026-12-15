@@ -12,6 +12,96 @@ fn acted(action : String, outcome : String) -> String {
 }
 
 ///|
+/// A click on `submit` that changes `status`.
+let click : String = acted(
+  "{\"kind\":\"click\",\"semanticId\":\"submit\",\"redacted\":false}", "{\"changed\":[\"status\"]}",
+)
+
+///|
+let empty : @ledger.Ledger = { entries: [], language: None, problems: [], }
+
+///|
+let unedited : @core.FlowEdit = {
+  title: None,
+  description: None,
+  engine: None,
+  script: None,
+  steps: None,
+  order: None,
+  target: None,
+  accept: None,
+}
+
+///|
+/// What a new flow takes.
+let whole : @core.FlowEdit = {
+  ..unedited,
+  title: Some("t"),
+  description: Some("d"),
+  script: Some("e2e/new.spec.ts"),
+}
+
+///|
+/// `explore record --recording` of `text`: by default, a new flow `new` of
+/// the finding `as-recorded`, in a ledger that has none.
+fn record_text(
+  text : String,
+  ledger~ : @ledger.Ledger = empty,
+  flow~ : String = "new",
+  finding~ : String = "as-recorded",
+  edit~ : @core.FlowEdit = whole,
+  substitutes~ : FixedArray[@core.Substitute] = [],
+  scripts~ : FixedArray[@ledger.File] = [],
+) -> Result[(@core.Answer, Array[@core.Write], String, String), @core.Answer] {
+  @core.record_flow(
+    ".",
+    ledger,
+    flow,
+    "rec.json",
+    Some(text),
+    finding~,
+    edit~,
+    substitutes~,
+    scripts~,
+    today="2026-12-13",
+  )
+}
+
+///|
+/// The flow `record_text` defined, and its script.
+fn defined(
+  recorded : Result[
+    (@core.Answer, Array[@core.Write], String, String),
+    @core.Answer,
+  ],
+) -> (@ledger.Flow, String) raise {
+  match recorded {
+    Ok((Flow(entry~), writes, _, script)) => {
+      let path = "qa/flows/\{entry.flow.name}/flow.json"
+      assert_true(writes.contains((path, ToJson::to_json(entry.flow))))
+      (entry.flow, script)
+    }
+    Ok((answer, _, _, _)) | Err(answer) =>
+      fail("not recorded: \{ToJson::to_json(answer).stringify()}")
+  }
+}
+
+///|
+/// Why `record_text` refused the recording as one no script can replay.
+fn refused(
+  recorded : Result[
+    (@core.Answer, Array[@core.Write], String, String),
+    @core.Answer,
+  ],
+) -> String raise {
+  guard recorded is Err(Refused(faults=[fault], ..)) else {
+    fail("not refused")
+  }
+  assert_eq(@help.Table::code(fault.code), "bad_trace")
+  fault.message
+}
+
+///|
 test "a recording is one step per action, its outcome sorted by code unit, a redacted text never read" {
   let text = recording([
     acted(
@@ -22,33 +112,35 @@ test "a recording is one step per action, its outcome sorted by code unit, a red
       "{\"kind\":\"click\",\"semanticId\":\"submit\",\"redacted\":false}", "{\"changed\":[\"submit\",\"Status\",\"status\"]}",
     ),
   ])
-  guard @core.read_recording(text) is Ok(read) else { fail("not read") }
-  assert_eq(read.scenario, "conformance")
-  assert_eq(read.variant, "{\"locale\":\"en\"}")
-  assert_eq(read.actions, [
-    (
-      { kind: "type", target: "secret", text: Some(Sensitive), },
-      { changed: ["secret"], focus: Some("secret"), },
-    ),
-    (
-      { kind: "click", target: "submit", text: None, },
-      { changed: ["Status", "status", "submit"], focus: None, },
-    ),
-  ])
-  let steps = @core.recording_steps(read)
-  assert_eq(steps.map(step => step.name), ["1. type secret", "2. click submit"])
-  assert_eq(
-    steps[1].description,
-    "Changes Status, status, submit; nothing focused",
+  let (flow, script) = defined(
+    record_text(text, substitutes=[{ target: "secret", text: "fixture", }]),
   )
-  assert_eq(steps[0].screen, "conformance")
+  assert_eq(flow.steps, [
+    {
+      name: "1. type secret",
+      description: "Changes secret; secret focused",
+      screen: "conformance",
+      state: "after step 1",
+    },
+    {
+      name: "2. click submit",
+      description: "Changes Status, status, submit; nothing focused",
+      screen: "conformance",
+      state: "after step 2",
+    },
+  ])
+  for
+    line in [
+      "await control(driver, \"secret\"), \"fixture\");", "toEqual({\"changed\":[\"secret\"],\"focus\":\"secret\"});",
+      "toEqual({\"changed\":[\"Status\",\"status\",\"submit\"]});",
+    ] {
+    assert_true(script.contains(line), msg="\{line} in \{script}")
+  }
+  assert_false(script.contains("leaked"), msg=script)
 }
 
 ///|
 test "what is no recording of one flow is refused, saying what it lacks" {
-  let click = acted(
-    "{\"kind\":\"click\",\"semanticId\":\"submit\",\"redacted\":false}", "{\"changed\":[]}",
-  )
   let cases = [
     ("[]", "not Moonlight's"),
     (recording([]), "holds no action"),
@@ -73,83 +165,34 @@ test "what is no recording of one flow is refused, saying what it lacks" {
     (recording(["{}"]), "not an ActionRecord"),
   ]
   for one in cases {
-    guard @core.read_recording(one.0) is Err(why) else {
-      fail("read: \{one.0}")
-    }
+    let why = refused(record_text(one.0))
     assert_true(why.contains(one.1), msg=why)
   }
 }
 
 ///|
 test "a typed or keyed text the recording leaves out is sensitive; a step that changes nothing says so" {
-  let text = recording([
-    acted(
-      "{\"kind\":\"type\",\"semanticId\":\"name\",\"redacted\":false}", "{\"changed\":[]}",
-    ),
-    acted(
-      "{\"kind\":\"key\",\"semanticId\":\"name\",\"redacted\":false}", "{\"changed\":[],\"focus\":\"name\"}",
-    ),
-  ])
-  guard @core.read_recording(text) is Ok(read) else { fail("not read") }
-  assert_eq(read.actions.map(one => one.0.text), [
-    Some(Sensitive),
-    Some(Sensitive),
-  ])
-  assert_eq(@core.recording_steps(read).map(step => step.description), [
-    "Changes nothing; nothing focused", "Changes nothing; name focused",
-  ])
-}
-
-///|
-/// `explore record --recording` of `flow` in `ledger`, a recording of one
-/// click, its finding `finding` and `edit`.
-fn record_click(
-  ledger : @ledger.Ledger,
-  flow : String,
-  finding : String,
-  edit : @core.FlowEdit,
-) -> Result[(@core.Answer, Array[@core.Write], String, String), @core.Answer] {
-  let text = recording([
-    acted(
-      "{\"kind\":\"click\",\"semanticId\":\"submit\",\"redacted\":false}", "{\"changed\":[\"status\"]}",
-    ),
-  ])
-  @core.record_flow(
-    ".",
-    ledger,
-    flow,
-    "rec.json",
-    Some(text),
-    finding~,
-    edit~,
-    substitutes=[],
-    scripts=[],
-    today="2026-12-13",
-  )
-}
-
-///|
-let unedited : @core.FlowEdit = {
-  title: None,
-  description: None,
-  engine: None,
-  script: None,
-  steps: None,
-  order: None,
-  target: None,
-  accept: None,
+  for kind in ["type", "key"] {
+    let text = recording([
+      acted(
+        "{\"kind\":\"\{kind}\",\"semanticId\":\"name\",\"redacted\":false}",
+        "{\"changed\":[]}",
+      ),
+    ])
+    let why = refused(record_text(text))
+    assert_true(why.contains("`name` is sensitive"), msg=why)
+    let (flow, _) = defined(
+      record_text(text, substitutes=[{ target: "name", text: "Ada", }]),
+    )
+    assert_eq(flow.steps.map(step => step.description), [
+      "Changes nothing; nothing focused",
+    ])
+  }
 }
 
 ///|
 test "a new flow recorded takes its title, description and script, each one" {
-  let ledger : @ledger.Ledger = { entries: [], language: None, problems: [], }
-  let whole : @core.FlowEdit = {
-    ..unedited,
-    title: Some("t"),
-    description: Some("d"),
-    script: Some("e2e/new.spec.ts"),
-  }
-  assert_true(record_click(ledger, "new", "as-recorded", whole) is Ok(_))
+  assert_true(record_text(recording([click])) is Ok(_))
   for
     edit in (
       [
@@ -157,7 +200,7 @@ test "a new flow recorded takes its title, description and script, each one" {
         { ..whole, description: None, },
         { ..whole, script: None, },
       ] : Array[@core.FlowEdit]) {
-    guard record_click(ledger, "new", "as-recorded", edit)
+    guard record_text(recording([click]), edit~)
       is Err(Refused(faults=[fault], ..)) else {
       fail("not refused")
     }
@@ -175,12 +218,13 @@ test "a new flow recorded takes its title, description and script, each one" {
 test "a flow recorded again keeps the finding it has of that id, writing none" {
   let entry = checkout(None)
   let entry = { ..entry, flow: { ..entry.flow, engine: Scene, }, }
-  let ledger : @ledger.Ledger = {
-    entries: [entry],
-    language: None,
-    problems: [],
-  }
-  guard record_click(ledger, "checkout", "pay-shown", unedited)
+  guard record_text(
+      recording([click]),
+      ledger={ ..empty, entries: [entry], },
+      flow="checkout",
+      finding="pay-shown",
+      edit=unedited,
+    )
     is Ok((Flow(entry=recorded), writes, _, _)) else {
     fail("not recorded")
   }
@@ -197,9 +241,7 @@ fn rendered_on(runtime : String, target : String) -> String {
   } else {
     "{\"target\":\{target},\"runtime\":\{runtime},\"textCategory\":\"large\",\"bounds\":{\"x\":0,\"y\":0,\"width\":390,\"height\":844},\"scale\":3,\"limitations\":[]}"
   }
-  acted(
-    "{\"kind\":\"click\",\"semanticId\":\"submit\",\"redacted\":false}", "{\"changed\":[\"status\"]}",
-  ).replace(
+  click.replace(
     old="\"variant\":{\"locale\":\"en\"}}",
     new="\"variant\":{\"locale\":\"en\"},\"observation\":\{observation}}",
   )
@@ -215,44 +257,18 @@ let on_mac : String = "{\"platform\":\"ios\",\"deviceFamily\":\"mac\",\"environm
 let for_iphone : String = "{\"platform\":\"ios\",\"deviceFamily\":\"iphone\"}"
 
 ///|
-test "a recording keeps where it was rendered, and a host that changed during it is refused" {
-  guard @core.read_recording(
-      recording([
-        rendered_on(on_iphone, for_iphone),
-        rendered_on(on_iphone, for_iphone),
-      ]),
-    )
-    is Ok(read) else {
-    fail("not read")
-  }
+test "a recording whose host changed during it is refused" {
+  let on_device = rendered_on(on_iphone, for_iphone)
+  assert_true(record_text(recording([on_device, on_device])) is Ok(_))
   assert_eq(
-    read.target,
-    Some({ platform: "ios", device_family: "iphone", compatibility: false, }),
-  )
-  assert_eq(read.runtime.map(r => r.environment), Some("device"))
-  // From before 1.2: unknown provenance.
-  let click = acted(
-    "{\"kind\":\"click\",\"semanticId\":\"submit\",\"redacted\":false}", "{\"changed\":[]}",
-  )
-  guard @core.read_recording(recording([click])) is Ok(old) else {
-    fail("not read")
-  }
-  assert_eq((old.target, old.runtime), (None, None))
-  assert_eq(
-    @core.read_recording(
-      recording([
-        rendered_on(on_iphone, for_iphone),
-        rendered_on(on_mac, for_iphone),
-      ]),
+    refused(
+      record_text(recording([on_device, rendered_on(on_mac, for_iphone)])),
     ),
-    Err(
-      "action 2 of the recording was rendered on ios on mac (compatibility, 26.2) for `ios/iphone`, action 1 on ios on iphone (device, 26.2) for `ios/iphone`: the host changed during the recording; record the flow again on one host",
-    ),
+    "`rec.json`: action 2 of the recording was rendered on ios on mac (compatibility, 26.2) for `ios/iphone`, action 1 on ios on iphone (device, 26.2) for `ios/iphone`: the host changed during the recording; record the flow again on one host",
   )
-  assert_true(
-    @core.read_recording(recording([rendered_on(on_iphone, for_iphone), click]))
-    is Err(_),
-  )
+  // One from before 1.2, of unknown provenance, after one that tells it.
+  let why = refused(record_text(recording([on_device, click])))
+  assert_true(why.contains("was rendered with no observation"), msg=why)
 }
 
 ///|
@@ -267,128 +283,61 @@ test "a recorded flow is bound to the target named, kept, or rendered on a host 
     device_family: "mac",
     compatibility: false,
   }
-  let read = (actions : Array[String]) => {
-    guard @core.read_recording(recording(actions)) is Ok(read) else {
-      fail("not read")
+  // The target `new` is bound to, recorded from `action`: new, or a flow of
+  // the ledger bound to `kept`.
+  let bound = (action : String, given : @ledger.Target?, kept : @ledger.Target?) => {
+    let entry = checkout(None)
+    let entries : FixedArray[@ledger.Entry] = match kept {
+      None => []
+      Some(_) =>
+        [
+          {
+            ..entry,
+            flow: { ..entry.flow, name: "new", engine: Scene, target: kept, },
+          },
+        ]
     }
-    read
+    record_text(recording([action]), ledger={ ..empty, entries, }, edit={
+      ..whole,
+      target: given,
+    })
   }
-  let on_device = read([rendered_on(on_iphone, for_iphone)])
-  assert_eq(@core.recorded_target(on_device, None, None), Ok(Some(ios)))
+  let on_device = rendered_on(on_iphone, for_iphone)
+  assert_eq(defined(bound(on_device, None, None)).0.target, Some(ios))
   // The same semantic actions, for a Mac flow named or kept.
-  assert_eq(@core.recorded_target(on_device, Some(mac), None), Ok(Some(mac)))
-  assert_eq(@core.recorded_target(on_device, None, Some(mac)), Ok(Some(mac)))
+  assert_eq(defined(bound(on_device, Some(mac), None)).0.target, Some(mac))
+  assert_eq(defined(bound(on_device, None, Some(mac))).0.target, Some(mac))
   // An iPhone's drawn on a Mac is no iPhone's: only a target named takes it.
-  let drawn_on_mac = read([rendered_on(on_mac, for_iphone)])
+  let drawn_on_mac = rendered_on(on_mac, for_iphone)
   assert_eq(
-    @core.recorded_target(drawn_on_mac, None, None),
-    Err(
-      "it was recorded for `ios/iphone` on ios on mac (compatibility, 26.2), a host that does not serve it: give `--target ios/iphone` to keep its actions for a flow replayed only on such a host, or record it again on one",
-    ),
+    refused(bound(drawn_on_mac, None, None)),
+    "`rec.json`: it was recorded for `ios/iphone` on ios on mac (compatibility, 26.2), a host that does not serve it: give `--target ios/iphone` to keep its actions for a flow replayed only on such a host, or record it again on one",
   )
-  assert_eq(@core.recorded_target(drawn_on_mac, Some(ios), None), Ok(Some(ios)))
-  // Unbound, or from before: bound to nothing, as before.
+  assert_eq(defined(bound(drawn_on_mac, Some(ios), None)).0.target, Some(ios))
+  // Unbound, or from before 1.2: bound to nothing.
   assert_eq(
-    @core.recorded_target(read([rendered_on(on_mac, "null")]), None, None),
-    Ok(None),
+    defined(bound(rendered_on(on_mac, "null"), None, None)).0.target,
+    None,
   )
-}
-
-///|
-test "a flow recorded on an iPhone is bound to it, one drawn on a Mac is refused until a target is named" {
-  let ledger : @ledger.Ledger = { entries: [], language: None, problems: [], }
-  let whole : @core.FlowEdit = {
-    ..unedited,
-    title: Some("t"),
-    description: Some("d"),
-    script: Some("e2e/new.spec.ts"),
-  }
-  let record = (action : String, edit : @core.FlowEdit) => {
-    @core.record_flow(
-      ".",
-      ledger,
-      "new",
-      "rec.json",
-      Some(recording([action])),
-      finding="as-recorded",
-      edit~,
-      substitutes=[],
-      scripts=[],
-      today="2026-12-13",
-    )
-  }
-  guard record(rendered_on(on_iphone, for_iphone), whole)
-    is Ok((Flow(entry~), writes, _, _)) else {
-    fail("not recorded")
-  }
-  assert_eq(
-    entry.flow.target,
-    Some({ platform: "ios", device_family: "iphone", compatibility: false, }),
-  )
-  let flow_json = writes.iter().find_first(w => w.0 == "qa/flows/new/flow.json")
-  assert_true(
-    flow_json.map(w => {
-      w.1
-      .stringify()
-      .contains("\"target\":{\"platform\":\"ios\",\"deviceFamily\":\"iphone\"}")
-    }) ==
-    Some(true),
-  )
-  guard record(rendered_on(on_mac, for_iphone), whole)
-    is Err(Refused(faults=[fault], ..)) else {
-    fail("not refused")
-  }
-  assert_eq(@help.Table::code(fault.code), "bad_trace")
-  assert_true(
-    fault.message.contains("give `--target ios/iphone`"),
-    msg=fault.message,
-  )
-  let named = {
-    ..whole,
-    target: Some({
-      platform: "ios",
-      device_family: "iphone",
-      compatibility: false,
-    }),
-  }
-  assert_true(record(rendered_on(on_mac, for_iphone), named) is Ok(_))
+  assert_eq(defined(bound(click, None, None)).0.target, None)
 }
 
 ///|
 test "a recording whose observation is not the profile's is refused" {
   let no_os = "{\"platform\":\"ios\",\"deviceFamily\":\"iphone\",\"environment\":\"device\"}"
   assert_eq(
-    @core.read_recording(recording([rendered_on(no_os, for_iphone)])),
-    Err(
-      "action 1 of the recording carries an observation that is not the profile's: `osVersion` is missing",
-    ),
+    refused(record_text(recording([rendered_on(no_os, for_iphone)]))),
+    "`rec.json`: action 1 of the recording carries an observation that is not the profile's: `osVersion` is missing",
   )
 }
 
 ///|
 test "a recorded script selects its scenario in the variant the session offers in the recorded locale and appearance, of any size" {
-  let text = recording([
-    acted(
-      "{\"kind\":\"click\",\"semanticId\":\"submit\",\"redacted\":false}", "{\"changed\":[\"status\"]}",
-    ),
-  ]).replace_all(
+  let text = recording([click]).replace_all(
     old="\"variant\":{\"locale\":\"en\"}",
     new="\"variant\":{\"locale\":\"en\",\"width\":393,\"height\":852,\"appearance\":\"light\"}",
   )
-  guard @core.read_recording(text) is Ok(read) else { fail("not read") }
-  let flow : @ledger.Flow = {
-    name: "new",
-    title: "t",
-    description: "d",
-    order: None,
-    engine: Scene,
-    script: Some("e2e/new.spec.ts"),
-    steps: @core.recording_steps(read),
-    target: None,
-  }
-  guard @core.recording_script(read, flow, "as-recorded", []) is Ok(script) else {
-    fail("no script")
-  }
+  let (_, script) = defined(record_text(text))
   assert_true(
     script.contains(
       "  await driver.moonlightSelect(\"conformance\", await offered(driver, \"conformance\", {\"locale\":\"en\",\"appearance\":\"light\"}));",
@@ -418,59 +367,44 @@ fn record_shared(
     },
     findings: [],
   }
-  @core.record_flow(
-    ".",
-    { entries: [entry], language: None, problems: [], },
-    flow,
-    "rec.json",
-    Some(recording(actions)),
-    finding="as-recorded",
+  record_text(
+    recording(actions),
+    ledger={ ..empty, entries: [entry], },
+    flow~,
     edit={
-      ..unedited,
+      ..whole,
       title: Some("On an iPad"),
-      description: Some("d"),
-      script: Some("e2e/new.spec.ts"),
       target: Some({
         platform: "ipados",
         device_family: "ipad",
         compatibility: false,
       }),
     },
-    substitutes=[],
     scripts=[{ path: "e2e/new.spec.ts", text: Some(kept), }],
-    today="2026-12-14",
   )
 }
 
 ///|
 test "a flow of another target recorded into a script another flow names keeps it when its actions and outcomes are the script's, and is refused naming the first difference when not" {
-  let click = (id : String) => {
+  let clicked = (id : String) => {
     acted(
       "{\"kind\":\"click\",\"semanticId\":\"\{id}\",\"redacted\":false}",
       "{\"changed\":[\"status\"]}",
     )
   }
-  guard record_click(
-      { entries: [], language: None, problems: [], },
-      "new",
-      "as-recorded",
-      {
-        ..unedited,
-        title: Some("On an iPhone"),
-        description: Some("d"),
-        script: Some("e2e/new.spec.ts"),
-      },
-    )
-    is Ok((_, _, _, kept)) else {
-    fail("not recorded")
-  }
-  guard record_shared("new-ipad", [click("submit")], kept)
+  let (_, kept) = defined(
+    record_text(recording([click]), edit={
+      ..whole,
+      title: Some("On an iPhone"),
+    }),
+  )
+  guard record_shared("new-ipad", [clicked("submit")], kept)
     is Ok((_, _, script, written)) else {
     fail("not recorded")
   }
   assert_eq(script, "e2e/new.spec.ts")
   assert_eq(written, kept)
-  guard record_shared("new-ipad", [click("cancel")], kept)
+  guard record_shared("new-ipad", [clicked("cancel")], kept)
     is Err(Refused(faults=[fault], ..)) else {
     fail("not refused")
   }
@@ -491,33 +425,17 @@ test "a flow of another target recorded into a script another flow names keeps i
 
 ///|
 test "a recording into a shared script is refused at the line where it differs, the finding its test is titled after among them" {
-  guard record_click(
-      { entries: [], language: None, problems: [], },
-      "new",
-      "as-recordee",
-      {
-        ..unedited,
-        title: Some("On an iPhone"),
-        description: Some("d"),
-        script: Some("e2e/new.spec.ts"),
-      },
-    )
-    is Ok((_, _, _, kept)) else {
-    fail("not recorded")
-  }
+  let (_, kept) = defined(
+    record_text(recording([click]), finding="as-recordee", edit={
+      ..whole,
+      title: Some("On an iPhone"),
+    }),
+  )
   guard kept.split("\n").to_array().search_by(l => l.has_prefix("test("))
     is Some(at) else {
     fail("no test line in \{kept}")
   }
-  guard record_shared(
-      "new-ipad",
-      [
-        acted(
-          "{\"kind\":\"click\",\"semanticId\":\"submit\",\"redacted\":false}", "{\"changed\":[\"status\"]}",
-        ),
-      ],
-      kept,
-    )
+  guard record_shared("new-ipad", [click], kept)
     is Err(Refused(faults=[fault], ..)) else {
     fail("not refused")
   }
@@ -551,31 +469,19 @@ fn record_variant(
     },
     findings: [],
   })
-  let click = acted(
-    "{\"kind\":\"click\",\"semanticId\":\"submit\",\"redacted\":false}", "{\"changed\":[\"status\"]}",
-  )
-  @core.record_flow(
-    ".",
-    { entries: FixedArray::from_array(entries), language: None, problems: [], },
-    flow,
-    "rec.json",
-    Some(
-      recording([click]).replace_all(
-        old="\"variant\":{\"locale\":\"en\"}",
-        new="\"variant\":{\"locale\":\"en\",\"width\":393,\"height\":852,\"appearance\":\"light\",\"id\":\"\{id}\"}",
-      ),
+  record_text(
+    recording([click]).replace_all(
+      old="\"variant\":{\"locale\":\"en\"}",
+      new="\"variant\":{\"locale\":\"en\",\"width\":393,\"height\":852,\"appearance\":\"light\",\"id\":\"\{id}\"}",
     ),
-    finding="as-recorded",
+    ledger={ ..empty, entries: FixedArray::from_array(entries), },
+    flow~,
     edit={
-      ..unedited,
+      ..whole,
       title: Some("On \{target}"),
-      description: Some("d"),
-      script: Some("e2e/new.spec.ts"),
       target: @ledger.Target::parse(target),
     },
-    substitutes=[],
     scripts=[{ path: "e2e/new.spec.ts", text: kept, }],
-    today="2026-12-15",
   )
 }
 

@@ -85,8 +85,6 @@ pub fn provider_refused(Int32, String, target? : @ledger.Target) -> String
 
 pub fn provider_status(@json.Json, target? : @ledger.Target) -> Result[Unit, String]
 
-pub fn read_recording(String) -> Result[Recording, String]
-
 pub fn read_trace(String, String?) -> Result[Trace, String]
 
 pub fn record(Request, @ledger.Ledger, String) -> (Answer, Array[(String, @json.Json)])
@@ -96,12 +94,6 @@ pub fn record_flow(String, @ledger.Ledger, String, String, String?, finding~ : S
 pub fn record_script(String, @ledger.Ledger, String, String, String?, finding~ : String, session~ : String?, substitutes~ : FixedArray[Substitute]) -> Result[(Answer, String, String), Answer]
 
 pub fn recorded_script(Trace, @ledger.Flow, String, FixedArray[Substitute]) -> Result[String, String]
-
-pub fn recorded_target(Recording, @ledger.Target?, @ledger.Target?, accept? : Bool) -> Result[@ledger.Target?, String]
-
-pub fn recording_script(Recording, @ledger.Flow, String, FixedArray[Substitute], ids? : Map[String, @json.Json]) -> Result[String, String]
-
-pub fn recording_steps(Recording) -> FixedArray[@ledger.Step]
 
 pub fn replayed(String, Array[(@ledger.Entry, Report)], String, handed? : Handed) -> (Answer, Array[(String, @json.Json)])
 
@@ -342,12 +334,6 @@ pub(all) enum IosVerb {
   BuildWda
 }
 
-#derive(Eq, @debug.Debug)
-pub(all) struct Outcome {
-  changed : Array[String]
-  focus : String?
-}
-
 pub struct Picture {
   flow : String
   step : @ledger.Step
@@ -371,15 +357,6 @@ pub(all) enum Quality {
 pub fn Quality::all() -> Array[Self]
 pub fn Quality::height(Self) -> Int32
 pub impl @help.Table for Quality
-
-#derive(Eq, @debug.Debug)
-pub(all) struct Recording {
-  scenario : String
-  variant : String
-  actions : Array[(Input, Outcome)]
-  target : @ledger.Target?
-  runtime : @ledger.Runtime?
-}
 
 #derive(Eq, @debug.Debug, @json.FromJson, @json.ToJson)
 pub(all) struct Rect {

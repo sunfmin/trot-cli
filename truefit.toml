@@ -407,13 +407,13 @@ check = ["test a replay record speaks for its flow only when it ran for the flow
 name = "recording-keeps-where-it-was-rendered"
 says = "**A recording keeps where it was rendered**: a host that changes during it is refused."
 source = "docs/adr/0012-scene-flows-bound-to-their-target.md:11"
-check = ["test a recording keeps where it was rendered, and a host that changed during it is refused", "test a recorded flow is bound to the target named, kept, or rendered on a host of it"]
+check = ["test a recording whose host changed during it is refused", "test a recorded flow is bound to the target named, kept, or rendered on a host of it"]
 
 [[promise]]
 name = "recorded-target-only-from-its-host"
 says = "Its target binds a flow only when it ran on a host of that target."
 source = "docs/adr/0012-scene-flows-bound-to-their-target.md:11"
-check = ["test a recorded flow is bound to the target named, kept, or rendered on a host of it", "test a flow recorded on an iPhone is bound to it, one drawn on a Mac is refused until a target is named"]
+check = ["test a recorded flow is bound to the target named, kept, or rendered on a host of it"]
 
 [[promise]]
 name = "a-flow-opts-in-to-compatibility-by-its-target"

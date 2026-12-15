@@ -40,10 +40,18 @@ async fn scenes(changes : Array[(String, String)]) -> String {
 }
 
 ///|
+/// The home of a run of the scenes at `dir`: beside them, outside the product
+/// as a home is, its name ending as theirs does in the pid of the test run
+/// that made it, which scripts/scratch-left.sh reads.
+fn home_of(dir : String) -> String {
+  dir.replace(old="trot-cli-scenes-", new="trot-cli-scenes-home-")
+}
+
+///|
 /// What a leased iOS run calls, and a scene run must not: each, on `PATH`
 /// first in the environment `away` answers, notes its call in
-/// `<dir>/.git/touched` and fails. `HOME` is `<dir>.home`, outside the
-/// product as a home is; `clean` removes both.
+/// `<dir>/.git/touched` and fails. `HOME` is `home_of`'s; `clean` removes
+/// both.
 async fn away(dir : String) -> Map[String, String] {
   let stubs = "\{dir}/.git/stubs"
   @fs.mkdir(stubs, recursive=true, allow_existing=true)
@@ -54,7 +62,7 @@ async fn away(dir : String) -> Map[String, String] {
     )
     @fs.chmod("\{stubs}/\{name}", 0o755)
   }
-  let home = "\{dir}.home"
+  let home = home_of(dir)
   @fs.mkdir(home, recursive=true, allow_existing=true)
   let path = @env.get_env_var("PATH").unwrap_or("")
   { "HOME": home, "PATH": "\{stubs}:\{path}" }
@@ -64,7 +72,7 @@ async fn away(dir : String) -> Map[String, String] {
 /// Removes the scenes at `dir` and the home `away` gave them.
 async fn clean(dir : String) -> Unit {
   @fs.remove(dir, recursive=true)
-  @fs.remove("\{dir}.home", recursive=true, allow_missing=true)
+  @fs.remove(home_of(dir), recursive=true, allow_missing=true)
 }
 
 ///|
