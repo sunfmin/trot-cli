@@ -1,0 +1,10 @@
+{
+  "tree": "e96aa4de4d16593e69c9ed26d00f6832e9b96082+d1fba762150c532c",
+  "lines": 459,
+  "serves": "trot-cli#55",
+  "considered": "help/request.mbt and the Arg fields it reads, and trot-cli's own Request in core/core.mbt with its JSON in core/json.mbt, which they could generate",
+  "reviewer": "agy:6588fe5e-1f54-482d-9748-d2f09ad548e1:gemini-4-neon-high",
+  "author": "claude-code:4247d664-0872-5d95-81e3-d99705764e6f:opus",
+  "cut": "help/request.mbt: delete this unused file (or reuse Help::request_source, Help::request, and Fields to replace and delete the hand-written Request JSON code in core/core.mbt and core/json.mbt); help/help.mbt: delete the unused field/key/verbs/own Arg plumbing, CommandHelp.request, and the field_faults call in check (keeping the non-empty default fix); help/moon.pkg: drop the json and string imports only used by help/request.mbt",
+  "answer": "Not cut: all of it is tide-cli's skeleton 27, which the task asks for as its upgrade writes it. Editing or deleting one of these files is the drift tide-cli doctor reports, and the next upgrade would undo a deletion. Generating trot-cli's Request from its arguments would reshape core/core.mbt, core/json.mbt and the manual, a change of its own outside this issue."
+}
