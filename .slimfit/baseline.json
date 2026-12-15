@@ -1,12 +1,12 @@
 {
   "suites": {
     "moonbit": {
-      "prod_lines": 9014,
-      "test_lines": 6119,
-      "tests": 181,
+      "prod_lines": 9473,
+      "test_lines": 6180,
+      "tests": 187,
       "failures": 0,
       "test_seconds": 3.342,
-      "covered_lines": 2244,
+      "covered_lines": 2336,
       "uncovered_lines": 193
     }
   },
@@ -169,22 +169,6 @@
     },
     {
       "suite": "moonbit",
-      "file": "help/help.mbt",
-      "start": 618,
-      "end": 625,
-      "hash": "8eaeb9b70ef0d48e",
-      "reason": "tide-cli's generated skeleton (\"do not edit\"): the fault of a command there is not, which trot-cli never reaches: its one caller, Help::parse, names only a command the manual has"
-    },
-    {
-      "suite": "moonbit",
-      "file": "help/help.mbt",
-      "start": 662,
-      "end": 679,
-      "hash": "c888c995a0e62d3e",
-      "reason": "tide-cli's generated skeleton (\"do not edit\"): Help::paths gives each command a server's path, and trot-cli serves none, so it has no caller here; deleting it would be undone by the next tide-cli regeneration"
-    },
-    {
-      "suite": "moonbit",
       "file": "service/replay.mbt",
       "start": 25,
       "end": 58,
@@ -270,6 +254,54 @@
       "end": 521,
       "hash": "76eb1aa0b3b32fad",
       "reason": "run through the built program by cmd/main/scene_wbtest.mbt: \"scene record: the fixture's scripts are what recording their traces writes\" asserts the Scripted answer (session, inputs, expects), \"scene record: what no script can replay is refused, naming what it lacks\" each bad_trace and no_finding. The refusals before a trace is read (a ledger that does not read, no_flow, no_script) core/record_test.mbt asserts in process"
+    },
+    {
+      "suite": "moonbit",
+      "file": "help/request.mbt",
+      "start": 71,
+      "end": 496,
+      "hash": "6da3d11a0344aeb7",
+      "reason": "tide-cli's generated skeleton, rewritten by its upgrade: it writes and reads the Request a tool declares by its arguments' fields, and trot-cli's Request is its own (core/core.mbt, core/json.mbt), so it has no caller here; deleting it would be undone by the next upgrade"
+    },
+    {
+      "suite": "moonbit",
+      "file": "help/request.mbt",
+      "start": 511,
+      "end": 540,
+      "hash": "6f64f86ea2501934",
+      "reason": "tide-cli's generated skeleton, rewritten by its upgrade: it writes and reads the Request a tool declares by its arguments' fields, and trot-cli's Request is its own (core/core.mbt, core/json.mbt), so it has no caller here; deleting it would be undone by the next upgrade"
+    },
+    {
+      "suite": "moonbit",
+      "file": "help/request.mbt",
+      "start": 40,
+      "end": 51,
+      "hash": "205ffa50abf2b264",
+      "reason": "tide-cli's generated skeleton, rewritten by its upgrade: it writes and reads the Request a tool declares by its arguments' fields, and trot-cli's Request is its own (core/core.mbt, core/json.mbt), so it has no caller here; deleting it would be undone by the next upgrade"
+    },
+    {
+      "suite": "moonbit",
+      "file": "help/request.mbt",
+      "start": 21,
+      "end": 27,
+      "hash": "5bfd4e31cd1496c9",
+      "reason": "tide-cli's generated skeleton, rewritten by its upgrade: it writes and reads the Request a tool declares by its arguments' fields, and trot-cli's Request is its own (core/core.mbt, core/json.mbt), so it has no caller here; deleting it would be undone by the next upgrade"
+    },
+    {
+      "suite": "moonbit",
+      "file": "help/help.mbt",
+      "start": 658,
+      "end": 665,
+      "hash": "8eaeb9b70ef0d48e",
+      "reason": "tide-cli's generated skeleton, rewritten by its upgrade: the fault of a command there is not, which trot-cli never reaches: its one caller, Help::parse, names only a command the manual has"
+    },
+    {
+      "suite": "moonbit",
+      "file": "help/help.mbt",
+      "start": 702,
+      "end": 719,
+      "hash": "c888c995a0e62d3e",
+      "reason": "tide-cli's generated skeleton, rewritten by its upgrade: Help::paths gives each command a server's path, and trot-cli serves none, so it has no caller here; deleting it would be undone by the next upgrade"
     }
   ],
   "kept_levels": [
@@ -288,8 +320,8 @@
   ],
   "measured": {
     "moonbit": {
-      "uncovered_lines": 1152,
-      "test_seconds": 153.191
+      "uncovered_lines": 1255,
+      "test_seconds": 147.583
     }
   }
 }
