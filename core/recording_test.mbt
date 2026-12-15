@@ -659,7 +659,7 @@ test "a script two flows of one target share is recorded in one variant: another
   assert_eq(@help.Table::code(fault.code), "bad_trace")
   assert_true(
     fault.message.contains(
-      "`new` starts it in the variant `iphone-large` on `ios/iphone`",
+      "`new` starts it on `ios/iphone` in the variant of the id \"iphone-large\", this recording in that of \"iphone-accessibility3\"",
     ),
     msg=fault.message,
   )

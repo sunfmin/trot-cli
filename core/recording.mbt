@@ -283,19 +283,19 @@ pub fn recording_script(
 
 ///|
 /// What a script selects the recorded variant by, as JSON text, and the
-/// variant's `id`, if its provider gives one. The size is the target's, an
+/// variant's `id`, null when its provider gives none. The size is the target's, an
 /// iPhone's on an iPhone and a Mac window's on a Mac, and the id names that
 /// display: neither is among what it selects by, so one script serves the
 /// flows of every target.
-fn starting(recording : Recording) -> (String, String?) {
+fn starting(recording : Recording) -> (String, Json) {
   let kept : Map[String, Json] = Map([])
-  let mut id = None
+  let mut id = Json::null()
   let parsed = Some(@json.parse(recording.variant)) catch { _ => None }
   if parsed is Some(Object(fields)) {
     for key, value in fields {
       match (key, value) {
         ("width" | "height", _) => ()
-        ("id", String(text)) => id = Some(text)
+        ("id", _) => id = value
         _ => kept[key] = value
       }
     }
@@ -512,26 +512,23 @@ pub fn record_flow(
   let ids = kept.map(recorded_ids).unwrap_or(Map([]))
   // The id names a display of the target it was recorded on, whichever the
   // flow is bound to.
-  let on = (if recording.target is None {
-    defined.target
-  } else {
-    recording.target
-  }).map(target => target.code())
+  let on = recording.target
+    .map_or(defined.target, t => Some(t))
+    .map(t => t.code())
   let key = on.unwrap_or("unbound")
-  let id = starting(recording).1.map(Json::string)
-  if ids.get(key) is Some(String(there) as other) &&
-    id != Some(other) &&
-    sharers
-    .iter()
-    .find_first(other => other.flow.target.map(t => t.code()) == on)
-    is Some(sharer) {
+  let (_, id) = starting(recording)
+  if ids.get(key) is Some(there) &&
+    there != id &&
+    sharers.iter().find_first(s => s.flow.target.map(t => t.code()) == on)
+    is Some({ flow: { name, .. }, .. }) {
     return bad(
-      "`\{script}` is the script of `\{sharer.flow.name}` too, and `\{sharer.flow.name}` starts it in the variant `\{there}` on `\{key}`, not in this recording's: record it in that variant, or give another `--script`",
+      "`\{script}` is the script of `\{name}` too, and `\{name}` starts it on `\{key}` in the variant of the id \{there.stringify()}, this recording in that of \{id.stringify()}: record it in that variant, or give another `--script`",
     )
   }
-  match id {
-    Some(id) => ids[key] = id
-    None => ids.remove(key)
+  if id is Null {
+    ids.remove(key)
+  } else {
+    ids[key] = id
   }
   let written = match
     recording_script(recording, defined, finding, substitutes, ids~) {
