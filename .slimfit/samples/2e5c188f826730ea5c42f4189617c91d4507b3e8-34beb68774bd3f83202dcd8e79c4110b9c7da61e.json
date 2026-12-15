@@ -1,0 +1,34 @@
+{
+  "tip": "2e5c188f826730ea5c42f4189617c91d4507b3e8",
+  "from": "34beb68774bd3f83202dcd8e79c4110b9c7da61e",
+  "pool": 74,
+  "drawn": {
+    "moonbit": [
+      {
+        "name": "help/request.mbt:525:10: replace !verbs.contains(v) with true in field_faults [m-d5a2298e5f539123]",
+        "outcome": "survived",
+        "at": "525:10"
+      },
+      {
+        "name": "help/request.mbt:277:8: replace verbed with false in Help::request_source [m-47feb31b88d61132]",
+        "outcome": "survived",
+        "at": "277:8"
+      },
+      {
+        "name": "help/request.mbt:111:44: replace + with - in doc [m-0aa198c3038c8364]",
+        "outcome": "survived",
+        "at": "111:44"
+      },
+      {
+        "name": "help/request.mbt:111:23: replace && with || in doc [m-d5910f760a9a25d9]",
+        "outcome": "survived",
+        "at": "111:23"
+      },
+      {
+        "name": "help/request.mbt:111:8: replace line != prefix && line.length() + 1 + word.length() > 80 with false in doc [m-cf750576ddd3192a]",
+        "outcome": "survived",
+        "at": "111:8"
+      }
+    ]
+  }
+}

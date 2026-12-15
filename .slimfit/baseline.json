@@ -2,15 +2,23 @@
   "suites": {
     "moonbit": {
       "prod_lines": 9473,
-      "test_lines": 6180,
-      "tests": 187,
+      "test_lines": 6292,
+      "tests": 190,
       "failures": 0,
       "test_seconds": 3.342,
-      "covered_lines": 2336,
+      "covered_lines": 2449,
       "uncovered_lines": 193
     }
   },
-  "loosened": [],
+  "loosened": [
+    {
+      "suite": "moonbit",
+      "metric": "survived_mutants",
+      "from": 0.0,
+      "to": 1.0,
+      "reason": "scratch/scratch.mbt remove, @fs.exists(\"/bin/rm\") replaced with true: every host this gate runs on is a Mac, where /bin/rm always exists, so the two are one program there; the other branch is for Windows (Git Bash), which no test here can reach, and the path is absolute, so no test can hide it. The file is tide-cli's skeleton, changed there"
+    }
+  ],
   "kept": [],
   "kept_files": [
     {
@@ -257,38 +265,6 @@
     },
     {
       "suite": "moonbit",
-      "file": "help/request.mbt",
-      "start": 71,
-      "end": 496,
-      "hash": "6da3d11a0344aeb7",
-      "reason": "tide-cli's generated skeleton, rewritten by its upgrade: it writes and reads the Request a tool declares by its arguments' fields, and trot-cli's Request is its own (core/core.mbt, core/json.mbt), so it has no caller here; deleting it would be undone by the next upgrade"
-    },
-    {
-      "suite": "moonbit",
-      "file": "help/request.mbt",
-      "start": 511,
-      "end": 540,
-      "hash": "6f64f86ea2501934",
-      "reason": "tide-cli's generated skeleton, rewritten by its upgrade: it writes and reads the Request a tool declares by its arguments' fields, and trot-cli's Request is its own (core/core.mbt, core/json.mbt), so it has no caller here; deleting it would be undone by the next upgrade"
-    },
-    {
-      "suite": "moonbit",
-      "file": "help/request.mbt",
-      "start": 40,
-      "end": 51,
-      "hash": "205ffa50abf2b264",
-      "reason": "tide-cli's generated skeleton, rewritten by its upgrade: it writes and reads the Request a tool declares by its arguments' fields, and trot-cli's Request is its own (core/core.mbt, core/json.mbt), so it has no caller here; deleting it would be undone by the next upgrade"
-    },
-    {
-      "suite": "moonbit",
-      "file": "help/request.mbt",
-      "start": 21,
-      "end": 27,
-      "hash": "5bfd4e31cd1496c9",
-      "reason": "tide-cli's generated skeleton, rewritten by its upgrade: it writes and reads the Request a tool declares by its arguments' fields, and trot-cli's Request is its own (core/core.mbt, core/json.mbt), so it has no caller here; deleting it would be undone by the next upgrade"
-    },
-    {
-      "suite": "moonbit",
       "file": "help/help.mbt",
       "start": 658,
       "end": 665,
@@ -320,8 +296,8 @@
   ],
   "measured": {
     "moonbit": {
-      "uncovered_lines": 1255,
-      "test_seconds": 147.583
+      "uncovered_lines": 1142,
+      "test_seconds": 149.569
     }
   }
 }
