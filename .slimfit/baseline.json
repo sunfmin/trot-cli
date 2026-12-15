@@ -140,6 +140,14 @@
       "commits_90d": 10,
       "commits_total": 10,
       "reason": "Deepened: record_flow is its whole interface. The recording, its outcomes, target, steps and script, four functions and two types that only tests reached, are private now, and core/recording_test.mbt crosses record_flow as service does. The churn was what a recording is bound to and how flows share a script (ADR 0011 to 0015), a rule at a time, all behind that one call; splitting the file would part the script's writer from the reader of what a shared one keeps"
+    },
+    {
+      "suite": "moonbit",
+      "file": "core/ios.mbt",
+      "prod_lines": 299,
+      "commits_90d": 6,
+      "commits_total": 6,
+      "reason": "Deep enough: elements hides WebDriverAgent's whole tree behind one call (what is worth reading, what repeats, the selector that finds one element and no other, else where to tap), new_session and Session::attach the capabilities a run beside others needs, Wda::missing each lack and its fix. The calls stay apart because service does I/O between them (the pool, Appium, osascript). About 35 lines are the picture's JavaScript. The churn was sessions, the picture and WebDriverAgent's build added one at a time"
     }
   ],
   "kept_spans": [
