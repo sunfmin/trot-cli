@@ -1,0 +1,28 @@
+{
+  "tree": "534e19f83e9ecb8bd58df9e8686a20b06fb2617d+008e2a2e139c733c",
+  "picker": "agy:1a84d41c-668e-4f20-8727-f0c5b69124f5:gemini-4-neon-high",
+  "author": "claude-code:ea5be7de-27fa-5822-a632-77a00d9404c5:opus",
+  "picks": {
+    "moonbit": [
+      {
+        "name": "core/recording.mbt:510:45: replace && with || in record_flow [m-ae17b857c7943873]",
+        "why": "Tests only pass a single matching script and none re-records a solo flow with stale target ids on disk, so loading kept on either branch likely survives.",
+        "outcome": "killed",
+        "first_outcome": "killed"
+      },
+      {
+        "name": "core/recording.mbt:528:27: replace id is Null with false in record_flow [m-bc70c6e7bb3dbc7e]",
+        "why": "No new test records a variant without an id or clears an existing target's id, so writing a null entry into recordedIds may go unnoticed.",
+        "outcome": "killed",
+        "first_outcome": "killed"
+      },
+      {
+        "name": "core/recording.mbt:566:54: replace + with - in opened [m-2399a607b6caacce]",
+        "why": "Shifting the split back across the shared semicolon and newline before test( keeps opening + kept and the error line offset identical whenever both openings end the same way.",
+        "outcome": "killed",
+        "first_outcome": "survived"
+      }
+    ]
+  },
+  "added_lines": 76
+}
