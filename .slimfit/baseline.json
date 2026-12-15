@@ -222,6 +222,14 @@
       "end": 274,
       "hash": "5a720e9cea635b47",
       "reason": "run through the built program by the cmd/main tests that start it: main_wbtest.mbt (the \"check: ...\" rules hold the walk and the scripts read, \"flow list and show answer the ledger's flows\", the \"doctor ...\" tests qa/up.sh, package.json and node_modules), explore_wbtest.mbt (\"explore begin: a repository's first flow, and every field it lacks\" holds the files written), lightbox_wbtest.mbt (\"lightbox flows: ...\", \"flow import: ...\") and scene_wbtest.mbt (\"scene record: ...\": a trace by either path, the script written, nothing written on a refusal). It only reads and writes the product's files and hands each request to core, which decides every answer"
+    },
+    {
+      "suite": "moonbit",
+      "file": "core/product.mbt",
+      "start": 237,
+      "end": 280,
+      "hash": "4e159440a9579bf1",
+      "reason": "run through the built program by the \"doctor ...\" tests of cmd/main/main_wbtest.mbt, which assert each finding of a package and its fix: not in package.json, pinned as a range, Appium of another major, not installed, installed at another version; and \"scene doctor: the profile's package is pinned at a whole commit\" (scene_wbtest.mbt). What no test asserted, an agent-xcode that does not run and a package.json that is not JSON, core/product_test.mbt asserts in process"
     }
   ],
   "kept_levels": [
