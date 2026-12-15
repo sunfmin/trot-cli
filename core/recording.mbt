@@ -314,9 +314,10 @@ let ids_prefix : String = "const recordedIds = "
 /// kept them.
 fn recorded_ids(script : String) -> Map[String, Json] {
   for line in script.split("\n") {
-    if line.strip_prefix(ids_prefix) is Some(rest) &&
-      rest.strip_suffix(";") is Some(json) {
-      let parsed = Some(@json.parse(json)) catch { _ => None }
+    if line.strip_prefix(ids_prefix) is Some(rest) {
+      let parsed = Some(@json.parse(rest.trim_end(chars=";"))) catch {
+        _ => None
+      }
       if parsed is Some(Object(ids)) {
         return ids
       }
@@ -504,11 +505,10 @@ pub fn record_flow(
       other.flow.name != flow && other.flow.script == Some(script)
     })
     .to_array()
-  let kept = if sharers.is_empty() {
-    None
-  } else {
-    scripts.iter().find_first(file => file.path == script).bind(f => f.text)
-  }
+  let kept = scripts
+    .iter()
+    .find_first(file => file.path == script && !sharers.is_empty())
+    .bind(file => file.text)
   let ids = kept.map(recorded_ids).unwrap_or(Map([]))
   // The id names a display of the target it was recorded on, whichever the
   // flow is bound to.
@@ -525,11 +525,7 @@ pub fn record_flow(
       "`\{script}` is the script of `\{name}` too, and `\{name}` starts it on `\{key}` in the variant of the id \{there.stringify()}, this recording in that of \{id.stringify()}: record it in that variant, or give another `--script`",
     )
   }
-  if id is Null {
-    ids.remove(key)
-  } else {
-    ids[key] = id
-  }
+  ids.update(key, _ => if id is Null { None } else { Some(id) })
   let written = match
     recording_script(recording, defined, finding, substitutes, ids~) {
     Ok(written) => written
@@ -568,10 +564,7 @@ pub fn record_flow(
 /// and written anew by each recording, and its test.
 fn opened(script : String) -> (String, String) {
   let at = script.find("\ntest(").map_or(0, at => at + 1)
-  (
-    script.clamped_view(end=at).to_owned(),
-    script.clamped_view(start=at).to_owned(),
-  )
+  (script[:at].to_owned(), script[at:].to_owned())
 }
 
 ///|
