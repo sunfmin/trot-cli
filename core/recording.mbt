@@ -6,8 +6,7 @@
 /// rendered, as each action's state observed it (profile 1.2): the target
 /// its session was bound to, if any, and the runtime; `None` for a recording
 /// from before, of unknown provenance.
-#derive(Eq, Debug)
-pub(all) struct Recording {
+priv struct Recording {
   scenario : String
   variant : String
   actions : Array[(Input, Outcome)]
@@ -47,15 +46,14 @@ fn rendered(
 /// What an action changed, as the profile's Outcome says: the semantic IDs
 /// whose state changed, sorted by code unit, and the control focused after,
 /// if any.
-#derive(Eq, Debug)
-pub(all) struct Outcome {
+priv struct Outcome {
   changed : Array[String]
   focus : String?
 }
 
 ///|
 /// The recording `text` holds, or why it is none a script can replay.
-pub fn read_recording(text : String) -> Result[Recording, String] {
+fn read_recording(text : String) -> Result[Recording, String] {
   let json = @json.parse(text) catch {
     _ => return Err("the recording is not JSON")
   }
@@ -158,11 +156,11 @@ fn where_(here : (@ledger.Target?, @ledger.Runtime)?) -> String {
 /// bound to a target and rendered on a host that does not serve it, an
 /// iPhone's drawn on a Mac, is no evidence of that target: its actions are
 /// kept only for a target named.
-pub fn recorded_target(
+fn recorded_target(
   recording : Recording,
   given : @ledger.Target?,
   kept : @ledger.Target?,
-  accept? : Bool,
+  accept : Bool?,
 ) -> Result[@ledger.Target?, String] {
   if given is Some(_) {
     return Ok(given)
@@ -189,7 +187,7 @@ pub fn recorded_target(
 /// The steps of a flow recorded as `recording`, one per action: named by its
 /// place, kind and control, described by its outcome, on the scenario's
 /// screen.
-pub fn recording_steps(recording : Recording) -> FixedArray[@ledger.Step] {
+fn recording_steps(recording : Recording) -> FixedArray[@ledger.Step] {
   FixedArray::from_array(
     recording.actions.mapi((i, one) => {
       let (input, outcome) = one
@@ -230,12 +228,12 @@ fn outcome_json(outcome : Outcome) -> String {
 /// `finding`, typing for each sensitive input the fixture's text
 /// `substitutes` gives for its control, and telling the variants of a session
 /// apart by the `ids` of its targets; or why there is none.
-pub fn recording_script(
+fn recording_script(
   recording : Recording,
   flow : @ledger.Flow,
   finding : String,
   substitutes : FixedArray[Substitute],
-  ids~ : Map[String, Json] = Map([]),
+  ids : Map[String, Json],
 ) -> Result[String, String] {
   if stray_substitute(substitutes, recording.actions.map(one => one.0))
     is Some(id) {
@@ -449,7 +447,7 @@ pub fn record_flow(
       recording,
       edit.target,
       old.bind(entry => entry.flow.target),
-      accept?=edit.accept,
+      edit.accept,
     ) {
     Ok(target) => target
     Err(why) => return bad(why)
@@ -527,7 +525,7 @@ pub fn record_flow(
   }
   ids.update(key, _ => if id is Null { None } else { Some(id) })
   let written = match
-    recording_script(recording, defined, finding, substitutes, ids~) {
+    recording_script(recording, defined, finding, substitutes, ids) {
     Ok(written) => written
     Err(why) => return bad(why)
   }
