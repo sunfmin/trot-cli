@@ -148,6 +148,14 @@
       "commits_90d": 6,
       "commits_total": 6,
       "reason": "Deep enough: elements hides WebDriverAgent's whole tree behind one call (what is worth reading, what repeats, the selector that finds one element and no other, else where to tap), new_session and Session::attach the capabilities a run beside others needs, Wda::missing each lack and its fix. The calls stay apart because service does I/O between them (the pool, Appium, osascript). About 35 lines are the picture's JavaScript. The churn was sessions, the picture and WebDriverAgent's build added one at a time"
+    },
+    {
+      "suite": "moonbit",
+      "file": "core/scene.mbt",
+      "prod_lines": 237,
+      "commits_90d": 6,
+      "commits_total": 6,
+      "reason": "Deep enough: provider_status, scene_session and SceneSession::serves hold the profile's rules of versions, targets, runtimes and the compatibility opt-in, and answer Ok or why not, which provider_refused alone turns into the message and its fix. scene_session and serves cannot be one call: service deletes the session a provider opened on a host that does not serve the target, so it must hold it when refused. The churn was the profile moving from 1.0 to 1.3 (ADR 0009, 0012, 0013), a rule at a time"
     }
   ],
   "kept_spans": [
