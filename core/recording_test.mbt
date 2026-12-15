@@ -671,10 +671,14 @@ test "a script shared since before it kept ids takes the opening recorded now, i
     is Ok((_, _, _, kept)) else {
     fail("not recorded")
   }
-  let older = kept.replace(
-    old="const recordedIds = {\"ios/iphone\":\"iphone-large\"};\n",
-    new="",
-  )
+  // Its opening ended otherwise too: none of it is held to today's.
+  assert_true(kept.contains("\n\ntest("), msg=kept)
+  let older = kept
+    .replace(
+      old="const recordedIds = {\"ios/iphone\":\"iphone-large\"};\n",
+      new="",
+    )
+    .replace(old="\n\ntest(", new="\ntest(")
   guard record_variant("new-ipad", "ipados/ipad", "ipad-large", Some(older), [
       ("new", "ios/iphone"),
     ])

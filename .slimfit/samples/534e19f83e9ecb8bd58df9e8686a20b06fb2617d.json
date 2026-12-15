@@ -1,0 +1,29 @@
+{
+  "tip": "534e19f83e9ecb8bd58df9e8686a20b06fb2617d",
+  "from": "393c58813fe0d0ea0e0dfba96928ddcc1bee261b",
+  "pool": 19,
+  "drawn": {
+    "moonbit": [
+      {
+        "name": "core/recording.mbt:510:35: replace == with != in record_flow [m-efe6377a68120564]",
+        "outcome": "killed"
+      },
+      {
+        "name": "core/recording.mbt:275:22: replace + with - in recording_script [m-585942acf0a65148]",
+        "outcome": "unviable"
+      },
+      {
+        "name": "core/recording.mbt:520:6: replace ids.get(key) is Some(there) && there != id && sharers.iter().find_first(s => s.flow.target.map(t => t.code()) == on) is Some({ flow: { name, .. }, .. }) with true in record_flow [m-9d4ba953262ecbc4]",
+        "outcome": "unviable"
+      },
+      {
+        "name": "core/recording.mbt:522:69: replace == with != in record_flow [m-5acb5dc2c18e6448]",
+        "outcome": "killed"
+      },
+      {
+        "name": "core/recording.mbt:276:56: replace + with - in recording_script [m-9d4192e49b5c8a82]",
+        "outcome": "unviable"
+      }
+    ]
+  }
+}
