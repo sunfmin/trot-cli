@@ -48,6 +48,45 @@ async test "the recorded reports are what the pinned Playwright writes" {
 }
 
 ///|
+/// What `testdata/playwright/reported` prints of a report whose one message
+/// is a call log that looked `count` times and saw `saw`, its lines indented
+/// as the pinned Playwright's `compressCallLog` does: those under the count
+/// by its width, the one after them not.
+async fn reported_of(count : Int32, saw : String) -> String {
+  let dir = @fs.realpath(@fs.tmpdir(prefix="trot-cli-test-"))
+  defer @fs.remove(dir, recursive=true)
+  ignore(
+    sh(
+      "\{module_root()}/testdata/playwright",
+      "cp reported playwright '\{dir}'",
+    ),
+  )
+  let under = " ".repeat("\{count} × ".length() - 2)
+  let dim = "\u{1b}[2m"
+  let message = [
+    "Call log:",
+    "\{dim}  - waiting for locator('#total')",
+    "\{dim}    \{count} × locator resolved to <span>",
+    "\{dim}    \{under}- unexpected value \"\{saw}\"",
+    "\{dim}    - 12 × 3 is in the page",
+  ].join("\n")
+  let report : Json = { "errors": [{ "message": message }] }
+  @fs.mkdir("\{dir}/log")
+  @fs.write_text("\{dir}/log/recorded.json", report.stringify())
+  sh(dir, "./reported ./playwright log")
+}
+
+///|
+async test "a recorded report is the same however often Playwright looked, and no other change is" {
+  let once = reported_of(9, "$10")
+  assert_eq(reported_of(10, "$10"), once)
+  assert_eq(reported_of(123, "$10"), once)
+  assert_true(once.contains("    N × locator resolved"))
+  assert_true(once.contains("    - 12 × 3 is in the page"))
+  assert_not_eq(reported_of(10, "$11"), once)
+}
+
+///|
 /// A git repository of the shop in a new temp directory, `changes` written
 /// over its files, all committed; its node_modules the fixture's.
 async fn shop(changes : Array[(String, String)]) -> String {
