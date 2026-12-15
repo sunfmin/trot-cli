@@ -230,6 +230,22 @@
       "end": 280,
       "hash": "4e159440a9579bf1",
       "reason": "run through the built program by the \"doctor ...\" tests of cmd/main/main_wbtest.mbt, which assert each finding of a package and its fix: not in package.json, pinned as a range, Appium of another major, not installed, installed at another version; and \"scene doctor: the profile's package is pinned at a whole commit\" (scene_wbtest.mbt). What no test asserted, an agent-xcode that does not run and a package.json that is not JSON, core/product_test.mbt asserts in process"
+    },
+    {
+      "suite": "moonbit",
+      "file": "core/record.mbt",
+      "start": 376,
+      "end": 413,
+      "hash": "c78e10613795a4fa",
+      "reason": "run through the built program by cmd/main/scene_wbtest.mbt \"scene record: the fixture's scripts are what recording their traces writes\" (the whole script, byte for byte against the fixture) and \"scene record: what no script can replay is refused, naming what it lacks\" (a stray or missing substitute)"
+    },
+    {
+      "suite": "moonbit",
+      "file": "core/record.mbt",
+      "start": 489,
+      "end": 521,
+      "hash": "76eb1aa0b3b32fad",
+      "reason": "run through the built program by cmd/main/scene_wbtest.mbt: \"scene record: the fixture's scripts are what recording their traces writes\" asserts the Scripted answer (session, inputs, expects), \"scene record: what no script can replay is refused, naming what it lacks\" each bad_trace and no_finding. The refusals before a trace is read (a ledger that does not read, no_flow, no_script) core/record_test.mbt asserts in process"
     }
   ],
   "kept_levels": [

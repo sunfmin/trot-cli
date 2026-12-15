@@ -31,3 +31,46 @@ test "a trace whose variant changes midway is no one flow" {
   }
   assert_true(why.contains("change the scenario or its variant"), msg=why)
 }
+
+///|
+test "a trace is recorded only into a ledger that reads, for a flow of it that names a script" {
+  let entry = checkout(None)
+  let scene = { ..entry, flow: { ..entry.flow, engine: Scene, }, }
+  let whole : @ledger.Ledger = {
+    entries: [scene],
+    language: None,
+    problems: [],
+  }
+  let broken = {
+    ..whole,
+    problems: [
+      { rule: StrayFile, file: "qa/a.png", message: "stray", fix: "delete it", },
+    ],
+  }
+  let draft = {
+    ..whole,
+    entries: [{ ..scene, flow: { ..scene.flow, script: None, }, }],
+  }
+  let cases : Array[(@ledger.Ledger, String, String)] = [
+    (broken, "checkout", "stray_file"),
+    (whole, "nope", "no_flow"),
+    (draft, "checkout", "no_script"),
+  ]
+  for one in cases {
+    let (ledger, flow, code) = one
+    let refused = @core.record_script(
+      ".",
+      ledger,
+      flow,
+      "t.jsonl",
+      None,
+      finding="pay-shown",
+      session=None,
+      substitutes=[],
+    )
+    guard refused is Err(Refused(faults=[fault], ..)) else {
+      fail("not refused: \{code}")
+    }
+    assert_eq(@help.Table::code(fault.code), code)
+  }
+}
