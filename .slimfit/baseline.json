@@ -214,6 +214,14 @@
       "end": 659,
       "hash": "4ceaa28ba7023119",
       "reason": "run through the built program by the cmd/main tests that start it: replay_wbtest.mbt (\"replay: the fixture shop answers each flow's verdict and records it\", \"replay: a product that never answers ends setup-failed within the bound and its group is gone\", \"replay: a tree with changes not committed is refused\", \"replay: each flow has a product of its own as its trial had\"), beside_wbtest.mbt (run_each: which runs go beside each other, and their order), explore_wbtest.mbt (trial), fix_wbtest.mbt (fix), lightbox_wbtest.mbt (\"replay --lightbox: ...\", \"explore review: ...\": hand, review) and target_wbtest.mbt (a host that changes under a run is setup-failed). It starts and stops real processes (the product, Playwright, git, lightbox), which a fast test cannot; what it decides of their answers is core's, under core/replay_test.mbt"
+    },
+    {
+      "suite": "moonbit",
+      "file": "service/service.mbt",
+      "start": 15,
+      "end": 274,
+      "hash": "5a720e9cea635b47",
+      "reason": "run through the built program by the cmd/main tests that start it: main_wbtest.mbt (the \"check: ...\" rules hold the walk and the scripts read, \"flow list and show answer the ledger's flows\", the \"doctor ...\" tests qa/up.sh, package.json and node_modules), explore_wbtest.mbt (\"explore begin: a repository's first flow, and every field it lacks\" holds the files written), lightbox_wbtest.mbt (\"lightbox flows: ...\", \"flow import: ...\") and scene_wbtest.mbt (\"scene record: ...\": a trace by either path, the script written, nothing written on a refusal). It only reads and writes the product's files and hands each request to core, which decides every answer"
     }
   ],
   "kept_levels": [
