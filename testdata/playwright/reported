@@ -19,7 +19,24 @@ fi
 PLAYWRIGHT_JSON_OUTPUT_NAME=report.json "$playwright" test --reporter=json >&2 || true
 # Where it ran, how often it looked and how long a test took differ from
 # run to run: each duration is written 1, so it is there and stays the same.
-node -p 'JSON.stringify(JSON.parse(fs.readFileSync("report.json")), [
+# How often it looked is written N in a call log ("12 × locator resolved"),
+# and the lines Playwright indents by that count's width as under one digit.
+node -p '
+const looked = text => {
+  let under = Infinity, wider = 0;
+  return text.split("\n").map(line => {
+    const [, dim, indent, count] = line.match(/^((?:\x1b\[2m)?)( *)(?:(\d+) × )?/);
+    if (count) {
+      under = indent.length + count.length + 1;
+      wider = count.length - 1;
+      return dim + indent + "N" + line.slice(dim.length + indent.length + count.length);
+    }
+    if (indent.length < under) under = Infinity;
+    return under < Infinity ? dim + line.slice(dim.length + wider) : line;
+  }).join("\n");
+};
+const report = JSON.parse(fs.readFileSync("report.json"), (_, value) => typeof value === "string" ? looked(value) : value);
+JSON.stringify(report, [
   "config", "version", "suites", "specs", "title", "file", "tests", "annotations", "type", "description", "duration",
   "results", "status", "error", "errors", "message", "attachments", "name", "contentType", "body",
-], 1)' | sed "s|$work/||g; s/[0-9][0-9]* × /N × /g; s/\"duration\": [0-9.]*/\"duration\": 1/g"
+], 1)' | sed "s|$work/||g; s/\"duration\": [0-9.]*/\"duration\": 1/g"
