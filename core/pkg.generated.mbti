@@ -99,7 +99,7 @@ pub fn recorded_script(Trace, @ledger.Flow, String, FixedArray[Substitute]) -> R
 
 pub fn recorded_target(Recording, @ledger.Target?, @ledger.Target?, accept? : Bool) -> Result[@ledger.Target?, String]
 
-pub fn recording_script(Recording, @ledger.Flow, String, FixedArray[Substitute]) -> Result[String, String]
+pub fn recording_script(Recording, @ledger.Flow, String, FixedArray[Substitute], ids? : Map[String, @json.Json]) -> Result[String, String]
 
 pub fn recording_steps(Recording) -> FixedArray[@ledger.Step]
 

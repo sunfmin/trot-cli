@@ -228,12 +228,14 @@ fn outcome_json(outcome : Outcome) -> String {
 /// The script of `flow`, its steps those `recording_steps` made, that
 /// replays `recording` and asserts each step's outcome as the finding
 /// `finding`, typing for each sensitive input the fixture's text
-/// `substitutes` gives for its control; or why there is none.
+/// `substitutes` gives for its control, and telling the variants of a session
+/// apart by the `ids` of its targets; or why there is none.
 pub fn recording_script(
   recording : Recording,
   flow : @ledger.Flow,
   finding : String,
   substitutes : FixedArray[Substitute],
+  ids~ : Map[String, Json] = Map([]),
 ) -> Result[String, String] {
   if stray_substitute(substitutes, recording.actions.map(one => one.0))
     is Some(id) {
@@ -263,49 +265,79 @@ pub fn recording_script(
   let body = [
     "test(\{title}, async ({ driver }) => {",
     "  addExtensionCommands(driver);",
-    "  await driver.moonlightSelect(\{js(recording.scenario)}, await offered(driver, \{js(recording.scenario)}, \{unsized(recording.variant)}));",
+    "  await driver.moonlightSelect(\{js(recording.scenario)}, await offered(driver, \{js(recording.scenario)}, \{starting(recording).0}));",
     "  let before;",
     ..lines,
     "});",
   ]
-  Ok(recording_header + body.join("\n") + "\n")
+  Ok(
+    recording_words +
+    recorded_helpers +
+    "\{ids_prefix}\{Json::object(ids).stringify()};\n" +
+    variant_helpers +
+    outcome_helpers +
+    body.join("\n") +
+    "\n",
+  )
 }
 
 ///|
-/// What every script recorded from a Moonlight recording opens with: the
-/// outcome of an action worked out as Moonlight records it, from the
-/// inspections before and after.
-let recording_header : String = recording_words +
-  recorded_helpers +
-  variant_helpers +
-  outcome_helpers
-
-///|
-/// The recorded variant `variant`, JSON text, without its size: the size is
-/// the target's, an iPhone's on an iPhone and a Mac window's on a Mac, so
-/// one script serves the flows of every target.
-fn unsized(variant : String) -> String {
+/// What a script selects the recorded variant by, as JSON text, and the
+/// variant's `id`, if its provider gives one. The size is the target's, an
+/// iPhone's on an iPhone and a Mac window's on a Mac, and the id names that
+/// display: neither is among what it selects by, so one script serves the
+/// flows of every target.
+fn starting(recording : Recording) -> (String, String?) {
   let kept : Map[String, Json] = Map([])
-  let parsed = Some(@json.parse(variant)) catch { _ => None }
+  let mut id = None
+  let parsed = Some(@json.parse(recording.variant)) catch { _ => None }
   if parsed is Some(Object(fields)) {
     for key, value in fields {
-      if key != "width" && key != "height" {
-        kept[key] = value
+      match (key, value) {
+        ("width" | "height", _) => ()
+        ("id", String(text)) => id = Some(text)
+        _ => kept[key] = value
       }
     }
   }
-  Json::object(kept).stringify()
+  (Json::object(kept).stringify(), id)
+}
+
+///|
+/// What the line of a recorded script that keeps its ids opens with: JSON of
+/// the id of the variant recorded on each target, by the target's code, or
+/// `unbound` for a recording of none, and a semicolon follow.
+let ids_prefix : String = "const recordedIds = "
+
+///|
+/// The ids the recorded script `script` keeps; none in one from before it
+/// kept them.
+fn recorded_ids(script : String) -> Map[String, Json] {
+  for line in script.split("\n") {
+    if line.strip_prefix(ids_prefix) is Some(rest) &&
+      rest.strip_suffix(";") is Some(json) {
+      let parsed = Some(@json.parse(json)) catch { _ => None }
+      if parsed is Some(Object(ids)) {
+        return ids
+      }
+    }
+  }
+  Map([])
 }
 
 ///|
 /// How a script recorded from a recording picks the variant it selects: the
 /// first the session lists of its scenario in the recorded locale and
-/// appearance, whatever its size.
+/// appearance, whatever its size; where several fit, two text sizes of one
+/// display, the one of the id recorded on the session's target, if any.
 let variant_helpers : String =
   #|const offered = async (driver, scenario: string, recorded) => {
   #|  const listed = (await driver.moonlightListScenarios()).scenarios.find((s) => s.id === scenario);
-  #|  const variant = listed?.variants.find((v) => Object.keys(recorded).every((k) => JSON.stringify(v[k]) === JSON.stringify(recorded[k])));
-  #|  if (!variant) throw new Error(`the session offers ${scenario} in no variant of ${JSON.stringify(recorded)}: ${JSON.stringify(listed?.variants ?? [])}`);
+  #|  const fit = (listed?.variants ?? []).filter((v) => Object.keys(recorded).every((k) => JSON.stringify(v[k]) === JSON.stringify(recorded[k])));
+  #|  const bound = driver.capabilities['moonlight:target'];
+  #|  const id = recordedIds[bound ? `${bound.platform}/${bound.deviceFamily}` : 'unbound'];
+  #|  const variant = fit.length > 1 && id ? fit.find((v) => v.id === id) : fit[0];
+  #|  if (!variant) throw new Error(`the session offers ${scenario} in no variant of ${JSON.stringify({ ...recorded, id })}: ${JSON.stringify(listed?.variants ?? [])}`);
   #|  return variant;
   #|};
   #|
@@ -352,11 +384,12 @@ let outcome_helpers : String =
 /// `text` (`None` when there is none), its steps one per action, `edit`'s
 /// title, description and script set (a new flow takes all three); its
 /// finding `finding`, a baseline registered on `today` when the flow has
-/// none of that id. A script another flow names too, its text among
-/// `scripts`, is kept, and the recording refused unless its actions and
-/// outcomes are the script's. The answer, the ledger's files to write, and
-/// the script to write, its path from the repository's root and its text; or
-/// the refusal.
+/// none of that id. Of a script another flow names too, its text among
+/// `scripts`, the test is kept, and the recording refused unless its actions
+/// and outcomes are the script's and its variant the one recorded on its
+/// target, where another flow of that target names the script. The answer,
+/// the ledger's files to write, and the script to write, its path from the
+/// repository's root and its text; or the refusal.
 pub fn record_flow(
   dir : String,
   ledger : @ledger.Ledger,
@@ -465,29 +498,58 @@ pub fn record_flow(
       Err(refused) => return Err(refused)
     }
   }
+  let sharers = ledger.entries
+    .iter()
+    .filter(other => {
+      other.flow.name != flow && other.flow.script == Some(script)
+    })
+    .to_array()
+  let kept = if sharers.is_empty() {
+    None
+  } else {
+    scripts.iter().find_first(file => file.path == script).bind(f => f.text)
+  }
+  let ids = kept.map(recorded_ids).unwrap_or(Map([]))
+  // The id names a display of the target it was recorded on, whichever the
+  // flow is bound to.
+  let on = (if recording.target is None {
+    defined.target
+  } else {
+    recording.target
+  }).map(target => target.code())
+  let key = on.unwrap_or("unbound")
+  let id = starting(recording).1.map(Json::string)
+  if ids.get(key) is Some(String(there) as other) &&
+    id != Some(other) &&
+    sharers
+    .iter()
+    .find_first(other => other.flow.target.map(t => t.code()) == on)
+    is Some(sharer) {
+    return bad(
+      "`\{script}` is the script of `\{sharer.flow.name}` too, and `\{sharer.flow.name}` starts it in the variant `\{there}` on `\{key}`, not in this recording's: record it in that variant, or give another `--script`",
+    )
+  }
+  match id {
+    Some(id) => ids[key] = id
+    None => ids.remove(key)
+  }
   let written = match
-    recording_script(recording, defined, finding, substitutes) {
+    recording_script(recording, defined, finding, substitutes, ids~) {
     Ok(written) => written
     Err(why) => return bad(why)
   }
-  let sharer = ledger.entries
-    .iter()
-    .find_first(other => {
-      other.flow.name != flow && other.flow.script == Some(script)
-    })
-  let kept = scripts
-    .iter()
-    .find_first(file => file.path == script)
-    .bind(file => file.text)
-  let written = match (sharer, kept) {
-    (Some(other), Some(kept)) =>
-      match first_difference(kept, written) {
-        None => kept
+  let written = match (sharers, kept) {
+    ([other, ..], Some(kept)) => {
+      let (opening, test_) = opened(written)
+      let (before, kept) = opened(kept)
+      match first_difference(kept, test_) {
+        None => opening + kept
         Some((line, there, here)) =>
           return bad(
-            "`\{script}` is the script of `\{other.flow.name}` too, and this recording is not its: line \{line} is `\{there}` there, `\{here}` here. Flows share a script only with the same actions and outcomes: record them so, or give another `--script`",
+            "`\{script}` is the script of `\{other.flow.name}` too, and this recording is not its: line \{before.split("\n").count().to_int() - 1 + line} is `\{there}` there, `\{here}` here. Flows share a script only with the same actions and outcomes: record them so, or give another `--script`",
           )
       }
+    }
     _ => written
   }
   Ok(
@@ -505,7 +567,18 @@ pub fn record_flow(
 }
 
 ///|
-/// The first line, counted from 1, where the script `kept` and `written`
+/// The recorded script `script` as what it opens with, which is trot-cli's
+/// and written anew by each recording, and its test.
+fn opened(script : String) -> (String, String) {
+  let at = script.find("\ntest(").map_or(0, at => at + 1)
+  (
+    script.clamped_view(end=at).to_owned(),
+    script.clamped_view(start=at).to_owned(),
+  )
+}
+
+///|
+/// The first line, counted from 1, where the tests `kept` and `written`
 /// differ, and that line of each (empty past its end); `None` when they are
 /// the same but for the title of the test after its finding.
 fn first_difference(

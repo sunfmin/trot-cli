@@ -526,3 +526,166 @@ test "a recording into a shared script is refused at the line where it differs, 
     msg=fault.message,
   )
 }
+
+///|
+/// `explore record --recording` of the flow `flow` bound to `target`, one
+/// click recorded in the variant `id` of a light English `conformance`, into
+/// `e2e/new.spec.ts`, holding `kept`, which the flows `sharers`, each a name
+/// and its target, name too.
+fn record_variant(
+  flow : String,
+  target : String,
+  id : String,
+  kept : String?,
+  sharers : Array[(String, String)],
+) -> Result[(@core.Answer, Array[@core.Write], String, String), @core.Answer] {
+  let entry = checkout(None)
+  let entries = sharers.map(sharer => {
+    ..entry,
+    flow: {
+      ..entry.flow,
+      name: sharer.0,
+      engine: Scene,
+      script: Some("e2e/new.spec.ts"),
+      target: @ledger.Target::parse(sharer.1),
+    },
+    findings: [],
+  })
+  let click = acted(
+    "{\"kind\":\"click\",\"semanticId\":\"submit\",\"redacted\":false}", "{\"changed\":[\"status\"]}",
+  )
+  @core.record_flow(
+    ".",
+    { entries: FixedArray::from_array(entries), language: None, problems: [], },
+    flow,
+    "rec.json",
+    Some(
+      recording([click]).replace_all(
+        old="\"variant\":{\"locale\":\"en\"}",
+        new="\"variant\":{\"locale\":\"en\",\"width\":393,\"height\":852,\"appearance\":\"light\",\"id\":\"\{id}\"}",
+      ),
+    ),
+    finding="as-recorded",
+    edit={
+      ..unedited,
+      title: Some("On \{target}"),
+      description: Some("d"),
+      script: Some("e2e/new.spec.ts"),
+      target: @ledger.Target::parse(target),
+    },
+    substitutes=[],
+    scripts=[{ path: "e2e/new.spec.ts", text: kept, }],
+    today="2026-12-15",
+  )
+}
+
+///|
+test "flows of several targets recorded in variants of their own ids share one script, which keeps each target's id" {
+  guard record_variant("new", "ios/iphone", "iphone-large", None, [])
+    is Ok((_, _, _, first)) else {
+    fail("not recorded")
+  }
+  assert_true(
+    first.contains("\nconst recordedIds = {\"ios/iphone\":\"iphone-large\"};\n"),
+    msg=first,
+  )
+  // The variant selected names no id: only where several fit is one read.
+  assert_true(
+    first.contains(
+      "await offered(driver, \"conformance\", {\"locale\":\"en\",\"appearance\":\"light\"})",
+    ),
+    msg=first,
+  )
+  guard record_variant("new-ipad", "ipados/ipad", "ipad-large", Some(first), [
+      ("new", "ios/iphone"),
+    ])
+    is Ok((_, _, _, both)) else {
+    fail("not shared")
+  }
+  assert_eq(
+    both,
+    first.replace(
+      old="\"iphone-large\"}",
+      new="\"iphone-large\",\"ipados/ipad\":\"ipad-large\"}",
+    ),
+  )
+  // Recorded again, either is the same script; in another variant, its
+  // target's id alone moves.
+  guard record_variant("new", "ios/iphone", "iphone-large", Some(both), [
+      ("new", "ios/iphone"),
+      ("new-ipad", "ipados/ipad"),
+    ])
+    is Ok((_, _, _, again)) else {
+    fail("not recorded again")
+  }
+  assert_eq(again, both)
+  guard record_variant(
+      "new",
+      "ios/iphone",
+      "iphone-accessibility3",
+      Some(both),
+      [("new", "ios/iphone"), ("new-ipad", "ipados/ipad")],
+    )
+    is Ok((_, _, _, larger)) else {
+    fail("not recorded larger")
+  }
+  assert_eq(
+    larger,
+    both.replace(old="iphone-large", new="iphone-accessibility3"),
+  )
+}
+
+///|
+test "a script two flows of one target share is recorded in one variant: another id is refused" {
+  guard record_variant("new", "ios/iphone", "iphone-large", None, [])
+    is Ok((_, _, _, kept)) else {
+    fail("not recorded")
+  }
+  let sharers = [("new", "ios/iphone")]
+  assert_true(
+    record_variant("two", "ios/iphone", "iphone-large", Some(kept), sharers)
+    is Ok(_),
+  )
+  guard record_variant(
+      "two",
+      "ios/iphone",
+      "iphone-accessibility3",
+      Some(kept),
+      sharers,
+    )
+    is Err(Refused(faults=[fault], ..)) else {
+    fail("not refused")
+  }
+  assert_eq(@help.Table::code(fault.code), "bad_trace")
+  assert_true(
+    fault.message.contains(
+      "`new` starts it in the variant `iphone-large` on `ios/iphone`",
+    ),
+    msg=fault.message,
+  )
+}
+
+///|
+test "a script shared since before it kept ids takes the opening recorded now, its test the same" {
+  guard record_variant("new", "ios/iphone", "iphone-large", None, [])
+    is Ok((_, _, _, kept)) else {
+    fail("not recorded")
+  }
+  let older = kept.replace(
+    old="const recordedIds = {\"ios/iphone\":\"iphone-large\"};\n",
+    new="",
+  )
+  guard record_variant("new-ipad", "ipados/ipad", "ipad-large", Some(older), [
+      ("new", "ios/iphone"),
+    ])
+    is Ok((_, _, _, shared)) else {
+    fail("not shared")
+  }
+  assert_eq(
+    shared,
+    kept.replace(
+      old="\"ios/iphone\":\"iphone-large\"",
+      new="\"ipados/ipad\":\"ipad-large\"",
+    ),
+  )
+}
