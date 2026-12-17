@@ -126,3 +126,86 @@ test "the request's source has a variant per request, its verbs an enum of their
     ),
   )
 }
+
+///|
+/// A request read as the generated `FromJson` reads one: `note add`, its
+/// `text` needed, `since` optional, `dry-run` a flag left out when false.
+#derive(Eq, Debug)
+priv struct Noted {
+  verb : String?
+  text : String
+  since : Int32?
+  dry_run : Bool
+}
+
+///|
+impl @json.FromJson for Noted with fn from_json(json, path) {
+  let fields = @help.Fields::new(json, path)
+  let noted = match (fields.command(), fields.verb()) {
+    ("note", verb) =>
+      {
+        verb,
+        text: fields.need("text"),
+        since: fields.optional("since"),
+        dry_run: fields.or("dry-run", false),
+      }
+    (command, verb) => raise fields.unknown(command, verb)
+  }
+  fields.end()
+  noted
+}
+
+///|
+/// What reading `json` as a `Noted` answers: the request, or why not.
+fn noted(json : Json) -> Result[Noted, String] {
+  let noted : Noted = @json.from_json(json) catch {
+    @json.JsonDecodeError((_, why)) => return Err(why)
+  }
+  Ok(noted)
+}
+
+///|
+test "a request's fields read what it holds, and refuse a key it does not take, a missing one, a wrong verb or command" {
+  assert_eq(
+    noted({
+      "command": "note",
+      "verb": "add",
+      "text": "milk",
+      "since": 3,
+      "dry-run": true,
+    }),
+    Ok({ verb: Some("add"), text: "milk", since: Some(3), dry_run: true, }),
+  )
+  assert_eq(
+    noted({ "command": "note", "text": "milk", "since": null }),
+    Ok({ verb: None, text: "milk", since: None, dry_run: false, }),
+  )
+  assert_eq(
+    noted({ "command": "note", "text": "milk", "colour": "red" }),
+    Err("the request has a key it does not take: `colour`"),
+  )
+  assert_eq(
+    noted({ "command": "note", "verb": "add" }),
+    Err("the request names no `text`"),
+  )
+  assert_eq(
+    noted({ "command": "note", "verb": 1, "text": "milk" }),
+    Err("a request's `verb` is a string"),
+  )
+  assert_eq(
+    noted({ "command": "list", "verb": "all" }),
+    Err("no command `list all`"),
+  )
+  assert_eq(noted({ "command": "list" }), Err("no command `list`"))
+  assert_eq(noted([]), Err("a request is an object naming its `command`"))
+  assert_eq(
+    noted({ "verb": "add" }),
+    Err("a request is an object naming its `command`"),
+  )
+}
+
+///|
+test "an optional field is its value or null, never MoonBit's array" {
+  assert_eq(@help.nullable(Some(4)), Json::number(4))
+  assert_eq(@help.nullable((None : Int32?)), Json::null())
+}
