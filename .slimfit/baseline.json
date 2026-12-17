@@ -302,6 +302,14 @@
       "end": 511,
       "hash": "f5213290090e9991",
       "reason": "run through the built program by cmd/main/main_wbtest.mbt (check: each rule, flow list and show, finding list, a ledger that does not read refused with exit 3), which assert what answer decides for check, flow and finding list"
+    },
+    {
+      "suite": "moonbit",
+      "file": "core/explore.mbt",
+      "start": 471,
+      "end": 506,
+      "hash": "75252b4a2b03f614",
+      "reason": "run through the built program by cmd/main/explore_wbtest.mbt (explore done: a finding named with no assertion and an assertion naming no finding are refused; a defect green and a baseline red fail the trial), which assert the not_asserted and trial_failed faults these lines decide"
     }
   ],
   "kept_levels": [
