@@ -110,7 +110,8 @@ async fn output(
 /// Takes what an iOS run needs before the product starts, each noted in
 /// `held` as it is taken: the product's own Appium, a simulator leased from
 /// simhangar's pool, and a session on it, on the WebDriverAgent built
-/// before. The lease is this process's, or Appium's when the session
+/// before; the run's `simhangar.log` keeps simhangar's answer to the lease.
+/// The lease is this process's, or Appium's when the session
 /// `outlives` it: the pool takes back a device whose holder died.
 async fn open_session(
   dir : String,
@@ -138,11 +139,16 @@ async fn open_session(
   let holder = if outlives { group } else { own_pid() }
   held.val = { ..held.val, appium: group, appium_port: ports[0], holder, }
   let udid = match output("simhangar", ["lease", "--holder", "\{holder}"]) {
-    Ok(leased) =>
+    Ok(leased) => {
+      @fs.write_text(
+        "\{cache}/simhangar.log",
+        line("simhangar lease: \{leased}"),
+      )
       match (@json.parse(leased) catch { _ => Json::null() }) {
         { "udid": String(udid), .. } => udid
         _ => return Err("`simhangar lease` answered no udid")
       }
+    }
     Err(why) => return Err(why)
   }
   held.val = { ..held.val, udid, }
@@ -177,7 +183,8 @@ async fn open_session(
 ///|
 /// Gives back all `held` has: the product and the Appium session stopped, the
 /// simulator released while the lease is still its holder's (another's since,
-/// it is not ours to reset), Appium stopped, its WebDriverAgent removed.
+/// it is not ours to reset) and simhangar's answer added to the run's
+/// `simhangar.log`, Appium stopped, its WebDriverAgent removed.
 async fn give_back(held : @core.Session) -> Unit {
   if held.product > 0 {
     stop(held.product)
@@ -187,9 +194,16 @@ async fn give_back(held : @core.Session) -> Unit {
     ignore(appium(held.appium_port, path, verb=Delete, seconds=10))
   }
   if held.udid != "" && leased(held) {
-    if output("simhangar", ["release", held.udid]) is Err(why) {
-      @fs.write_text("\{held.cache}/release.log", why)
+    let said = match output("simhangar", ["release", held.udid]) {
+      Ok(released) => released
+      Err(why) => why
     }
+    let log = "\{held.cache}/simhangar.log"
+    let leased = @fs.read_text(log) catch { _ => "" }
+    @fs.write_text(
+      log,
+      "\{leased}\{line("simhangar release \{held.udid}: \{said}")}",
+    )
   }
   if held.appium > 0 {
     stop(held.appium)
@@ -204,6 +218,16 @@ async fn give_back(held : @core.Session) -> Unit {
     } noraise {
       _ => break
     }
+  }
+}
+
+///|
+/// `text` ending in one line break.
+fn line(text : String) -> String {
+  if text.has_suffix("\n") {
+    text
+  } else {
+    "\{text}\n"
   }
 }
 

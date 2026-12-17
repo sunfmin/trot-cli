@@ -427,7 +427,7 @@ impl @help.Command for Command with fn help(self) {
         text=(
           #|Drives the product's iOS app for the agent exploring it, on the same Appium session a replayed script gets: `session start`, look with `screen`, act with WebdriverIO, `session stop`.
           #|
-          #|An iOS flow (`--engine appium`) is explored, tried and replayed by the commands a web flow is (`trot-cli explore --help`). It runs on the product's own Appium 3, XCUITest driver and WebdriverIO, in its node_modules, and on a simulator leased from simhangar's pool (`simhangar --help`), trimmed of the system services no test needs: a flow's lease names none of them on, as Appium, WebDriverAgent and an app need none. trot-cli boots none. Several worktrees run at once, each on its own simulator, ports and copy of WebDriverAgent.
+          #|An iOS flow (`--engine appium`) is explored, tried and replayed by the commands a web flow is (`trot-cli explore --help`). It runs on the product's own Appium 3, XCUITest driver and WebdriverIO, in its node_modules, and on a simulator leased from simhangar's pool (`simhangar --help`), trimmed of the system services no test needs: a flow's lease names none of them on, as Appium, WebDriverAgent and an app need none. trot-cli boots none, and keeps simhangar's answers to a run's lease and release in that run's `simhangar.log`, beside its other logs. Several worktrees run at once, each on its own simulator, ports and copy of WebDriverAgent.
           #|
           #|## How many simulators a run takes
           #|
