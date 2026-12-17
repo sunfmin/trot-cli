@@ -294,6 +294,14 @@
       "end": 72,
       "hash": "ed21e6165c132fa3",
       "reason": "talks HTTP to a real provider; run through the built program by cmd/main/scene_wbtest.mbt (scene replay: a provider off the profile is setup-failed, named; every flow green on the provider; an interrupt deletes the provider session), which assert what open_scene and close_scene decide"
+    },
+    {
+      "suite": "moonbit",
+      "file": "core/core.mbt",
+      "start": 451,
+      "end": 511,
+      "hash": "f5213290090e9991",
+      "reason": "run through the built program by cmd/main/main_wbtest.mbt (check: each rule, flow list and show, finding list, a ledger that does not read refused with exit 3), which assert what answer decides for check, flow and finding list"
     }
   ],
   "kept_levels": [
