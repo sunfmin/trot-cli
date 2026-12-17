@@ -286,6 +286,14 @@
       "end": 904,
       "hash": "b8e2e32f08e4d57f",
       "reason": "run through the built program by cmd/main/scene_wbtest.mbt (scene record: what no script can replay is refused, naming what it lacks; a recording that defines no flow a script replays is refused) and explore_wbtest (explore: a flow explored and recorded passes its trial), which assert explore record --trace/--recording, --substitute and their refusals"
+    },
+    {
+      "suite": "moonbit",
+      "file": "service/scene.mbt",
+      "start": 12,
+      "end": 72,
+      "hash": "ed21e6165c132fa3",
+      "reason": "talks HTTP to a real provider; run through the built program by cmd/main/scene_wbtest.mbt (scene replay: a provider off the profile is setup-failed, named; every flow green on the provider; an interrupt deletes the provider session), which assert what open_scene and close_scene decide"
     }
   ],
   "kept_levels": [
