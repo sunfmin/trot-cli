@@ -1,0 +1,22 @@
+{
+  "tree": "44f2a2e89e6a033a4979518228e3c1495515419a+d1fba762150c532c",
+  "picker": "codex:01a28498-646e-7983-a64a-728abe475c24:default",
+  "author": "claude-code:1e535e69-4fe1-53a2-bf03-d96973ad755d:opus",
+  "picks": {
+    "moonbit": [
+      {
+        "name": "scratch/scratch.mbt:36:6: replace @env.get_env_var(\"OS\") is Some(\"Windows_NT\") with false in dir [m-540a37fd9f612f23]",
+        "why": "A Unix run never exercises the Windows fallback, and the new cache-location test skips Windows.",
+        "outcome": "survived",
+        "first_outcome": "survived"
+      },
+      {
+        "name": "scratch/scratch.mbt:50:31: replace true with false in dir [m-98a4025e03b6af1c]",
+        "why": "The tests shown create scratch directories successfully, leaving unchecked whether a shell failure reaches the custom diagnostic with its stderr.",
+        "outcome": "killed",
+        "first_outcome": "killed"
+      }
+    ]
+  },
+  "added_lines": 20
+}
