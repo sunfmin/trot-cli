@@ -1,5 +1,5 @@
 ///|
-test "doctor names an agent-xcode that does not run and a package.json that is not JSON" {
+test "doctor names a simhangar that does not run and a package.json that is not JSON" {
   let entry = checkout(None)
   let ledger : @ledger.Ledger = {
     entries: [{ ..entry, flow: { ..entry.flow, engine: Appium, }, }],
@@ -18,10 +18,10 @@ test "doctor names an agent-xcode that does not run and a package.json that is n
     fail("not two findings")
   }
   assert_true(
-    pool.finding.contains("`agent-xcode` does not run"),
+    pool.finding.contains("`simhangar` does not run"),
     msg=pool.finding,
   )
-  assert_eq(pool.fix, "`brew install sunfmin/tap/agent-xcode`")
+  assert_eq(pool.fix, "`brew install sunfmin/tap/simhangar`")
   assert_true(
     manifest.finding.contains("`shop/package.json` is not JSON"),
     msg=manifest.finding,

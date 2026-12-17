@@ -166,7 +166,7 @@ fn unbound(
 /// (`package_json`, its text, `None` when there is none) or not installed
 /// at that version (`installed`, each package's own package.json in
 /// node_modules by the package's name, its text `None` when it is not
-/// there); and for an iOS flow (`ios` then says what there is), agent-xcode,
+/// there); and for an iOS flow (`ios` then says what there is), simhangar,
 /// whose simulators it runs on, and WebDriverAgent built. For a scene flow
 /// bound to a target, the installed `moonlight-protocol`'s profile,
 /// `profile` its text (`None` when there is none), must bind a session to a
@@ -203,8 +203,8 @@ pub fn doctor(
   if ios is Some((leases, wda)) {
     if !leases {
       findings.push({
-        finding: "`agent-xcode` does not run, and an iOS flow runs on a simulator of its pool",
-        fix: "`brew install sunfmin/tap/agent-xcode`",
+        finding: "`simhangar` does not run, and an iOS flow runs on a simulator of its pool",
+        fix: "`brew install sunfmin/tap/simhangar`",
       })
     }
     findings.push_iter(wda.missing(dir).iter())

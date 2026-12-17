@@ -34,11 +34,11 @@ args = ["unloaded"]
 # boot among it): it is run holding one slot of the host's `ios-simulator`
 # (`trot-cli ios --help`, "How many simulators a run takes").
 [[standin]]
-name = "agent-xcode"
-run = ["testdata/ios-stubs/lease", "testdata/ios-stubs/bin/agent-xcode"]
-real = ["testdata/ios-stubs/lease", "agent-xcode"]
-needs = "agent-xcode on PATH, and an iOS simulator runtime; run holding one `ios-simulator` slot: `factorium worker exclusive --resource host --resource ios-simulator -- truefit contract --real agent-xcode`"
-version = ["agent-xcode", "--version"]
+name = "simhangar"
+run = ["testdata/ios-stubs/lease", "testdata/ios-stubs/bin/simhangar"]
+real = ["testdata/ios-stubs/lease", "simhangar"]
+needs = "simhangar on PATH, and an iOS simulator runtime; run holding one `ios-simulator` slot: `factorium worker exclusive --resource host --resource ios-simulator -- truefit contract --real simhangar`"
+version = ["simhangar", "--version"]
 faults = ["lease-refused", "release-refused"]
 
 [[standin.case]]
@@ -89,7 +89,7 @@ args = ["fail"]
 name = "appium"
 run = ["testdata/ios-stubs/driven", "testdata/ios-stubs/modules/appium/main.mjs"]
 real = ["testdata/ios-stubs/driven", "appium"]
-needs = "moon, node, npm and agent-xcode on PATH, and Xcode with an iOS simulator runtime; run holding one `ios-simulator` slot: `factorium worker exclusive --resource host --resource ios-simulator -- truefit contract --real appium`"
+needs = "moon, node, npm and simhangar on PATH, and Xcode with an iOS simulator runtime; run holding one `ios-simulator` slot: `factorium worker exclusive --resource host --resource ios-simulator -- truefit contract --real appium`"
 version = ["testdata/counter/node_modules/.bin/appium", "--version"]
 faults = ["session-refused"]
 
@@ -106,7 +106,7 @@ args = ["refused"]
 name = "webdriverio"
 run = ["testdata/ios-stubs/driven", "testdata/ios-stubs/modules/webdriverio/index.mjs"]
 real = ["testdata/ios-stubs/driven", "webdriverio"]
-needs = "moon, node, npm and agent-xcode on PATH, and Xcode with an iOS simulator runtime; run holding one `ios-simulator` slot: `factorium worker exclusive --resource host --resource ios-simulator -- truefit contract --real webdriverio`"
+needs = "moon, node, npm and simhangar on PATH, and Xcode with an iOS simulator runtime; run holding one `ios-simulator` slot: `factorium worker exclusive --resource host --resource ios-simulator -- truefit contract --real webdriverio`"
 version = ["node", "-p", "require('./testdata/counter/node_modules/webdriverio/package.json').version"]
 faults = ["no-element"]
 
@@ -139,7 +139,7 @@ check = ["test a filed change carries its issue and a withdrawn one its reason",
 
 [[promise]]
 name = "simulators-never-booted"
-says = "**Simulators** are leased from agent-xcode's pool, never booted by trot-cli."
+says = "**Simulators** are leased from simhangar's pool, never booted by trot-cli."
 source = "docs/adr/0001-flow-regression-qa-in-one-worktree.md:8"
 check = ["test ios replay: the script drives the leased simulator and it is given back"]
 

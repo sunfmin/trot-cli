@@ -109,7 +109,7 @@ async fn output(
 ///|
 /// Takes what an iOS run needs before the product starts, each noted in
 /// `held` as it is taken: the product's own Appium, a simulator leased from
-/// agent-xcode's pool, and a session on it, on the WebDriverAgent built
+/// simhangar's pool, and a session on it, on the WebDriverAgent built
 /// before. The lease is this process's, or Appium's when the session
 /// `outlives` it: the pool takes back a device whose holder died.
 async fn open_session(
@@ -137,12 +137,11 @@ async fn open_session(
   }
   let holder = if outlives { group } else { own_pid() }
   held.val = { ..held.val, appium: group, appium_port: ports[0], holder, }
-  let udid = match
-    output("agent-xcode", ["simulator", "lease", "--holder", "\{holder}"]) {
+  let udid = match output("simhangar", ["lease", "--holder", "\{holder}"]) {
     Ok(leased) =>
       match (@json.parse(leased) catch { _ => Json::null() }) {
         { "udid": String(udid), .. } => udid
-        _ => return Err("`agent-xcode simulator lease` answered no udid")
+        _ => return Err("`simhangar lease` answered no udid")
       }
     Err(why) => return Err(why)
   }
@@ -188,7 +187,7 @@ async fn give_back(held : @core.Session) -> Unit {
     ignore(appium(held.appium_port, path, verb=Delete, seconds=10))
   }
   if held.udid != "" && leased(held) {
-    if output("agent-xcode", ["simulator", "release", held.udid]) is Err(why) {
+    if output("simhangar", ["release", held.udid]) is Err(why) {
       @fs.write_text("\{held.cache}/release.log", why)
     }
   }
@@ -211,15 +210,13 @@ async fn give_back(held : @core.Session) -> Unit {
 ///|
 /// Whether the pool says the simulator of `held` is leased to its holder.
 async fn leased(held : @core.Session) -> Bool {
-  guard output("agent-xcode", ["simulator", "status"]) is Ok(status) else {
-    return false
-  }
+  guard output("simhangar", ["status"]) is Ok(status) else { return false }
   match (@json.parse(status) catch { _ => Json::null() }) {
     { "devices": Array(devices), .. } =>
       devices
       .iter()
       .any(device => {
-        device is { "udid": String(udid), "leased_by": Number(by, ..), .. } &&
+        device is { "udid": String(udid), "holder": Number(by, ..), .. } &&
         udid == held.udid &&
         by.to_int() == held.holder
       })

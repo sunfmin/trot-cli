@@ -260,7 +260,7 @@
       "start": 237,
       "end": 280,
       "hash": "4e159440a9579bf1",
-      "reason": "run through the built program by the \"doctor ...\" tests of cmd/main/main_wbtest.mbt, which assert each finding of a package and its fix: not in package.json, pinned as a range, Appium of another major, not installed, installed at another version; and \"scene doctor: the profile's package is pinned at a whole commit\" (scene_wbtest.mbt). What no test asserted, an agent-xcode that does not run and a package.json that is not JSON, core/product_test.mbt asserts in process"
+      "reason": "run through the built program by the \"doctor ...\" tests of cmd/main/main_wbtest.mbt, which assert each finding of a package and its fix: not in package.json, pinned as a range, Appium of another major, not installed, installed at another version; and \"scene doctor: the profile's package is pinned at a whole commit\" (scene_wbtest.mbt). What no test asserted, a simhangar that does not run and a package.json that is not JSON, core/product_test.mbt asserts in process"
     },
     {
       "suite": "moonbit",

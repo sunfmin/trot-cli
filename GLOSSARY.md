@@ -15,7 +15,7 @@ The words of trot-cli, as its help, code and ledger use them.
 - **script**: a flow's executable replay: a Playwright Test .spec.ts, which drives a browser's page, for iOS the app through Appium, or, for a scene flow, the app through its provider. It names each finding it asserts as `[finding:<id>]`.
 - **assertion**: one `expect` in a script's source, however often it runs; it asserts the findings its test's title names.
 - **explore**: driving the product by hand (the Playwright CLI, Appium, Moonlight for a scene) to learn a flow or find what is wrong, before there is a script.
-- **session**: of the leased engine, Appium driving the product's app on a simulator **leased** from agent-xcode's pool; a run has its own, and the agent exploring starts and stops one.
+- **session**: of the leased engine, Appium driving the product's app on a simulator **leased** from simhangar's pool; a run has its own, and the agent exploring starts and stops one.
 - **WDA**, WebDriverAgent: the runner Appium drives an app through, built once and reused.
 - **engine**: what drives a flow's script, named in its flow.json: `playwright` (web), `appium` (iOS on a leased simulator) or `scene` (a provider).
 - **scene**: the views of one app window a provider serves, set to a named scenario; a **scene flow** is driven there, on no simulator.

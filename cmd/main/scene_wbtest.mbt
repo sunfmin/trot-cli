@@ -55,7 +55,7 @@ fn home_of(dir : String) -> String {
 async fn away(dir : String) -> Map[String, String] {
   let stubs = "\{dir}/.git/stubs"
   @fs.mkdir(stubs, recursive=true, allow_existing=true)
-  for name in ["agent-xcode", "xcrun", "xcodebuild", "simctl", "appium"] {
+  for name in ["simhangar", "xcrun", "xcodebuild", "simctl", "appium"] {
     @fs.write_text(
       "\{stubs}/\{name}",
       "#!/bin/sh\necho \"\{name} $*\" >> '\{dir}/.git/touched'\nexit 1\n",
@@ -115,7 +115,7 @@ async test "scene replay: every flow green on the provider, beside each other, n
 }
 
 ///|
-async test "scene doctor: a scene ledger needs no agent-xcode, Appium or WebDriverAgent" {
+async test "scene doctor: a scene ledger needs no simhangar, Appium or WebDriverAgent" {
   let dir = scenes([])
   let env = away(dir)
   let (code, answer) = in_env(dir, env, ["doctor"], binary())

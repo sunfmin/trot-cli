@@ -3,7 +3,7 @@
 /// directory with `up` as its `qa/up.sh`; its node_modules the shop's
 /// Playwright and the stubs of testdata/ios-stubs, and beside it a home with
 /// WebDriverAgent built. Answers the product, and the environment in which
-/// the binary finds that home and the stubs of agent-xcode and Xcode.
+/// the binary finds that home and the stubs of simhangar and Xcode.
 async fn counter(up : String) -> (String, Map[String, String]) {
   let playwright = "\{shop_source()}/node_modules"
   let data = "\{module_root()}/testdata"

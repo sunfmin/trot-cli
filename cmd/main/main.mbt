@@ -47,7 +47,7 @@ impl @help.Command for Command with fn help(self) {
         text=(
           #|Says whether the product at `--dir` (`.` when not given) can be run by `trot-cli`, each missing piece with its fix: reads everything, changes nothing.
           #|
-          #|It reads, on this machine: the ledger under `qa/` (each rule a single file keeps); `qa/up.sh`, which must be there and executable; and, when a flow of that engine exists, the npm packages the engine needs, pinned to one exact version in the product's package.json and installed at it in its node_modules. trot-cli carries no Node of its own: the product's node_modules hold its Playwright and Appium. For an iOS flow also `agent-xcode`, whose simulators it runs on, and WebDriverAgent built for this Xcode (`trot-cli ios --help`). A scene flow needs nothing more: no simulator, Appium or WebDriverAgent; one bound to a target needs the product's `moonlight-protocol` of the profile {const:binding_profile} or later ({const:compatibility_profile} for one that accepts compatibility mode), and its host is checked by each run, not here (`trot-cli explore --help`). The engines and their packages:
+          #|It reads, on this machine: the ledger under `qa/` (each rule a single file keeps); `qa/up.sh`, which must be there and executable; and, when a flow of that engine exists, the npm packages the engine needs, pinned to one exact version in the product's package.json and installed at it in its node_modules. trot-cli carries no Node of its own: the product's node_modules hold its Playwright and Appium. For an iOS flow also `simhangar`, whose simulators it runs on, and WebDriverAgent built for this Xcode (`trot-cli ios --help`). A scene flow needs nothing more: no simulator, Appium or WebDriverAgent; one bound to a target needs the product's `moonlight-protocol` of the profile {const:binding_profile} or later ({const:compatibility_profile} for one that accepts compatibility mode), and its host is checked by each run, not here (`trot-cli explore --help`). The engines and their packages:
           #|
           #|{table:engine}
           #|
@@ -427,7 +427,7 @@ impl @help.Command for Command with fn help(self) {
         text=(
           #|Drives the product's iOS app for the agent exploring it, on the same Appium session a replayed script gets: `session start`, look with `screen`, act with WebdriverIO, `session stop`.
           #|
-          #|An iOS flow (`--engine appium`) is explored, tried and replayed by the commands a web flow is (`trot-cli explore --help`). It runs on the product's own Appium 3, XCUITest driver and WebdriverIO, in its node_modules, and on a simulator leased from agent-xcode's pool (`agent-xcode simulator --help`): trot-cli boots none. Several worktrees run at once, each on its own simulator, ports and copy of WebDriverAgent.
+          #|An iOS flow (`--engine appium`) is explored, tried and replayed by the commands a web flow is (`trot-cli explore --help`). It runs on the product's own Appium 3, XCUITest driver and WebdriverIO, in its node_modules, and on a simulator leased from simhangar's pool (`simhangar --help`), trimmed of the system services no test needs: a flow's lease names none of them on, as Appium, WebDriverAgent and an app need none. trot-cli boots none. Several worktrees run at once, each on its own simulator, ports and copy of WebDriverAgent.
           #|
           #|## How many simulators a run takes
           #|
