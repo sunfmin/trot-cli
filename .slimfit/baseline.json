@@ -1,12 +1,12 @@
 {
   "suites": {
     "moonbit": {
-      "prod_lines": 9473,
-      "test_lines": 6292,
-      "tests": 190,
+      "prod_lines": 9492,
+      "test_lines": 6421,
+      "tests": 194,
       "failures": 0,
       "test_seconds": 3.342,
-      "covered_lines": 2449,
+      "covered_lines": 2484,
       "uncovered_lines": 193
     }
   },
@@ -17,6 +17,13 @@
       "from": 0.0,
       "to": 1.0,
       "reason": "scratch/scratch.mbt remove, @fs.exists(\"/bin/rm\") replaced with true: every host this gate runs on is a Mac, where /bin/rm always exists, so the two are one program there; the other branch is for Windows (Git Bash), which no test here can reach, and the path is absolute, so no test can hide it. The file is tide-cli's skeleton, changed there"
+    },
+    {
+      "suite": "moonbit",
+      "metric": "survived_mutants",
+      "from": 0.0,
+      "to": 1.0,
+      "reason": "scratch/scratch.mbt:36 Windows branch replaced with false behaves identically on macOS/Linux, where every gate runs (OS is never Windows_NT); a test setting OS=Windows_NT would race the package's other concurrent tests that call dir(), and the file is tide-cli's skeleton 35, so a Windows test belongs to tide-cli's own Windows CI"
     }
   ],
   "kept": [],
@@ -336,8 +343,8 @@
   ],
   "measured": {
     "moonbit": {
-      "uncovered_lines": 1142,
-      "test_seconds": 149.569
+      "uncovered_lines": 1114,
+      "test_seconds": 140.647
     }
   }
 }
