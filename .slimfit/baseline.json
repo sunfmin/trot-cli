@@ -164,6 +164,14 @@
       "commits_90d": 6,
       "commits_total": 6,
       "reason": "Deep enough: provider_status, scene_session and SceneSession::serves hold the profile's rules of versions, targets, runtimes and the compatibility opt-in, and answer Ok or why not, which provider_refused alone turns into the message and its fix. scene_session and serves cannot be one call: service deletes the session a provider opened on a host that does not serve the target, so it must hold it when refused. The churn was the profile moving from 1.0 to 1.3 (ADR 0009, 0012, 0013), a rule at a time"
+    },
+    {
+      "suite": "moonbit",
+      "file": "ledger/replay.mbt",
+      "prod_lines": 190,
+      "commits_90d": 6,
+      "commits_total": 6,
+      "reason": "deep enough: one record (a flow's last replay) behind its types, three queries (last, seen, red) and a strict JSON codec read through ledger's Fields; its 6 commits in 90 days each added a field a feature needed (red, pictures, target, runtime), not interface churn, and no caller reaches past it"
     }
   ],
   "kept_spans": [
@@ -278,6 +286,38 @@
       "end": 719,
       "hash": "c888c995a0e62d3e",
       "reason": "tide-cli's generated skeleton, rewritten by its upgrade: Help::paths gives each command a server's path, and trot-cli serves none, so it has no caller here; deleting it would be undone by the next upgrade"
+    },
+    {
+      "suite": "moonbit",
+      "file": "cmd/main/main.mbt",
+      "start": 835,
+      "end": 904,
+      "hash": "b8e2e32f08e4d57f",
+      "reason": "run through the built program by cmd/main/scene_wbtest.mbt (scene record: what no script can replay is refused, naming what it lacks; a recording that defines no flow a script replays is refused) and explore_wbtest (explore: a flow explored and recorded passes its trial), which assert explore record --trace/--recording, --substitute and their refusals"
+    },
+    {
+      "suite": "moonbit",
+      "file": "service/scene.mbt",
+      "start": 12,
+      "end": 72,
+      "hash": "ed21e6165c132fa3",
+      "reason": "talks HTTP to a real provider; run through the built program by cmd/main/scene_wbtest.mbt (scene replay: a provider off the profile is setup-failed, named; every flow green on the provider; an interrupt deletes the provider session), which assert what open_scene and close_scene decide"
+    },
+    {
+      "suite": "moonbit",
+      "file": "core/core.mbt",
+      "start": 451,
+      "end": 511,
+      "hash": "f5213290090e9991",
+      "reason": "run through the built program by cmd/main/main_wbtest.mbt (check: each rule, flow list and show, finding list, a ledger that does not read refused with exit 3), which assert what answer decides for check, flow and finding list"
+    },
+    {
+      "suite": "moonbit",
+      "file": "core/explore.mbt",
+      "start": 471,
+      "end": 506,
+      "hash": "75252b4a2b03f614",
+      "reason": "run through the built program by cmd/main/explore_wbtest.mbt (explore done: a finding named with no assertion and an assertion naming no finding are refused; a defect green and a baseline red fail the trial), which assert the not_asserted and trial_failed faults these lines decide"
     }
   ],
   "kept_levels": [

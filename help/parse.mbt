@@ -1,4 +1,4 @@
-// tide-cli skeleton 27, 866746f8b9161da4: tide-cli upgrade rewrites this file while the hash matches the rest of it; delete this line to keep your edits.
+// tide-cli skeleton 35, 866746f8b9161da4: tide-cli upgrade rewrites this file while the hash matches the rest of it; delete this line to keep your edits.
 
 ///|
 /// The argparse spelling of `args`: flags, options and positionals.
