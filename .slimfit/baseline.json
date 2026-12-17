@@ -278,6 +278,14 @@
       "end": 719,
       "hash": "c888c995a0e62d3e",
       "reason": "tide-cli's generated skeleton, rewritten by its upgrade: Help::paths gives each command a server's path, and trot-cli serves none, so it has no caller here; deleting it would be undone by the next upgrade"
+    },
+    {
+      "suite": "moonbit",
+      "file": "cmd/main/main.mbt",
+      "start": 835,
+      "end": 904,
+      "hash": "b8e2e32f08e4d57f",
+      "reason": "run through the built program by cmd/main/scene_wbtest.mbt (scene record: what no script can replay is refused, naming what it lacks; a recording that defines no flow a script replays is refused) and explore_wbtest (explore: a flow explored and recorded passes its trial), which assert explore record --trace/--recording, --substitute and their refusals"
     }
   ],
   "kept_levels": [
