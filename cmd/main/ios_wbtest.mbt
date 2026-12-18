@@ -156,6 +156,8 @@ async test "ios replay: a release refused keeps the verdict and says why in its 
   }
   assert_eq((code, count.verdict), (0, Green))
   assert_true(why.contains("the stub holds no lease of STUB"), msg=why)
+  // simhangar's refusal, trimmed of its last line break, is kept as a line.
+  assert_true(why.has_suffix("\n"), msg=why)
   assert_false(group_alive(appium))
 }
 
@@ -350,6 +352,30 @@ async test "ios session: a simulator leased to another since is not released" {
   assert_true(started is Session(session=Some(_)))
   assert_eq(stopped, started)
   assert_eq((holder, log), ("1\n", "lease\n"))
+}
+
+///|
+async test "ios session: a simulator whose holder simhangar cannot say is not released" {
+  let exe = binary()
+  let (dir, env) = counter(server_up)
+  let pool = "\{env["HOME"]}/pool"
+  let (_, started) = in_env(dir, env, ["ios", "session", "start"], exe)
+  // A simhangar in front of the stub whose `status` fails.
+  let bin = "\{env["HOME"]}/bin"
+  @fs.mkdir(bin)
+  @fs.write_text(
+    "\{bin}/simhangar",
+    "#!/bin/sh\n[ \"$1\" = status ] && exit 3\nexec '\{module_root()}/testdata/ios-stubs/bin/simhangar' \"$@\"\n",
+  )
+  ignore(sh(bin, "chmod +x simhangar"))
+  let failing = env.copy()
+  failing["PATH"] = "\{bin}:\{env["PATH"]}"
+  let (_, stopped) = in_env(dir, failing, ["ios", "session", "stop"], exe)
+  let log = @fs.read_text("\{pool}.log")
+  @fs.remove(@fs.realpath("\{dir}/.."), recursive=true)
+  assert_true(started is Session(session=Some(_)))
+  assert_eq(stopped, started)
+  assert_eq(log, "lease\n")
 }
 
 ///|

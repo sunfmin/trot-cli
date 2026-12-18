@@ -1,0 +1,19 @@
+{
+  "tip": "d440dcfedf233e5faa23b1f6b60e3498f5bd9a93",
+  "from": "e31cf2c6797ea9590404ef799bdd0e58a8cccf4a",
+  "pool": 2,
+  "drawn": {
+    "moonbit": [
+      {
+        "name": "service/ios.mbt:227:6: replace text.has_suffix(\"\\n\") with true in line [m-59b8ca0cbc284f2f]",
+        "outcome": "killed",
+        "at": "227:6"
+      },
+      {
+        "name": "service/ios.mbt:243:74: replace && with || in leased [m-3763773507cdfbe1]",
+        "outcome": "unviable",
+        "at": "243:74"
+      }
+    ]
+  }
+}
