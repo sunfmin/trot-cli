@@ -1,0 +1,17 @@
+{
+  "by": "truefit 0.1.55",
+  "cases": {
+    "a-lease-refused": "agree",
+    "a-release-refused": "agree",
+    "leased-listed-released": "agree"
+  },
+  "date": "2026-12-17",
+  "digest": "4d07882ae6d1dbc9b68e17f17f5c69423ca9f2d4388c4ac281e8b75491c65ac6",
+  "inputs": {
+    "testdata/ios-stubs/bin/simhangar": "6731e87b63033b34adf505891296a34f0b225151335ca1dde450cbe69b16593a",
+    "testdata/ios-stubs/lease": "770560da84a4571b458da71469575d073752d2078979083180929476619bd248",
+    "truefit.toml [[standin]]": "72313a05e3569867c93f141b486446319e8171aec29431447bf89e2115e3132c"
+  },
+  "target": null,
+  "version": "simhangar 0.1.2"
+}

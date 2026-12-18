@@ -3,7 +3,7 @@
 /// directory with `up` as its `qa/up.sh`; its node_modules the shop's
 /// Playwright and the stubs of testdata/ios-stubs, and beside it a home with
 /// WebDriverAgent built. Answers the product, and the environment in which
-/// the binary finds that home and the stubs of agent-xcode and Xcode.
+/// the binary finds that home and the stubs of simhangar and Xcode.
 async fn counter(up : String) -> (String, Map[String, String]) {
   let playwright = "\{shop_source()}/node_modules"
   let data = "\{module_root()}/testdata"
@@ -85,6 +85,7 @@ async test "ios replay: the script drives the leased simulator and it is given b
   @fs.write_text("\{dir}/.git/info/exclude", "up.args\nnode_modules\n")
   let (code, answer) = in_env(dir, env, ["replay"], binary())
   let args = @fs.read_text("\{dir}/up.args")
+  let pool = sh(env["HOME"], "cat .cache/trot-cli/replays/*/simhangar.log")
   given_back(dir, env)
   guard answer is Replayed(replays=[count], ..) else {
     fail(ToJson::to_json(answer).stringify())
@@ -95,6 +96,16 @@ async test "ios replay: the script drives the leased simulator and it is given b
     ("price-shown", Some(Passed)),
   ])
   assert_eq(args, "ios STUB\n")
+  // The run's lease and release, as simhangar answered them.
+  let lines = pool.split("\n").map(line => line.to_owned()).to_array()
+  assert_true(
+    lines[0].has_prefix("simhangar lease: {\"udid\": \"STUB\""),
+    msg=pool,
+  )
+  assert_true(
+    lines[1].has_prefix("simhangar release STUB: {\"released\""),
+    msg=pool,
+  )
 }
 
 ///|
@@ -138,7 +149,7 @@ async test "ios replay: a release refused keeps the verdict and says why in its 
   let (code, answer) = in_env(dir, env, ["replay"], binary())
   let home = env["HOME"]
   let appium = @fs.read_text("\{home}/appium.pid")
-  let why = sh(home, "cat .cache/trot-cli/replays/*/release.log")
+  let why = sh(home, "cat .cache/trot-cli/replays/*/simhangar.log")
   @fs.remove(@fs.realpath("\{dir}/.."), recursive=true)
   guard answer is Replayed(replays=[count], ..) else {
     fail(ToJson::to_json(answer).stringify())

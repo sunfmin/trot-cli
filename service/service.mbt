@@ -9,7 +9,7 @@
 /// `replay`, `explore begin`, `explore done`, `fix`, `flow import` and
 /// `finding`'s verbs but `list` write the ledger, and `lightbox flows`
 /// lightbox's flow file. `replay --lightbox` and `explore review` run
-/// lightbox. `ios` runs Appium on a simulator of agent-xcode's pool, as each of
+/// lightbox. `ios` runs Appium on a simulator of simhangar's pool, as each of
 /// those that run a flow does for an iOS one.
 pub async fn handle(request : @core.Request) -> @core.Answer {
   let dir = request.dir()
@@ -121,7 +121,7 @@ pub async fn handle(request : @core.Request) -> @core.Answer {
         text("\{dir}/package.json"),
         FixedArray::from_array(installed),
         if ledger.engines().iter().any(engine => engine.leases()) {
-          let leases = output("agent-xcode", ["simulator", "status"]) is Ok(_)
+          let leases = output("simhangar", ["status"]) is Ok(_)
           Some((leases, wda(dir).0))
         } else {
           None

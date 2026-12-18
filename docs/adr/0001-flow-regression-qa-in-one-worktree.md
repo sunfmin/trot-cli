@@ -5,7 +5,7 @@ The owner decided it (2026-12-07, control center). A product needs its main flow
 - **First user**: a factorium worker; a person may use it, it is not designed for one.
 - **Its own tool**: trot's concepts, no dependency on or compatibility with trot; trot's ledger is neither read nor written.
 - **Engines**: web explores with the Playwright CLI (headless, one session per worker) and replays as Playwright Test .spec.ts. iOS runs Appium 3 and the XCUITest driver for exploring and replay alike: what was explored is what replays. Orca's browser and simulator are not used (no replayable artifact; a desktop-app dependency); claude-in-mobile was not taken (WebDriverAgent underneath, recordings capped tool-call logs with no assertions).
-- **Simulators** are leased from agent-xcode's pool, never booted by trot-cli.
+- **Simulators** are leased from simhangar's pool, never booted by trot-cli.
 - **The product starts** by `qa/up.sh <port>`: trot-cli picks a free port, waits for 127.0.0.1:<port>, stops the process group after.
 - **Every defect ends** fixed on this branch with a replay red before and green after, filed as an issue (number recorded), or withdrawn with a reason.
 - **Re-exploration's** "revamp or broken" the worker decides with its basis, kept as a decision the owner may overrule; suggestions are not asked one by one.

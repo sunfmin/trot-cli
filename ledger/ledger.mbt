@@ -72,7 +72,7 @@ pub fn Engine::beside(self : Engine) -> Bool {
 }
 
 ///|
-/// Whether a run of the engine's flows leases a simulator from agent-xcode's
+/// Whether a run of the engine's flows leases a simulator from simhangar's
 /// pool and drives it through Appium and WebDriverAgent.
 pub fn Engine::leases(self : Engine) -> Bool {
   match self {

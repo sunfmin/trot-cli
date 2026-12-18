@@ -1,0 +1,32 @@
+#!/bin/sh
+# simhangar's pool of one simulator, for the tests: it keeps the lease's
+# holder in $STUB_POOL, else $HOME/pool, and each lease and release beside it.
+# $TRUEFIT_FAULT has it refuse a lease or a release, as simhangar refuses one.
+pool=${STUB_POOL:-$HOME/pool}
+refuse() {
+  echo "{\"error\": \"$2\", \"faults\": [{\"code\": \"$1\", \"message\": \"$2\", \"fix\": \"none, a stub\"}]}"
+  exit "$3"
+}
+case "$TRUEFIT_FAULT $1" in
+  # After a moment, as the real pool boots first: Appium is up by then.
+  "lease-refused lease") sleep 0.5; refuse no_simulator "the stub has no simulator" 4 ;;
+  "release-refused release") refuse not_leased "the stub holds no lease of $2" 7 ;;
+esac
+case $1 in
+  lease)
+    holder=$PPID
+    while [ $# -gt 0 ]; do
+      [ "$1" = --holder ] && holder=$2
+      shift
+    done
+    echo "$holder" > "$pool"; echo lease >> "$pool.log"
+    echo '{"udid": "STUB", "name": "simhangar iPhone", "from": "idle", "needs": [], "turned_on": [], "untrimmed": [], "ms": 1}' ;;
+  release) rm "$pool"; echo "release $2" >> "$pool.log"; echo '{"released": "STUB", "uninstalled": [], "kept": [], "turned_off": [], "ms": 1}' ;;
+  status)
+    if [ -f "$pool" ]; then
+      echo "{\"limit\": 1, \"devices\": [{\"udid\": \"STUB\", \"state\": \"leased\", \"holder\": $(cat "$pool")}], \"queue\": []}"
+    else
+      echo '{"limit": 1, "devices": [], "queue": []}'
+    fi ;;
+  --version) echo "simhangar stub" ;;
+esac

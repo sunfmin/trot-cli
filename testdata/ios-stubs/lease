@@ -1,11 +1,11 @@
 #!/bin/sh
-# lease <agent-xcode> [refused <lease|release>]: what trot-cli reads of a
-# lease taken, listed and given back, or of one the pool refuses to take or to
-# give back, for truefit's contract of the stub.
+# lease <simhangar> [refused <lease|release>]: what trot-cli reads of a lease
+# taken, listed and given back, or of one the pool refuses to take or to give
+# back, for truefit's contract of the stub.
 set -eu
 # truefit runs a case in a directory of its own: the stub is beside this.
-xcode=$1
-case $xcode in */*) xcode="$(dirname "$0")/bin/${xcode##*/}" ;; esac
+pool=$1
+case $pool in */*) pool="$(dirname "$0")/bin/${pool##*/}" ;; esac
 if [ "${2-}" = refused ]; then
   # What the real pool refuses: a runtime there is not, a device it never leased.
   case $3 in
@@ -13,12 +13,12 @@ if [ "${2-}" = refused ]; then
     release) set -- release 00000000-0000-0000-0000-000000000000 ;;
   esac
   code=0
-  said=$("$xcode" simulator "$@") || code=$?
+  said=$("$pool" "$@") || code=$?
   echo "$1 refused: exit $code, its error a $(printf %s "$said" | node -p 'typeof JSON.parse(fs.readFileSync(0)).error')"
   exit
 fi
-udid=$("$xcode" simulator lease --holder $$ | node -p 'JSON.parse(fs.readFileSync(0)).udid')
-held() { "$xcode" simulator status | node -p "JSON.parse(fs.readFileSync(0)).devices.some((d) => d.udid === '$udid' && d.leased_by === $$)"; }
+udid=$("$pool" lease --holder $$ | node -p 'JSON.parse(fs.readFileSync(0)).udid')
+held() { "$pool" status | node -p "JSON.parse(fs.readFileSync(0)).devices.some((d) => d.udid === '$udid' && d.holder === $$)"; }
 echo "leased to its holder: $(held)"
-"$xcode" simulator release "$udid" > /dev/null
+"$pool" release "$udid" > /dev/null
 echo "released: exit $?, leased to its holder: $(held)"
