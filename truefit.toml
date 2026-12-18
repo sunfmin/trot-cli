@@ -31,13 +31,13 @@ name = "a-script-that-does-not-load"
 args = ["unloaded"]
 
 # The pool trot-cli leases simulators from. Its real run leases one (a first
-# boot among it): it is run holding one slot of the host's `ios-simulator`
+# boot among it): it is run holding one slot of the host's `simhangar`
 # (`trot-cli ios --help`, "How many simulators a run takes").
 [[standin]]
 name = "simhangar"
 run = ["testdata/ios-stubs/lease", "testdata/ios-stubs/bin/simhangar"]
 real = ["testdata/ios-stubs/lease", "simhangar"]
-needs = "simhangar on PATH, and an iOS simulator runtime; run holding one `ios-simulator` slot: `factorium worker exclusive --resource host --resource ios-simulator -- truefit contract --real simhangar`"
+needs = "simhangar on PATH, and an iOS simulator runtime; run holding one `simhangar` slot: `factorium worker exclusive --resource host --resource simhangar -- truefit contract --real simhangar`"
 version = ["simhangar", "--version"]
 faults = ["lease-refused", "release-refused"]
 
@@ -80,7 +80,8 @@ fault = "build-failed"
 args = ["fail"]
 
 # The real runs of these two lease a simulator each: each is run holding one
-# slot of the host's `ios-simulator`, never the two at once on one slot.
+# slot of the host's `simhangar` (a slot for each simulator simhangar's pool
+# lets run at once, as `simhangar doctor` checks), never the two on one slot.
 # `driven` reads of its first word only whether it is a path (a stand-in) or
 # a name (the real one), and finds the stub beside itself: Appium's it starts
 # as a program (executable, its `#!` line node), WebdriverIO's it imports as
@@ -89,7 +90,7 @@ args = ["fail"]
 name = "appium"
 run = ["testdata/ios-stubs/driven", "testdata/ios-stubs/modules/appium/main.mjs"]
 real = ["testdata/ios-stubs/driven", "appium"]
-needs = "moon, node, npm and simhangar on PATH, and Xcode with an iOS simulator runtime; run holding one `ios-simulator` slot: `factorium worker exclusive --resource host --resource ios-simulator -- truefit contract --real appium`"
+needs = "moon, node, npm and simhangar on PATH, and Xcode with an iOS simulator runtime; run holding one `simhangar` slot: `factorium worker exclusive --resource host --resource simhangar -- truefit contract --real appium`"
 version = ["testdata/counter/node_modules/.bin/appium", "--version"]
 faults = ["session-refused"]
 
@@ -106,7 +107,7 @@ args = ["refused"]
 name = "webdriverio"
 run = ["testdata/ios-stubs/driven", "testdata/ios-stubs/modules/webdriverio/index.mjs"]
 real = ["testdata/ios-stubs/driven", "webdriverio"]
-needs = "moon, node, npm and simhangar on PATH, and Xcode with an iOS simulator runtime; run holding one `ios-simulator` slot: `factorium worker exclusive --resource host --resource ios-simulator -- truefit contract --real webdriverio`"
+needs = "moon, node, npm and simhangar on PATH, and Xcode with an iOS simulator runtime; run holding one `simhangar` slot: `factorium worker exclusive --resource host --resource simhangar -- truefit contract --real webdriverio`"
 version = ["node", "-p", "require('./testdata/counter/node_modules/webdriverio/package.json').version"]
 faults = ["no-element"]
 
