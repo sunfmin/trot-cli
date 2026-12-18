@@ -1,0 +1,22 @@
+{
+  "tree": "d440dcfedf233e5faa23b1f6b60e3498f5bd9a93+d1fba762150c532c",
+  "picker": "codex:01a286ab-aec6-7320-95f7-c86cf418500a:default",
+  "author": "claude-code:f2385a47-aad3-5e87-9267-a5898ea893b5:opus",
+  "picks": {
+    "moonbit": [
+      {
+        "name": "service/ios.mbt:237:69: replace false with true in leased [m-4b11d29e5d56d928]",
+        "why": "The stub can refuse a lease or release, but it never fails status, so the tests may miss cleanup releasing a simulator whose holder it could not verify.",
+        "outcome": "killed",
+        "first_outcome": "survived"
+      },
+      {
+        "name": "service/ios.mbt:227:6: replace text.has_suffix(\"\\n\") with false in line [m-d31536b14187d44c]",
+        "why": "The replay checks the lease and release prefixes, leaving an extra newline at the end of the final release entry unchecked.",
+        "outcome": "killed",
+        "first_outcome": "killed"
+      }
+    ]
+  },
+  "added_lines": 32
+}
