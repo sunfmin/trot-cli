@@ -325,6 +325,14 @@
       "end": 274,
       "hash": "fc555ca414377c1a",
       "reason": "run through the built program by every cmd/main test that runs it: handle carries each request to the core, read and written through the files of a product's repository (main_wbtest's check, flow, finding and doctor cases, explore_wbtest's explore begin, done and record, fix_wbtest's fix done and filed, lightbox_wbtest's lightbox flows and flow import), which assert what it answers and writes"
+    },
+    {
+      "suite": "moonbit",
+      "file": "cmd/main/main.mbt",
+      "start": 1069,
+      "end": 1093,
+      "hash": "aa20c18bfd653010",
+      "reason": "the binary's main, run only in the processes cmd/main's tests start: '--version names the binary and its stamped version', '--help answers the manual's index', 'a command there is not is refused: usage, exit 2' and every case that runs a command assert what it parses, prints and exits with"
     }
   ],
   "kept_levels": [
