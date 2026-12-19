@@ -179,6 +179,14 @@
       "commits_90d": 12,
       "commits_total": 12,
       "reason": "Deep enough: doctor is its interface, one call that judges a product's repository whole (the ledger's problems, qa/up.sh, every engine's npm package pinned exactly and installed at its pin, simhangar and WebDriverAgent for iOS, the protocol's profile for a bound scene flow), with the pin rules and install commands private behind it. The churn was a finding at a time as engines came (iOS, scenes, targets, simhangar's leases); splitting it would part each finding from the fix it names"
+    },
+    {
+      "suite": "moonbit",
+      "file": "service/ios.mbt",
+      "prod_lines": 332,
+      "commits_90d": 5,
+      "commits_total": 5,
+      "reason": "Deep enough: the Appium session's lifecycle behind few calls, ios for the ios command and open_session, front and give_back for a run, with the HTTP to Appium, simhangar's lease and release, the WebDriverAgent clone and the session file private. Its five commits were the lease moving to simhangar and the release it checks; nothing outside it reaches past those calls"
     }
   ],
   "kept_spans": [
