@@ -1,0 +1,16 @@
+{
+  "tree": "0c4df3bb434ff0157007107f8b1e052183249980+d1fba762150c532c",
+  "picker": "codex:01a28ee1-cbcf-7942-bcc4-3de319c0ea39:default",
+  "author": "claude-code:5b6f5d14-90a8-57ee-8a91-115249ca6960:opus",
+  "picks": {
+    "moonbit": [
+      {
+        "name": "help/parse.mbt:166:62: replace == with != in Help::command_named [m-a0333c12c93fdc62]",
+        "why": "With multiple commands, the inverted comparison accepts any first word, so ordinary command-first tests may pass while unknown commands and leading flags produce incorrect help hints.",
+        "outcome": "killed",
+        "first_outcome": "killed"
+      }
+    ]
+  },
+  "added_lines": 19
+}
