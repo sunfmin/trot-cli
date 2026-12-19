@@ -110,14 +110,6 @@
     },
     {
       "suite": "moonbit",
-      "file": "core/product.mbt",
-      "prod_lines": 165,
-      "commits_90d": 6,
-      "commits_total": 6,
-      "reason": "what doctor checks of the product, deep enough: one pure function, doctor, behind the facts the service read (qa/up.sh, package.json, node_modules, Xcode), with the pins it holds them to; its churn is features adding a need each, not a shallow interface"
-    },
-    {
-      "suite": "moonbit",
       "file": "ledger/json.mbt",
       "prod_lines": 105,
       "commits_90d": 5,
@@ -179,6 +171,14 @@
       "commits_90d": 6,
       "commits_total": 6,
       "reason": "deep enough: one record (a flow's last replay) behind its types, three queries (last, seen, red) and a strict JSON codec read through ledger's Fields; its 6 commits in 90 days each added a field a feature needed (red, pictures, target, runtime), not interface churn, and no caller reaches past it"
+    },
+    {
+      "suite": "moonbit",
+      "file": "core/product.mbt",
+      "prod_lines": 216,
+      "commits_90d": 12,
+      "commits_total": 12,
+      "reason": "Deep enough: doctor is its interface, one call that judges a product's repository whole (the ledger's problems, qa/up.sh, every engine's npm package pinned exactly and installed at its pin, simhangar and WebDriverAgent for iOS, the protocol's profile for a bound scene flow), with the pin rules and install commands private behind it. The churn was a finding at a time as engines came (iOS, scenes, targets, simhangar's leases); splitting it would part each finding from the fix it names"
     }
   ],
   "kept_spans": [
