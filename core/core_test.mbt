@@ -93,6 +93,35 @@ test "a request is its command under `command`, its verb under `verb`" {
         ),
         dir=".",
       ),
+      @core.Request::Explore(
+        verb=Record(
+          flow="checkout",
+          trace="trace.json",
+          finding="a",
+          session=Some("s"),
+          substitutes=[{ target: "name", text: "Ada", }],
+        ),
+        dir=".",
+      ),
+      @core.Request::Explore(
+        verb=Recording(
+          flow="checkout",
+          recording="-",
+          finding="a",
+          edit={
+            title: Some("t"),
+            description: None,
+            engine: None,
+            script: None,
+            steps: None,
+            order: None,
+            target: None,
+            accept: None,
+          },
+          substitutes=[],
+        ),
+        dir=".",
+      ),
       @core.Request::Flow(
         verb=Import(file="lightbox.flows.json", engine=Appium),
         dir=".",

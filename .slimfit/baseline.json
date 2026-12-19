@@ -110,14 +110,6 @@
     },
     {
       "suite": "moonbit",
-      "file": "core/product.mbt",
-      "prod_lines": 165,
-      "commits_90d": 6,
-      "commits_total": 6,
-      "reason": "what doctor checks of the product, deep enough: one pure function, doctor, behind the facts the service read (qa/up.sh, package.json, node_modules, Xcode), with the pins it holds them to; its churn is features adding a need each, not a shallow interface"
-    },
-    {
-      "suite": "moonbit",
       "file": "ledger/json.mbt",
       "prod_lines": 105,
       "commits_90d": 5,
@@ -179,6 +171,22 @@
       "commits_90d": 6,
       "commits_total": 6,
       "reason": "deep enough: one record (a flow's last replay) behind its types, three queries (last, seen, red) and a strict JSON codec read through ledger's Fields; its 6 commits in 90 days each added a field a feature needed (red, pictures, target, runtime), not interface churn, and no caller reaches past it"
+    },
+    {
+      "suite": "moonbit",
+      "file": "core/product.mbt",
+      "prod_lines": 216,
+      "commits_90d": 12,
+      "commits_total": 12,
+      "reason": "Deep enough: doctor is its interface, one call that judges a product's repository whole (the ledger's problems, qa/up.sh, every engine's npm package pinned exactly and installed at its pin, simhangar and WebDriverAgent for iOS, the protocol's profile for a bound scene flow), with the pin rules and install commands private behind it. The churn was a finding at a time as engines came (iOS, scenes, targets, simhangar's leases); splitting it would part each finding from the fix it names"
+    },
+    {
+      "suite": "moonbit",
+      "file": "service/ios.mbt",
+      "prod_lines": 332,
+      "commits_90d": 5,
+      "commits_total": 5,
+      "reason": "Deep enough: the Appium session's lifecycle behind few calls, ios for the ios command and open_session, front and give_back for a run, with the HTTP to Appium, simhangar's lease and release, the WebDriverAgent clone and the session file private. Its five commits were the lease moving to simhangar and the release it checks; nothing outside it reaches past those calls"
     }
   ],
   "kept_spans": [
@@ -309,6 +317,38 @@
       "end": 506,
       "hash": "75252b4a2b03f614",
       "reason": "run through the built program by cmd/main/explore_wbtest.mbt (explore done: a finding named with no assertion and an assertion naming no finding are refused; a defect green and a baseline red fail the trial), which assert the not_asserted and trial_failed faults these lines decide"
+    },
+    {
+      "suite": "moonbit",
+      "file": "service/ios.mbt",
+      "start": 15,
+      "end": 400,
+      "hash": "406e06234f1c9995",
+      "reason": "run through the built program by cmd/main/ios_wbtest.mbt: 'ios replay: the script drives the leased simulator and it is given back', 'ios session: started once then looked at and stopped and given back', 'ios wda: a build that fails leaves nothing a session would take' and the lease/release cases beside them, on the stubs of testdata/ios-stubs"
+    },
+    {
+      "suite": "moonbit",
+      "file": "service/service.mbt",
+      "start": 15,
+      "end": 274,
+      "hash": "fc555ca414377c1a",
+      "reason": "run through the built program by every cmd/main test that runs it: handle carries each request to the core, read and written through the files of a product's repository (main_wbtest's check, flow, finding and doctor cases, explore_wbtest's explore begin, done and record, fix_wbtest's fix done and filed, lightbox_wbtest's lightbox flows and flow import), which assert what it answers and writes"
+    },
+    {
+      "suite": "moonbit",
+      "file": "cmd/main/main.mbt",
+      "start": 1069,
+      "end": 1093,
+      "hash": "aa20c18bfd653010",
+      "reason": "the binary's main, run only in the processes cmd/main's tests start: '--version names the binary and its stamped version', '--help answers the manual's index', 'a command there is not is refused: usage, exit 2' and every case that runs a command assert what it parses, prints and exits with"
+    },
+    {
+      "suite": "moonbit",
+      "file": "ledger/read.mbt",
+      "start": 856,
+      "end": 881,
+      "hash": "ba2e34f5764c637f",
+      "reason": "run through the built program by cmd/main/fix_wbtest.mbt 'check --open names each open defect', which asserts the open_defect problem these lines decide: an open defect refused with exit 3, its file and fix named, and none once it is withdrawn"
     }
   ],
   "kept_levels": [
