@@ -1,4 +1,17 @@
 {
-  "date": "2026-12-08",
+  "by": "truefit 0.1.55",
+  "cases": {
+    "a-session-refused": "agree",
+    "the-counter-in-front": "agree"
+  },
+  "date": "2026-12-19",
+  "digest": "98112b61c611613a66c1ed6eb4519f4336102c4b380cb3f94b5536b77f0ff7cd",
+  "inputs": {
+    "testdata/counter/node_modules/.bin/appium": "bd2d55f6f01af3eaa759ba5d44f242cf4e017eeaefc851c774a9d08699ebabed",
+    "testdata/ios-stubs/driven": "87d6ad609e94f7ddbcfd509398fcf8dd58892d6e14544936a475a40e9737b5ef",
+    "testdata/ios-stubs/modules/appium/main.mjs": "72353c6275a1ba0b8839426312c0f0b211e190f52a2f7688389d8d262273b427",
+    "truefit.toml [[standin]]": "f3dcf222e17bd7257da3f82e3badf17c9943bc8af2fa91e953275bed82832748"
+  },
+  "target": null,
   "version": "3.9.1"
 }
