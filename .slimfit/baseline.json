@@ -333,6 +333,14 @@
       "end": 1093,
       "hash": "aa20c18bfd653010",
       "reason": "the binary's main, run only in the processes cmd/main's tests start: '--version names the binary and its stamped version', '--help answers the manual's index', 'a command there is not is refused: usage, exit 2' and every case that runs a command assert what it parses, prints and exits with"
+    },
+    {
+      "suite": "moonbit",
+      "file": "ledger/read.mbt",
+      "start": 856,
+      "end": 881,
+      "hash": "ba2e34f5764c637f",
+      "reason": "run through the built program by cmd/main/fix_wbtest.mbt 'check --open names each open defect', which asserts the open_defect problem these lines decide: an open defect refused with exit 3, its file and fix named, and none once it is withdrawn"
     }
   ],
   "kept_levels": [
