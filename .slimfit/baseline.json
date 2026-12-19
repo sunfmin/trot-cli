@@ -1,12 +1,12 @@
 {
   "suites": {
     "moonbit": {
-      "prod_lines": 9508,
-      "test_lines": 6453,
+      "prod_lines": 9519,
+      "test_lines": 6482,
       "tests": 195,
       "failures": 0,
       "test_seconds": 3.342,
-      "covered_lines": 2484,
+      "covered_lines": 2512,
       "uncovered_lines": 193
     }
   },
@@ -200,14 +200,6 @@
     },
     {
       "suite": "moonbit",
-      "file": "help/parse.mbt",
-      "start": 138,
-      "end": 159,
-      "hash": "427311c7e3d800e5",
-      "reason": "run through the built program by cmd/main/main_wbtest.mbt's 'a command there is not is refused: usage, exit 2'"
-    },
-    {
-      "suite": "moonbit",
       "file": "cmd/main/main.mbt",
       "start": 629,
       "end": 656,
@@ -367,8 +359,8 @@
   ],
   "measured": {
     "moonbit": {
-      "uncovered_lines": 1122,
-      "test_seconds": 129.877
+      "uncovered_lines": 1102,
+      "test_seconds": 145.885
     }
   }
 }
