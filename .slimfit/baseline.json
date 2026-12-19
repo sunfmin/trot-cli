@@ -309,6 +309,14 @@
       "end": 506,
       "hash": "75252b4a2b03f614",
       "reason": "run through the built program by cmd/main/explore_wbtest.mbt (explore done: a finding named with no assertion and an assertion naming no finding are refused; a defect green and a baseline red fail the trial), which assert the not_asserted and trial_failed faults these lines decide"
+    },
+    {
+      "suite": "moonbit",
+      "file": "service/ios.mbt",
+      "start": 15,
+      "end": 400,
+      "hash": "406e06234f1c9995",
+      "reason": "run through the built program by cmd/main/ios_wbtest.mbt: 'ios replay: the script drives the leased simulator and it is given back', 'ios session: started once then looked at and stopped and given back', 'ios wda: a build that fails leaves nothing a session would take' and the lease/release cases beside them, on the stubs of testdata/ios-stubs"
     }
   ],
   "kept_levels": [
