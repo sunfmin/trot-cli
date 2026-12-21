@@ -1,0 +1,24 @@
+{
+  "tip": "9138f705ad859aecdf05c9539572916b6130981e",
+  "from": "e1dc83583c9cc247d690bc6ac12b7a221f402860",
+  "pool": 3,
+  "drawn": {
+    "moonbit": [
+      {
+        "name": "service/replay.mbt:51:12: replace > with < in start_group [m-82b2a212bc85f5fb]",
+        "outcome": "killed",
+        "at": "51:12"
+      },
+      {
+        "name": "service/replay.mbt:53:19: replace == with != in start_group [m-6ba0a1788cac0ab4]",
+        "outcome": "killed",
+        "at": "53:19"
+      },
+      {
+        "name": "service/replay.mbt:51:6: replace group > 0 with false in start_group [m-784f65cc6b0b5684]",
+        "outcome": "killed",
+        "at": "51:6"
+      }
+    ]
+  }
+}

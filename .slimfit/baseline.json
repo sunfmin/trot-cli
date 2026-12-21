@@ -1,12 +1,12 @@
 {
   "suites": {
     "moonbit": {
-      "prod_lines": 9532,
-      "test_lines": 6560,
-      "tests": 198,
+      "prod_lines": 9549,
+      "test_lines": 6566,
+      "tests": 199,
       "failures": 0,
       "test_seconds": 3.342,
-      "covered_lines": 2542,
+      "covered_lines": 2553,
       "uncovered_lines": 193
     }
   },
@@ -24,6 +24,13 @@
       "from": 0.0,
       "to": 1.0,
       "reason": "scratch/scratch.mbt:36 Windows branch replaced with false behaves identically on macOS/Linux, where every gate runs (OS is never Windows_NT); a test setting OS=Windows_NT would race the package's other concurrent tests that call dir(), and the file is tide-cli's skeleton 35, so a Windows test belongs to tide-cli's own Windows CI"
+    },
+    {
+      "suite": "moonbit",
+      "metric": "survived_mutants",
+      "from": 0.0,
+      "to": 1.0,
+      "reason": "service/replay.mbt group == 0 -> false in start_group: spawn_group answers 0 only in group.c's _WIN32 build; the tests run on macOS/Linux, where it answers a pid or a negative errno, so no test here reaches that branch"
     }
   ],
   "kept": [],
@@ -192,14 +199,6 @@
   "kept_spans": [
     {
       "suite": "moonbit",
-      "file": "service/replay.mbt",
-      "start": 25,
-      "end": 58,
-      "hash": "6dbca72d4974dfae",
-      "reason": "run through the built program by cmd/main/replay_wbtest.mbt: c_string, start_group and stop only hand C the product's command and signal its process group, and \"replay: a product that never answers ends setup-failed within the bound and its group is gone\" and \"replay: an interrupt stops the product's group too\" assert the group is gone; a fast test could only start no process, asserting nothing they decide"
-    },
-    {
-      "suite": "moonbit",
       "file": "cmd/main/main.mbt",
       "start": 629,
       "end": 656,
@@ -229,14 +228,6 @@
       "end": 254,
       "hash": "f9465f6eaf0a9f1f",
       "reason": "run through the built program by cmd/main 'check: schema for a labels.json whose language is no tag' (the fault named) and 'lightbox flows --language: the ledger keeps it and check and lightbox take the file' (the tag read back)"
-    },
-    {
-      "suite": "moonbit",
-      "file": "service/replay.mbt",
-      "start": 91,
-      "end": 659,
-      "hash": "4ceaa28ba7023119",
-      "reason": "run through the built program by the cmd/main tests that start it: replay_wbtest.mbt (\"replay: the fixture shop answers each flow's verdict and records it\", \"replay: a product that never answers ends setup-failed within the bound and its group is gone\", \"replay: a tree with changes not committed is refused\", \"replay: each flow has a product of its own as its trial had\"), beside_wbtest.mbt (run_each: which runs go beside each other, and their order), explore_wbtest.mbt (trial), fix_wbtest.mbt (fix), lightbox_wbtest.mbt (\"replay --lightbox: ...\", \"explore review: ...\": hand, review) and target_wbtest.mbt (a host that changes under a run is setup-failed). It starts and stops real processes (the product, Playwright, git, lightbox), which a fast test cannot; what it decides of their answers is core's, under core/replay_test.mbt"
     },
     {
       "suite": "moonbit",
@@ -312,14 +303,6 @@
     },
     {
       "suite": "moonbit",
-      "file": "service/ios.mbt",
-      "start": 15,
-      "end": 400,
-      "hash": "406e06234f1c9995",
-      "reason": "run through the built program by cmd/main/ios_wbtest.mbt: 'ios replay: the script drives the leased simulator and it is given back', 'ios session: started once then looked at and stopped and given back', 'ios wda: a build that fails leaves nothing a session would take' and the lease/release cases beside them, on the stubs of testdata/ios-stubs"
-    },
-    {
-      "suite": "moonbit",
       "file": "service/service.mbt",
       "start": 15,
       "end": 274,
@@ -375,8 +358,8 @@
   ],
   "measured": {
     "moonbit": {
-      "uncovered_lines": 1078,
-      "test_seconds": 151.431
+      "uncovered_lines": 1073,
+      "test_seconds": 142.244
     }
   }
 }

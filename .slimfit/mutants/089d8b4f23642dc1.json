@@ -1,0 +1,28 @@
+{
+  "tree": "9138f705ad859aecdf05c9539572916b6130981e+d1fba762150c532c",
+  "picker": "codex:01a2998a-ba1c-70c2-b984-5b92f2342415:default",
+  "author": "claude-code:1db6c095-9ef7-5970-89de-3b7373d4e3f2:opus",
+  "picks": {
+    "moonbit": [
+      {
+        "name": "service/replay.mbt:51:6: replace group > 0 with true in start_group [m-052ab545f2f76947]",
+        "why": "Checks whether either caller rejects a failed spawn before recording an invalid process group.",
+        "outcome": "killed",
+        "first_outcome": "survived"
+      },
+      {
+        "name": "service/replay.mbt:53:13: replace group == 0 with false in start_group [m-8ae177abec3a2985]",
+        "why": "The Windows-only zero result could silently produce errno 0 instead of the unsupported-platform refusal.",
+        "outcome": "survived",
+        "first_outcome": "survived"
+      },
+      {
+        "name": "service/replay.mbt:53:13: replace group == 0 with true in start_group [m-30e96b20de19fba0]",
+        "why": "Checks whether negative spawn failures retain their specific errno instead of reporting an unsupported platform.",
+        "outcome": "killed",
+        "first_outcome": "survived"
+      }
+    ]
+  },
+  "added_lines": 29
+}
