@@ -35,13 +35,28 @@ fn c_string(text : String) -> Bytes {
 ///|
 /// Runs `command`, which must `exec` what it starts, as `spawn_group` does,
 /// for `session_hours` at most: one its trot-cli never stopped (an exploring
-/// session forgotten, a kill) ends by itself.
-fn start_group(dir : String, command : String, log : String) -> Int32 {
-  spawn_group(
+/// session forgotten, a kill) ends by itself. Answers the group, or why
+/// `what` could not start.
+fn start_group(
+  what : String,
+  dir : String,
+  command : String,
+  log : String,
+) -> Result[Int32, String] {
+  let group = spawn_group(
     c_string(dir),
     c_string("(sleep \{@core.session_hours * 3600}; kill -TERM 0) & \{command}"),
     c_string(log),
   )
+  if group > 0 {
+    Ok(group)
+  } else if group == 0 {
+    Err(
+      "\{what} could not start: trot-cli starts it in a process group of its own, which it has only on macOS and Linux",
+    )
+  } else {
+    Err("\{what} could not start: errno \{-group}")
+  }
 }
 
 ///|
@@ -194,9 +209,10 @@ async fn start(
   }
   let command = "\{@core.up_script} \{port}\{on}"
   let log = "\{held.val.cache}/up.log"
-  let group = start_group(dir, "exec ./\{command}", log)
-  if group < 0 {
-    return Err("`\{@core.up_script}` could not start: errno \{-group}")
+  let group = match
+    start_group("`\{@core.up_script}`", dir, "exec ./\{command}", log) {
+    Ok(group) => group
+    Err(why) => return Err(why)
   }
   held.val = { ..held.val, product: group, product_port: port, }
   let up = wait_up(group, up_timeout, () => {
