@@ -382,3 +382,19 @@ test "a runtime serves a target by the profile 1.3 rule: compatibility mode only
   )
   assert_false(on("ipad", "device").satisfies(opted))
 }
+
+///|
+test "an engine names the packages its flows need, whether its runs go beside each other and whether it leases a simulator" {
+  let engines = @ledger.Engine::all().map(engine => {
+    (engine.packages(), engine.beside(), engine.leases())
+  })
+  assert_eq(engines, [
+    (["@playwright/test"], true, false),
+    (
+      ["@playwright/test", "appium", "appium-xcuitest-driver", "webdriverio"],
+      false,
+      true,
+    ),
+    (["@playwright/test", "webdriverio", "moonlight-protocol"], true, false),
+  ])
+}
