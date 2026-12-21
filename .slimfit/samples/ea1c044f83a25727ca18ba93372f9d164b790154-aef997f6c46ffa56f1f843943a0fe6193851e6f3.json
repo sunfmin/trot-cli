@@ -1,0 +1,34 @@
+{
+  "tip": "ea1c044f83a25727ca18ba93372f9d164b790154",
+  "from": "aef997f6c46ffa56f1f843943a0fe6193851e6f3",
+  "pool": 6,
+  "drawn": {
+    "moonbit": [
+      {
+        "name": "scratch/scratch.mbt:72:10: replace entry != \"\" && @fs.exists(exe) with false in rm_command [m-3a2f4b1c2b84c49a]",
+        "outcome": "killed",
+        "at": "72:10"
+      },
+      {
+        "name": "scratch/scratch.mbt:72:22: replace && with || in rm_command [m-150e9480253719be]",
+        "outcome": "killed",
+        "at": "72:22"
+      },
+      {
+        "name": "scratch/scratch.mbt:72:16: replace != with == in rm_command [m-626093424b351bb2]",
+        "outcome": "killed",
+        "at": "72:16"
+      },
+      {
+        "name": "scratch/scratch.mbt:69:6: replace os is Some(\"Windows_NT\") with true in rm_command [m-e1136b2f367824c1]",
+        "outcome": "killed",
+        "at": "69:6"
+      },
+      {
+        "name": "scratch/scratch.mbt:72:10: replace entry != \"\" && @fs.exists(exe) with true in rm_command [m-e1bf2d3616857e9d]",
+        "outcome": "killed",
+        "at": "72:10"
+      }
+    ]
+  }
+}
