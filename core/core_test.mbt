@@ -306,6 +306,23 @@ test "a refusal exits with its code, an answer 0" {
   assert_eq(@core.Refusal::NoFlow.exit_code().get(), 4)
   assert_eq(@core.Refusal::NotCommitted.exit_code().get(), 5)
   assert_eq(@core.Refusal::NoScript.exit_code().get(), 6)
+  let codes = [
+    (@core.Refusal::NoFinding, 4),
+    (FindingExists, 7),
+    (FlowExists, 7),
+    (NotOpen, 7),
+    (CutoffUndecided, 8),
+    (TrialFailed, 9),
+    (NotAsserted, 9),
+    (AssertionUnnamed, 9),
+    (NeverRed, 9),
+    (NoRed, 10),
+    (StillRed, 10),
+    (Lightbox, 11),
+  ]
+  for code in codes {
+    assert_eq(code.0.exit_code().get(), code.1, msg=@help.Table::code(code.0))
+  }
   assert_eq(@core.Answer::Doctor(findings=[]).exit_code().get(), 0)
 }
 
