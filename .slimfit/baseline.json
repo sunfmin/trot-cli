@@ -341,6 +341,22 @@
       "end": 881,
       "hash": "ba2e34f5764c637f",
       "reason": "run through the built program by cmd/main/fix_wbtest.mbt 'check --open names each open defect', which asserts the open_defect problem these lines decide: an open defect refused with exit 3, its file and fix named, and none once it is withdrawn"
+    },
+    {
+      "suite": "moonbit",
+      "file": "core/product.mbt",
+      "start": 66,
+      "end": 76,
+      "hash": "53c1a6459d0526b0",
+      "reason": "run through the built program by cmd/main/main_wbtest.mbt 'doctor names a package pinned as a range'"
+    },
+    {
+      "suite": "moonbit",
+      "file": "core/lightbox.mbt",
+      "start": 100,
+      "end": 113,
+      "hash": "e7d6d2b5750a17c3",
+      "reason": "run through the built program by cmd/main/target_wbtest.mbt 'bound scene replay with the opt-in: an iPhone flow runs on a Mac's iOS compatibility mode...', which asserts lightbox keeps each compatibility picture as a variant of its own, never a device's"
     }
   ],
   "kept_levels": [
