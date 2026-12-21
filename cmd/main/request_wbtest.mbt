@@ -215,3 +215,26 @@ test "a command's arguments are its request and what is not given its default" {
     assert_eq(asked(argv), Ok(request), msg=argv.join(" "))
   }
 }
+
+///|
+test "a value an argument does not take, or what the parser refuses, is refused pointing at the help of the command given" {
+  let refusals : Array[(String, String)] = [
+    (
+      "explore start --flow cart --engine selenium", "`<verb>` takes `begin`, `done`, `review`, `record`, not `start`; `--engine` takes `playwright`, `appium`, `scene`, not `selenium`; run `trot-cli explore --help`",
+    ),
+    (
+      "explore begin --flow cart --nosuch", "unexpected argument '--nosuch' found; run `trot-cli explore --help`",
+    ),
+    (
+      "nosuch", "unexpected value 'nosuch' found; no more were expected; run `trot-cli --help`",
+    ),
+  ]
+  for refusal in refusals {
+    let (line, why) = refusal
+    assert_eq(
+      asked(line.split(" ").map(word => word.to_owned()).to_array()),
+      Err(why),
+      msg=line,
+    )
+  }
+}
