@@ -1,0 +1,7 @@
+{
+  "tree": "ea1c044f83a25727ca18ba93372f9d164b790154+d1fba762150c532c",
+  "picker": "codex:01a29939-53bf-7cc0-ae9c-7b0458c6cf05:default",
+  "author": "claude-code:91f98948-9dbc-5e19-880a-0d3681c40cd2:opus",
+  "none": "The new white-box test directly distinguishes every listed mutation through OS selection, missing and empty PATH entries, first-match ordering, and fallback.",
+  "added_lines": 14
+}
