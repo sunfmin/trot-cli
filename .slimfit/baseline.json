@@ -341,6 +341,14 @@
       "end": 881,
       "hash": "ba2e34f5764c637f",
       "reason": "run through the built program by cmd/main/fix_wbtest.mbt 'check --open names each open defect', which asserts the open_defect problem these lines decide: an open defect refused with exit 3, its file and fix named, and none once it is withdrawn"
+    },
+    {
+      "suite": "moonbit",
+      "file": "core/product.mbt",
+      "start": 66,
+      "end": 76,
+      "hash": "53c1a6459d0526b0",
+      "reason": "run through the built program by cmd/main/main_wbtest.mbt 'doctor names a package pinned as a range'"
     }
   ],
   "kept_levels": [
