@@ -128,13 +128,15 @@ async fn open_session(
   let cache = held.val.cache
   let ports = free_ports(3)
   let log = "\{cache}/appium.log"
-  let group = start_group(
-    dir,
-    "exec ./node_modules/.bin/appium server --address 127.0.0.1 --port \{ports[0]} --use-drivers xcuitest",
-    log,
-  )
-  if group < 0 {
-    return Err("Appium could not start: errno \{-group}")
+  let group = match
+    start_group(
+      "Appium",
+      dir,
+      "exec ./node_modules/.bin/appium server --address 127.0.0.1 --port \{ports[0]} --use-drivers xcuitest",
+      log,
+    ) {
+    Ok(group) => group
+    Err(why) => return Err(why)
   }
   let holder = if outlives { group } else { own_pid() }
   held.val = { ..held.val, appium: group, appium_port: ports[0], holder, }

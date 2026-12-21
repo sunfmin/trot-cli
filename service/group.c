@@ -1,15 +1,44 @@
 // Process groups: `qa/up.sh`, and Appium, each started in a group of its own,
 // so it and everything it starts are stopped together. moonbitlang/async
-// starts a child in the caller's group, so this is done here.
+// starts a child in the caller's group, so this is done here. Windows has no
+// such groups: there `trot_spawn_group` starts nothing and answers 0, which
+// the caller turns into a refusal, and the rest answer as for a group that
+// has ended.
 #include <errno.h>
+#include <stdint.h>
+
+#include "moonbit.h"
+
+#ifdef _WIN32
+#include <process.h>
+
+int32_t trot_spawn_group(moonbit_bytes_t dir, moonbit_bytes_t command,
+                         moonbit_bytes_t log) {
+  (void)dir;
+  (void)command;
+  (void)log;
+  return 0;
+}
+
+int32_t trot_kill_group(int32_t pgid, int32_t sig) {
+  (void)pgid;
+  (void)sig;
+  return ESRCH;
+}
+
+int32_t trot_reap(int32_t pid) {
+  (void)pid;
+  return 1;
+}
+
+int32_t trot_pid(void) { return (int32_t)_getpid(); }
+
+#else
 #include <fcntl.h>
 #include <signal.h>
 #include <spawn.h>
-#include <stdint.h>
 #include <sys/wait.h>
 #include <unistd.h>
-
-#include "moonbit.h"
 
 extern char **environ;
 
@@ -72,3 +101,4 @@ int32_t trot_reap(int32_t pid) {
 
 // This process's id.
 int32_t trot_pid(void) { return (int32_t)getpid(); }
+#endif
