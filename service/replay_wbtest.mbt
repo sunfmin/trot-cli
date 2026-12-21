@@ -12,3 +12,12 @@ async test "a port given before is not given again though nothing listens on it"
     assert_false(before.contains(port), msg="\{port} given twice")
   }
 }
+
+///|
+test "a group that cannot start answers its errno, not a group" {
+  // The log's directory does not exist, so the spawn fails with ENOENT.
+  let started = start_group(
+    "The product", ".", "exec true", "/nonexistent-trot-cli-dir/up.log",
+  )
+  assert_eq(started, Err("The product could not start: errno 2"))
+}
