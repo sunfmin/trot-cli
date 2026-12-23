@@ -340,6 +340,14 @@
       "end": 113,
       "hash": "e7d6d2b5750a17c3",
       "reason": "run through the built program by cmd/main/target_wbtest.mbt 'bound scene replay with the opt-in: an iPhone flow runs on a Mac's iOS compatibility mode...', which asserts lightbox keeps each compatibility picture as a variant of its own, never a device's"
+    },
+    {
+      "suite": "moonbit",
+      "file": "service/replay.mbt",
+      "start": 106,
+      "end": 675,
+      "hash": "17eb26d60d34489d",
+      "reason": "run through the built program by cmd/main, against a real product, git and Playwright: replay_wbtest 'replay: the fixture shop answers each flow's verdict and records it', 'a product that never answers ends setup-failed within the bound and its group is gone', 'an interrupt stops the product's group too' and 'a tree with changes not committed is refused'; beside_wbtest 'flows go beside each other only where the product says so'; explore_wbtest 'a flow explored and recorded passes its trial and then replays'; fix_wbtest 'red on an earlier commit then green now is fixed'; lightbox_wbtest 'replay --lightbox: ...' and 'explore review: ...'"
     }
   ],
   "kept_levels": [
