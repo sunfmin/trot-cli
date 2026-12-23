@@ -364,6 +364,14 @@
       "end": 506,
       "hash": "67caa95d3c1bc911",
       "reason": "run through the built program by cmd/main/explore_wbtest.mbt (explore done: a finding named with no assertion and an assertion naming no finding are refused; a defect green and a baseline red fail the trial), which assert the not_asserted and trial_failed faults these lines decide"
+    },
+    {
+      "suite": "moonbit",
+      "file": "core/json.mbt",
+      "start": 473,
+      "end": 479,
+      "hash": "228f45ed8a2a655f",
+      "reason": "run through the built program by cmd/main/scene_wbtest.mbt 'scene record: the fixture's scripts are what recording their traces writes', which reads the Scripted answer back and asserts its session, inputs and expects"
     }
   ],
   "kept_levels": [
