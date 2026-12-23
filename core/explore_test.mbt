@@ -149,6 +149,42 @@ test "a trial cut off or whose product did not run is refused with why" {
 }
 
 ///|
+test "a trial passed is written, and the decision of its cutoff beside it" {
+  let entry = { ..checkout(None), findings: [], }
+  let ran : @core.Run = Ran(
+    report=Some(report([("the shop opens", passed)])),
+    output="",
+    up_ms=None,
+    runtime=None,
+  )
+  let decision : @ledger.Decision = {
+    id: "cutoff-0123456789ab",
+    by: "b",
+    what: "w",
+    options: ["revamp", "broken"],
+    chose: "revamp",
+    because: "the cart was redesigned",
+    undo: "u",
+  }
+  let plain = @core.PlainRun::new(entry, ran)
+  let (answer, writes) = @core.tried(entry, "s", plain, [], Some(decision))
+  assert_true(answer is Tried(_), msg=codes(answer).join(","))
+  let trial = (
+    "qa/flows/checkout/trial.json",
+    ToJson::to_json(@ledger.Trial::of("s")),
+  )
+  assert_eq(writes, [
+    trial,
+    (
+      "qa/flows/checkout/decisions/cutoff-0123456789ab.json",
+      ToJson::to_json(decision),
+    ),
+  ])
+  let (_, writes) = @core.tried(entry, "s", plain, [], None)
+  assert_eq(writes, [trial])
+}
+
+///|
 /// A ledger of the flows `a` to `d`, numbered 1 to 4 in lightbox's list.
 fn four_flows() -> @ledger.Ledger {
   let entry = checkout(None)

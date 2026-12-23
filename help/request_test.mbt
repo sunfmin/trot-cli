@@ -97,6 +97,28 @@ test "the manual's check takes fields declared right, and names a flag's of anot
 }
 
 ///|
+test "the manual's check names a heading a topic may not have, one in a code block none" {
+  let faults = (markdown : String) => {
+    try @help.check(toy([]).topic(@help.Topic::new("notes", markdown))) catch {
+      @help.Faults(faults) => faults
+    } noraise {
+      _ => []
+    }
+  }
+  assert_eq(faults("Notes.\n\n## Kept\n\n```\n# a comment\n```"), [])
+  let title = faults("Notes.\n\n# Kept")
+  assert_true(
+    title is [fault] && fault.contains("a `#` heading"),
+    msg=title.join("\n"),
+  )
+  let deep = faults("Notes.\n\n###### Kept")
+  assert_true(
+    deep is [fault] && fault.contains("`###### Kept` would sit past `######`"),
+    msg=deep.join("\n"),
+  )
+}
+
+///|
 test "the request's source has a variant per request, its verbs an enum of their own, documented within 80 columns" {
   let source = toy([]).request_source(rewrite="toy rewrite")
   guard source.find("pub(all) enum Request") is Some(start) &&
