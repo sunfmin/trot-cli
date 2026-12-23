@@ -1,0 +1,7 @@
+{
+  "tree": "86d229c74f35da6adf6bebc3280bf9359f2d593b+d1fba762150c532c",
+  "picker": "grok:01a2a382-6cb1-7623-a0b2-9c574d14891c:grok-4.7-build",
+  "author": "claude-code:7557e061-b9ec-5f0c-9b88-6502dd956088:opus",
+  "none": "slimfit lists no moonbit candidate: the change's decisions are in shell and the release workflow, and the MoonBit edits are visibility plus a new test, so there is no mutant to run.",
+  "added_lines": 46
+}

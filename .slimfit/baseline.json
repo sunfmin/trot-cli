@@ -2,11 +2,11 @@
   "suites": {
     "moonbit": {
       "prod_lines": 9549,
-      "test_lines": 6566,
-      "tests": 199,
+      "test_lines": 6620,
+      "tests": 201,
       "failures": 0,
       "test_seconds": 3.342,
-      "covered_lines": 2553,
+      "covered_lines": 2568,
       "uncovered_lines": 193
     }
   },
@@ -295,14 +295,6 @@
     },
     {
       "suite": "moonbit",
-      "file": "core/explore.mbt",
-      "start": 471,
-      "end": 506,
-      "hash": "75252b4a2b03f614",
-      "reason": "run through the built program by cmd/main/explore_wbtest.mbt (explore done: a finding named with no assertion and an assertion naming no finding are refused; a defect green and a baseline red fail the trial), which assert the not_asserted and trial_failed faults these lines decide"
-    },
-    {
-      "suite": "moonbit",
       "file": "service/service.mbt",
       "start": 15,
       "end": 274,
@@ -390,8 +382,8 @@
   ],
   "measured": {
     "moonbit": {
-      "uncovered_lines": 1073,
-      "test_seconds": 142.244
+      "uncovered_lines": 1058,
+      "test_seconds": 165.831
     }
   }
 }
