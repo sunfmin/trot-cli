@@ -356,6 +356,14 @@
       "end": 402,
       "hash": "d2c8f67af1192ce7",
       "reason": "run through the built program by cmd/main/ios_wbtest.mbt, against stand-ins of Appium, simhangar and xcodebuild: 'ios replay: the script drives the leased simulator and it is given back', a lease, a release and a session refused, an interrupt; 'ios session: started once then looked at and stopped and given back', 'a simulator leased to another since is not released'; 'doctor names WebDriverAgent not built and ios wda builds it once' and 'ios wda: a build that fails leaves nothing a session would take'"
+    },
+    {
+      "suite": "moonbit",
+      "file": "core/explore.mbt",
+      "start": 474,
+      "end": 506,
+      "hash": "67caa95d3c1bc911",
+      "reason": "run through the built program by cmd/main/explore_wbtest.mbt (explore done: a finding named with no assertion and an assertion naming no finding are refused; a defect green and a baseline red fail the trial), which assert the not_asserted and trial_failed faults these lines decide"
     }
   ],
   "kept_levels": [
