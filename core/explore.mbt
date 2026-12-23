@@ -526,10 +526,10 @@ fn not_run(log : String) -> Fault {
 ///|
 /// A trial's plain run, judged: the flow's replay, its script's tests, and
 /// what keeps it from passing.
-pub struct PlainRun {
-  priv trial : FlowReplay
-  priv tests : Array[Test]
-  priv faults : Array[Fault]
+struct PlainRun {
+  trial : FlowReplay
+  tests : Array[Test]
+  faults : Array[Fault]
 }
 
 ///|

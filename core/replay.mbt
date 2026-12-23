@@ -237,7 +237,7 @@ priv enum Ending {
 /// it ended and the milliseconds its last result took, the steps it
 /// pictured, and in a trial the places of the assertions it made and of
 /// those that failed it.
-struct Test {
+priv struct Test {
   file : String
   title : String
   ending : Ending
@@ -483,10 +483,10 @@ priv enum Reported {
 ///|
 /// What a run says, the milliseconds the product took to come up, and the
 /// runtime it ran on.
-pub struct Report {
-  priv ran : Reported
-  priv up_ms : Int64?
-  priv runtime : @ledger.Runtime?
+struct Report {
+  ran : Reported
+  up_ms : Int64?
+  runtime : @ledger.Runtime?
 }
 
 ///|

@@ -1,4 +1,4 @@
-// Generated using `moon info`, DON'T EDIT IT
+// Generated file, DON'T EDIT IT
 package "trot-cli/core"
 
 import {
@@ -342,9 +342,7 @@ pub struct Picture {
   environment : String?
 }
 
-pub struct PlainRun {
-  // private fields
-}
+type PlainRun
 pub fn PlainRun::inversions(Self) -> Int32
 pub fn PlainRun::new(@ledger.Entry, Run) -> Self
 
@@ -397,9 +395,7 @@ pub impl @json.FromJson for Refusal
 pub impl @json.ToJson for Refusal
 pub impl @help.Table for Refusal
 
-pub struct Report {
-  // private fields
-}
+type Report
 
 #derive(Eq, @debug.Debug)
 pub(all) enum Request {
@@ -473,8 +469,6 @@ pub(all) struct Substitute {
   target : String
   text : String
 }
-
-type Test
 
 #derive(Eq, @debug.Debug)
 pub(all) struct TestFailure {
