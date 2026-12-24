@@ -63,6 +63,8 @@ pub(all) struct FlowEdit {
   /// Whether its target accepts its platform's compatibility mode beside
   /// its device (`true`), or its device alone (`false`).
   accept : Bool?
+  /// The features its leased simulator needs; empty takes them back.
+  needs : FixedArray[String]?
 }
 
 ///|
@@ -169,6 +171,7 @@ fn begin(
         script: Some(""),
         steps: [],
         target: None,
+        needs: [],
       },
       findings: [],
       decisions: [],
@@ -194,6 +197,7 @@ fn begin(
       },
       steps: edit.steps.unwrap_or(old.steps),
       target,
+      needs: edit.needs.unwrap_or(old.needs),
     },
     "the flow `\{name}`",
   )

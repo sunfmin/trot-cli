@@ -3,8 +3,9 @@
 /// directory with `up` as its `qa/up.sh`; its node_modules the shop's
 /// Playwright and the stubs of testdata/ios-stubs, and beside it a home with
 /// WebDriverAgent built. Answers the product, and the environment in which
-/// the binary finds that home and the stubs of simhangar and Xcode.
-async fn counter(up : String) -> (String, Map[String, String]) {
+/// the binary finds that home and the stubs of simhangar and Xcode. Its flow
+/// names `needs`, as its `flow.json` writes them, when given.
+async fn counter(up : String, needs? : String) -> (String, Map[String, String]) {
   let playwright = "\{shop_source()}/node_modules"
   let data = "\{module_root()}/testdata"
   let root = @fs.realpath(@fs.tmpdir(prefix="trot-cli-counter-"))
@@ -18,6 +19,15 @@ async fn counter(up : String) -> (String, Map[String, String]) {
     ),
   )
   @fs.write_text("\{dir}/qa/up.sh", up)
+  if needs is Some(needs) {
+    let flow = "\{dir}/qa/flows/count/flow.json"
+    let engine = "\"engine\": \"appium\""
+    let text = @fs.read_text(flow)
+    @fs.write_text(
+      flow,
+      text.replace(old=engine, new="\{engine}, \"needs\": \{needs}"),
+    )
+  }
   ignore(
     sh(
       dir,
@@ -102,10 +112,57 @@ async test "ios replay: the script drives the leased simulator and it is given b
     lines[0].has_prefix("simhangar lease: {\"udid\": \"STUB\""),
     msg=pool,
   )
+  // A flow that names no need asks for none.
+  assert_true(lines[0].contains("\"needs\": []"), msg=pool)
   assert_true(
     lines[1].has_prefix("simhangar release STUB: {\"released\""),
     msg=pool,
   )
+}
+
+///|
+async test "ios replay: a flow's needs are turned on in its lease" {
+  let (dir, env) = counter(server_up, needs="[\"photos\", \"push\"]")
+  @fs.write_text("\{dir}/.git/info/exclude", "up.args\nnode_modules\n")
+  let (_, answer) = in_env(dir, env, ["replay"], binary())
+  let pool = sh(env["HOME"], "cat .cache/trot-cli/replays/*/simhangar.log")
+  given_back(dir, env)
+  guard answer is Replayed(replays=[count], ..) else {
+    fail(ToJson::to_json(answer).stringify())
+  }
+  assert_eq(count.verdict, Green)
+  assert_true(
+    pool.contains(
+      "\"needs\": [{\"feature\": \"photos\", \"on\": true, \"off\": []}, {\"feature\": \"push\"",
+    ),
+    msg=pool,
+  )
+}
+
+///|
+async test "ios replay: a need simhangar does not know is setup-failed with its refusal" {
+  let (dir, env) = counter(server_up, needs="[\"fotos\"]")
+  let (_, answer) = in_env(dir, env, ["replay"], binary())
+  @fs.remove(@fs.realpath("\{dir}/.."), recursive=true)
+  guard answer is Replayed(replays=[count], ..) else {
+    fail(ToJson::to_json(answer).stringify())
+  }
+  assert_eq(count.verdict, SetupFailed)
+  let log = count.log.unwrap_or("")
+  assert_true(log.contains("unknown_need"), msg=log)
+  assert_true(log.contains("no feature is named `fotos`"), msg=log)
+}
+
+///|
+async test "ios session: its simulator has what the ledger's iOS flows need" {
+  let exe = binary()
+  let (dir, env) = counter(server_up, needs="[\"photos\"]")
+  let (_, started) = in_env(dir, env, ["ios", "session", "start"], exe)
+  ignore(in_env(dir, env, ["ios", "session", "stop"], exe))
+  let pool = sh(env["HOME"], "cat .cache/trot-cli/sessions/*/simhangar.log")
+  given_back(dir, env)
+  assert_true(started is Session(session=Some(_)))
+  assert_true(pool.contains("{\"feature\": \"photos\""), msg=pool)
 }
 
 ///|

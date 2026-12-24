@@ -109,13 +109,14 @@ async fn output(
 ///|
 /// Takes what an iOS run needs before the product starts, each noted in
 /// `held` as it is taken: the product's own Appium, a simulator leased from
-/// simhangar's pool, and a session on it, on the WebDriverAgent built
-/// before; the run's `simhangar.log` keeps simhangar's answer to the lease.
+/// simhangar's pool with `needs` turned on, and a session on it, on the
+/// WebDriverAgent built before; the run's `simhangar.log` keeps simhangar's answer to the lease.
 /// The lease is this process's, or Appium's when the session
 /// `outlives` it: the pool takes back a device whose holder died.
 async fn open_session(
   dir : String,
   held : Ref[@core.Session],
+  needs : FixedArray[String],
   outlives : Bool,
 ) -> Result[Unit, String] {
   let wda = match wda(dir).0 {
@@ -140,7 +141,12 @@ async fn open_session(
   }
   let holder = if outlives { group } else { own_pid() }
   held.val = { ..held.val, appium: group, appium_port: ports[0], holder, }
-  let udid = match output("simhangar", ["lease", "--holder", "\{holder}"]) {
+  let lease = ["lease", "--holder", "\{holder}"]
+  for need in needs {
+    lease.push("--needs")
+    lease.push(need)
+  }
+  let udid = match output("simhangar", lease) {
     Ok(leased) => {
       @fs.write_text(
         "\{cache}/simhangar.log",
@@ -280,10 +286,14 @@ async fn end_session(file : String) -> @core.Session? {
 }
 
 ///|
-/// Answers `ios`.
-async fn ios(dir : String, verb : @core.IosVerb) -> @core.Answer {
+/// Answers `ios` on the product at `dir`, whose flows are `ledger`'s.
+async fn ios(
+  dir : String,
+  ledger : @ledger.Ledger,
+  verb : @core.IosVerb,
+) -> @core.Answer {
   match verb {
-    Start(up_timeout~) => start_session(dir, up_timeout.get())
+    Start(up_timeout~) => start_session(dir, ledger.needs(), up_timeout.get())
     Stop => Session(session=end_session(session_file(dir)))
     Look(quality~) => look(dir, quality)
     BuildWda => build_wda(dir)
@@ -291,9 +301,14 @@ async fn ios(dir : String, verb : @core.IosVerb) -> @core.Answer {
 }
 
 ///|
-/// Answers `ios session start`: the session that runs, or a new one in place
-/// of one that ended, everything given back when it does not start.
-async fn start_session(dir : String, up_timeout : Int32) -> @core.Answer {
+/// Answers `ios session start`: the session that runs, or a new one, its
+/// simulator with `needs` turned on, in place of one that ended, everything
+/// given back when it does not start.
+async fn start_session(
+  dir : String,
+  needs : FixedArray[String],
+  up_timeout : Int32,
+) -> @core.Answer {
   let file = session_file(dir)
   if written(file) is Some(session) && front(session) is Some(_) {
     return Session(session=Some(session))
@@ -302,7 +317,7 @@ async fn start_session(dir : String, up_timeout : Int32) -> @core.Answer {
   let held = Ref(nothing_held(cache_dir("sessions/run")))
   let mut started = false
   defer (if !started { @async.protect_from_cancel(() => give_back(held.val)) })
-  match start(dir, Appium, up_timeout, held, outlives=true) {
+  match start(dir, Appium, up_timeout, held, needs~, outlives=true) {
     Ok(_) => {
       @fs.write_text(file, ToJson::to_json(held.val).stringify())
       started = true

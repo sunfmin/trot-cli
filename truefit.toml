@@ -47,6 +47,16 @@ args = []
 env = { STUB_POOL = "pool" }
 
 [[standin.case]]
+name = "leased-with-a-need"
+args = ["needs", "photos"]
+env = { STUB_POOL = "pool" }
+
+[[standin.case]]
+name = "a-need-refused"
+args = ["refused", "need"]
+env = { STUB_POOL = "pool" }
+
+[[standin.case]]
 name = "a-lease-refused"
 fault = "lease-refused"
 args = ["refused", "lease"]
@@ -463,3 +473,9 @@ name = "one-target-one-variant-of-a-script"
 says = "**Flows of one target share a script in one variant**: a recording of another id than the script keeps for its target is refused `bad_trace` while another flow of that target names the script."
 source = "docs/adr/0015-a-variants-id-is-kept-per-target.md:8"
 check = ["test a script two flows of one target share is recorded in one variant: another id is refused"]
+
+[[promise]]
+name = "session-has-every-flows-needs"
+says = "**An exploring session has the needs of every iOS flow of the ledger**, as it is the repository's and no one flow's."
+source = "docs/adr/0016-a-flow-names-the-features-its-simulator-needs.md:8"
+check = ["test ios session: its simulator has what the ledger's iOS flows need", "test an iOS flow names the features its simulator needs, a flow of another engine none"]

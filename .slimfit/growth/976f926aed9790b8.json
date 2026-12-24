@@ -1,0 +1,9 @@
+{
+  "tree": "7c61c3970f39eb6eb86209200b01ddb778437b98+d1fba762150c532c",
+  "lines": 75,
+  "serves": "trot-cli#72",
+  "considered": "Reusing Fields::texts and is_name for the list (done); the target/accept threading as the pattern; one product-wide list in place of a field per flow",
+  "reviewer": "grok:01a2a99e-2a15-7221-9dbb-92640ed7e6ca:grok-4.7-build",
+  "author": "claude-code:14b98a3c-3dfd-5fb9-a802-6c0d1b510508:opus",
+  "as_is": "Needs is a new fact threaded the way target and accept already are: CLI comma-or-none parse, flow.json name check and omit-when-empty write, one unique union over the ledger for a session, and --needs on the single lease, each without an existing helper, with every Flow and FlowEdit value only gaining that field."
+}

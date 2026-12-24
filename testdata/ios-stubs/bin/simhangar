@@ -2,6 +2,7 @@
 # simhangar's pool of one simulator, for the tests: it keeps the lease's
 # holder in $STUB_POOL, else $HOME/pool, and each lease and release beside it.
 # $TRUEFIT_FAULT has it refuse a lease or a release, as simhangar refuses one.
+# Of simhangar's needs it knows `photos` and `push`, and refuses any other.
 pool=${STUB_POOL:-$HOME/pool}
 refuse() {
   echo "{\"error\": \"$2\", \"faults\": [{\"code\": \"$1\", \"message\": \"$2\", \"fix\": \"none, a stub\"}]}"
@@ -15,12 +16,20 @@ esac
 case $1 in
   lease)
     holder=$PPID
+    needs=
     while [ $# -gt 0 ]; do
-      [ "$1" = --holder ] && holder=$2
+      case $1 in
+        --holder) holder=$2 ;;
+        --needs)
+          case $2 in
+            photos | push) needs="$needs${needs:+, }{\"feature\": \"$2\", \"on\": true, \"off\": []}" ;;
+            *) refuse unknown_need "no feature is named \`$2\`" 3 ;;
+          esac ;;
+      esac
       shift
     done
     echo "$holder" > "$pool"; echo lease >> "$pool.log"
-    echo '{"udid": "STUB", "name": "simhangar iPhone", "from": "idle", "needs": [], "turned_on": [], "untrimmed": [], "ms": 1}' ;;
+    echo '{"udid": "STUB", "name": "simhangar iPhone", "from": "idle", "needs": ['"$needs"'], "turned_on": [], "untrimmed": [], "ms": 1}' ;;
   release) rm "$pool"; echo "release $2" >> "$pool.log"; echo '{"released": "STUB", "uninstalled": [], "kept": [], "turned_off": [], "ms": 1}' ;;
   status)
     if [ -f "$pool" ]; then

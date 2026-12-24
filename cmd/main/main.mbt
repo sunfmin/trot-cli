@@ -200,6 +200,11 @@ impl @help.Command for Command with fn help(self) {
             ],
           ),
           @help.Arg::option(
+            "needs",
+            help="`begin`: the features an iOS flow's simulator needs turned on, comma-separated, by simhangar's names (`simhangar help needs`): `photos` for one that opens the photo picker. `none` takes them back; kept when not given.",
+            value_name="FEATURES",
+          ),
+          @help.Arg::option(
             "script",
             help="`begin`: the script's path from the repository's root, written or not yet.",
             value_name="PATH",
@@ -427,7 +432,11 @@ impl @help.Command for Command with fn help(self) {
         text=(
           #|Drives the product's iOS app for the agent exploring it, on the same Appium session a replayed script gets: `session start`, look with `screen`, act with WebdriverIO, `session stop`.
           #|
-          #|An iOS flow (`--engine appium`) is explored, tried and replayed by the commands a web flow is (`trot-cli explore --help`). It runs on the product's own Appium 3, XCUITest driver and WebdriverIO, in its node_modules, and on a simulator leased from simhangar's pool (`simhangar --help`), trimmed of the system services no test needs: a flow's lease names none of them on, as Appium, WebDriverAgent and an app need none. trot-cli boots none, and keeps simhangar's answers to a run's lease and release in that run's `simhangar.log`, beside its other logs. Several worktrees run at once, each on its own simulator, ports and copy of WebDriverAgent.
+          #|An iOS flow (`--engine appium`) is explored, tried and replayed by the commands a web flow is (`trot-cli explore --help`). It runs on the product's own Appium 3, XCUITest driver and WebdriverIO, in its node_modules, and on a simulator leased from simhangar's pool (`simhangar --help`), trimmed of system services: what a flow needs of them, it names (below). trot-cli boots none, and keeps simhangar's answers to a run's lease and release in that run's `simhangar.log`, beside its other logs. Several worktrees run at once, each on its own simulator, ports and copy of WebDriverAgent.
+          #|
+          #|## What a flow needs of its simulator
+          #|
+          #|A feature the trim turns off does not answer until the lease names it. Appium, WebDriverAgent and most apps need none; an app that opens the system photo picker needs `photos`, without which the picker's grid stays empty and the flow is cut off. The names are simhangar's (`simhangar help needs`). A flow's are kept in its `flow.json` as `needs`, and nowhere else: `trot-cli explore begin --flow <flow> --needs photos,push` sets them, `--needs none` takes them back. Every lease of the flow (`replay`, `fix done`, `explore done`, `explore review`) turns them on, and `ios session start` those of all the ledger's iOS flows: name a new flow's before it, and stop and start a session that runs. The run's `simhangar.log` lists them under `needs`. A name simhangar does not know ends the run `setup-failed`, a session `ios_failed`, with simhangar's own refusal.
           #|
           #|## How many simulators a run takes
           #|
@@ -530,7 +539,7 @@ let ledger_topic : @help.Topic = @help.Topic::new(
     #|
     #|Every file opens with its `kind`, `trot-cli.flow`, `trot-cli.finding`, `trot-cli.decision`, `trot-cli.replay`, `trot-cli.trial` or `trot-cli.labels`, and the format's `version`, {const:format_version}. A field it does not know, a field missing, empty or of the wrong type is refused, never ignored.
     #|
-    #|A flow: `{"kind": "trot-cli.flow", "version": 1, "name": "checkout", "title": "Check out", "description": "A shopper buys what is in the cart", "order": 1, "engine": "playwright", "script": "e2e/checkout.spec.ts", "steps": [{"name": "Open the cart", "description": "Each item with its price, and the total", "screen": "cart", "state": "two items"}]}`. `title`, `description` and a step's fields are one line each. `title` is the flow's name in the product's words, no other flow's; `order` its place in lightbox's list, from 1, `null` or left out to come after those with one, by name; `explore begin --order` sets it, moving the others. `script`, from the repository's root, replays the flow, `null` or left out until the flow is explored. `steps` has at least one, each `name` once; its `screen` and `state` are a screen state as lightbox's manifests name it, the one a render test of that screen names too. A scene flow may name `target`, `{"platform": "ios", "deviceFamily": "iphone"}`, each lowercase as its vendor names it: it runs then only on a host of that platform and device family (`trot-cli explore --help`); with `"accept": ["device", "compatibility"]`, the only `accept` it may hold, also on its platform in another family's compatibility mode; left out, it is bound to none, and a flow of another engine names none. `engine` is one of:
+    #|A flow: `{"kind": "trot-cli.flow", "version": 1, "name": "checkout", "title": "Check out", "description": "A shopper buys what is in the cart", "order": 1, "engine": "playwright", "script": "e2e/checkout.spec.ts", "steps": [{"name": "Open the cart", "description": "Each item with its price, and the total", "screen": "cart", "state": "two items"}]}`. `title`, `description` and a step's fields are one line each. `title` is the flow's name in the product's words, no other flow's; `order` its place in lightbox's list, from 1, `null` or left out to come after those with one, by name; `explore begin --order` sets it, moving the others. `script`, from the repository's root, replays the flow, `null` or left out until the flow is explored. `steps` has at least one, each `name` once; its `screen` and `state` are a screen state as lightbox's manifests name it, the one a render test of that screen names too. A scene flow may name `target`, `{"platform": "ios", "deviceFamily": "iphone"}`, each lowercase as its vendor names it: it runs then only on a host of that platform and device family (`trot-cli explore --help`); with `"accept": ["device", "compatibility"]`, the only `accept` it may hold, also on its platform in another family's compatibility mode; left out, it is bound to none, and a flow of another engine names none. An iOS flow may name `needs`, `["photos"]`, the features its leased simulator turns on, by simhangar's names (`simhangar help needs`), set by `explore begin --needs`; one that opens the system photo picker needs `photos` (`trot-cli ios --help`); left out for none, and by a flow of another engine. `engine` is one of:
     #|
     #|{table:engine}
     #|
@@ -702,6 +711,17 @@ fn accept(args : @argparse.Matches) -> Bool? {
 }
 
 ///|
+/// The features `--needs` names, comma-separated; `none` is none of them.
+fn needs(text : String) -> FixedArray[String] {
+  if text == "none" {
+    return []
+  }
+  FixedArray::from_array(
+    text.split(",").map(need => need.trim().to_owned()).to_array(),
+  )
+}
+
+///|
 /// The lines of an argument that takes one thing per line, none empty.
 fn lines(args : @argparse.Matches, name : String) -> Array[String]? {
   given(args, name).map(text => {
@@ -784,10 +804,13 @@ fn explore(
         Err(why) => return Err(why)
       },
       accept: accept(args),
+      needs: given(args, "needs").map(needs),
     }
     return Ok(Begin(flow~, edit~))
   }
-  let others = ["title", "description", "engine", "script", "steps", "order"]
+  let others = [
+    "title", "description", "engine", "script", "steps", "order", "needs",
+  ]
   if value(args, "verb") == "record" {
     return record(args, flow, [..others, "cutoff", "basis", "timeout"])
   }
@@ -891,6 +914,7 @@ fn record(
             Err(why) => return Err(why)
           },
           accept: accept(args),
+          needs: None,
         },
         substitutes~,
       ),

@@ -105,7 +105,7 @@ pub async fn handle(request : @core.Request) -> @core.Answer {
     | Fix(verb=Filed(..), ..)
     | Finding(verb=Add(..) | Update(..) | Withdraw(..), ..) =>
       write(dir, @core.record(request, ledger, today()))
-    Ios(verb~, ..) => ios(@fs.realpath(dir), verb)
+    Ios(verb~, ..) => ios(@fs.realpath(dir), ledger, verb)
     Doctor(_) => {
       let installed = []
       for name in @core.needed(ledger) {

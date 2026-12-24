@@ -1,7 +1,8 @@
 #!/bin/sh
-# lease <simhangar> [refused <lease|release>]: what trot-cli reads of a lease
-# taken, listed and given back, or of one the pool refuses to take or to give
-# back, for truefit's contract of the stub.
+# lease <simhangar> [needs <feature> | refused <lease|need|release>]: what
+# trot-cli reads of a lease taken, listed and given back, with a feature turned
+# on or none, or of one the pool refuses to take or to give back, for truefit's
+# contract of the stub.
 set -eu
 # truefit runs a case in a directory of its own: the stub is beside this.
 pool=$1
@@ -10,6 +11,7 @@ if [ "${2-}" = refused ]; then
   # What the real pool refuses: a runtime there is not, a device it never leased.
   case $3 in
     lease) set -- lease --holder $$ --runtime no-such-runtime ;;
+    need) set -- lease --holder $$ --needs no-such-need ;;
     release) set -- release 00000000-0000-0000-0000-000000000000 ;;
   esac
   code=0
@@ -17,7 +19,10 @@ if [ "${2-}" = refused ]; then
   echo "$1 refused: exit $code, its error a $(printf %s "$said" | node -p 'typeof JSON.parse(fs.readFileSync(0)).error')"
   exit
 fi
-udid=$("$pool" lease --holder $$ | node -p 'JSON.parse(fs.readFileSync(0)).udid')
+if [ "${2-}" = needs ]; then set -- --needs "$3"; else set --; fi
+leased=$("$pool" lease --holder $$ "$@")
+udid=$(printf %s "$leased" | node -p 'JSON.parse(fs.readFileSync(0)).udid')
+echo "needs on: $(printf %s "$leased" | node -p 'JSON.parse(fs.readFileSync(0)).needs.filter((n) => n.on).map((n) => n.feature).join() || "none"')"
 held() { "$pool" status | node -p "JSON.parse(fs.readFileSync(0)).devices.some((d) => d.udid === '$udid' && d.holder === $$)"; }
 echo "leased to its holder: $(held)"
 "$pool" release "$udid" > /dev/null

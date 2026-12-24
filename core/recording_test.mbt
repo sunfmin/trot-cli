@@ -30,6 +30,7 @@ let unedited : @core.FlowEdit = {
   order: None,
   target: None,
   accept: None,
+  needs: None,
 }
 
 ///|

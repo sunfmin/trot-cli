@@ -171,9 +171,9 @@ fn nothing_held(cache : String) -> @core.Session {
 
 ///|
 /// Starts the product at `dir` with `qa/up.sh` and waits until it is up,
-/// `up_timeout` seconds at most; for an iOS flow on a simulator it leases,
-/// with the app in front; for a scene flow, with a provider session opened on
-/// it, bound to `target` when the flow names one, noted in `scene`, and
+/// `up_timeout` seconds at most; for an iOS flow on a simulator it leases
+/// with `needs` turned on, with the app in front; for a scene flow, with a
+/// provider session opened on it, bound to `target` when the flow names one, noted in `scene`, and
 /// `qa/up.sh` told that target. What it
 /// does for each engine is its `match` here.
 /// Whatever it takes is noted in `held` and `scene` at once, for the caller
@@ -185,6 +185,7 @@ async fn start(
   held : Ref[@core.Session],
   scene~ : Ref[@core.SceneSession?] = Ref(None),
   target~ : @ledger.Target? = None,
+  needs~ : FixedArray[String],
   outlives~ : Bool = false,
 ) -> Result[Unit, String] {
   match up(dir) {
@@ -196,7 +197,7 @@ async fn start(
     NotExecutable => return Err("`\{@core.up_script}` is not executable")
   }
   let leases = engine.leases()
-  if leases && open_session(dir, held, outlives) is Err(why) {
+  if leases && open_session(dir, held, needs, outlives) is Err(why) {
     return Err(why)
   }
   let port = free_ports(1)[0]
@@ -275,8 +276,8 @@ async fn run(
     give_back(held.val)
   })
   let starting = @async.now()
-  let target = entry.flow.target
-  match start(dir, entry.flow.engine, up_timeout, held, scene~, target~) {
+  let { engine, target, needs, .. } = entry.flow
+  match start(dir, engine, up_timeout, held, scene~, target~, needs~) {
     Ok(_) => {
       // Where the guard of a bound run says how the host changed under it.
       let moved = "\{cache}/host-changed.txt"
@@ -287,7 +288,7 @@ async fn run(
         playwright,
         inverting,
         @async.now() - starting,
-        driver=match entry.flow.engine {
+        driver=match engine {
           Playwright => None
           Appium => Some(held.val.attach())
           Scene => scene.val.map(opened => opened.attach())
