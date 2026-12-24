@@ -356,16 +356,38 @@ test "explore begin --accept opts a bound flow in to compatibility mode, kept wh
     compatibility: false,
   }
   let opted = { ..ios, compatibility: true, }
-  assert_eq(@core.accepted(Some(ios), None, Some(true)), Ok(Some(opted)))
-  assert_eq(
-    @core.accepted(Some(opted), Some(opted), Some(false)),
-    Ok(Some(ios)),
-  )
-  // Kept when not given, a new `--target` among them.
-  assert_eq(@core.accepted(Some(ios), Some(opted), None), Ok(Some(opted)))
-  assert_eq(@core.accepted(None, None, None), Ok(None))
-  guard @core.accepted(None, None, Some(true)) is Err(why) else {
-    fail("an opt-in of no target was taken")
+  // What `explore begin` answers of a scene flow bound to `old`.
+  let begin = (old : @ledger.Target?, target : @ledger.Target?, accept : Bool?) => {
+    let entry = checkout(None)
+    let flow = { ..entry.flow, engine: Scene, target: old, }
+    @core.record(
+      Explore(
+        verb=Begin(flow="checkout", edit={
+          ..new_flow,
+          steps: None,
+          target,
+          accept,
+        }),
+        dir=".",
+      ),
+      { entries: [{ ..entry, flow, }], language: None, problems: [], },
+      "2026-12-08",
+    )
   }
-  assert_true(why.contains("give `--target"), msg=why)
+  for
+    c in [
+      (Some(ios), None, Some(true), Some(opted)),
+      (Some(opted), None, Some(false), Some(ios)),
+      // Kept when not given, a new `--target` among them.
+      (Some(opted), Some(ios), None, Some(opted)),
+      (None, Some(opted), None, Some(opted)),
+      (None, None, None, None),
+    ] {
+    guard begin(c.0, c.1, c.2).0 is Flow(entry~) else { fail("refused") }
+    assert_eq(entry.flow.target, c.3)
+  }
+  let (refused, writes) = begin(None, None, Some(true))
+  assert_eq((codes(refused), writes), (["usage"], []))
+  guard refused is Refused(error~, ..) else { fail("not refused") }
+  assert_true(error.contains("give `--target"), msg=error)
 }

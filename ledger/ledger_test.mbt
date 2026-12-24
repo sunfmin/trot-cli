@@ -398,3 +398,85 @@ test "an engine names the packages its flows need, whether its runs go beside ea
     (["@playwright/test", "webdriverio", "moonlight-protocol"], true, false),
   ])
 }
+
+///|
+/// The rule, file and fix of each problem `check` finds in `tree`, its
+/// flow's script holding `script`, or not there.
+fn checked(
+  tree : @ledger.Tree,
+  script : String?,
+) -> Array[(String, String, String)] {
+  let scripts = [@ledger.File::{ path: "e2e/checkout.ts", text: script, }]
+  @ledger.check(tree, @ledger.read(tree), FixedArray::from_array(scripts))
+  .iter()
+  .map(p => (@help.Table::code(p.rule), p.file, p.fix))
+  .to_array()
+}
+
+///|
+test "each fault between a flow and its script names the file at fault and its fix" {
+  let undefined = @ledger.Tree::{
+    exists: true,
+    files: [
+      {
+        path: "qa/flows/checkout/findings/total.json",
+        text: Some(finding("total", "[{\"status\": \"open\", \"at\": \"d\"}]")),
+      },
+    ],
+    flows_file: None,
+  }
+  assert_eq(checked(undefined, None), [
+    (
+      "no_definition", "qa/flows/checkout/", "write the flow's `flow.json`, or remove the directory",
+    ),
+  ])
+  assert_eq(checked(tree(flow, []), None), [
+    (
+      "script_missing", "qa/flows/checkout/flow.json", "write the script at that path, or point `script` at the one that replays the flow",
+    ),
+  ])
+  let open = "[{\"status\": \"open\", \"at\": \"d\"}]"
+  let named = "test('[finding:a] x'); '[step:Open]'"
+  let two = tree(flow, [("a", finding("a", open)), ("b", finding("b", open))])
+  assert_eq(checked(two, Some(named)), [
+    (
+      "finding_unnamed", "qa/flows/checkout/findings/b.json", "name it in the script as `[finding:<id>]` (in the title of the test that asserts it), or withdraw it with its reason",
+    ),
+  ])
+  assert_eq(checked(tree(flow, []), Some("test('[finding:ghost] x')")), [
+    (
+      "finding_unregistered", "e2e/checkout.ts", "register it with `trot-cli finding add`, or take the name out of the script",
+    ),
+    (
+      "step_unnamed", "e2e/checkout.ts", "where the script is at the step, picture it: `await test.info().attach('[step:<name>]', { body: await page.screenshot(), contentType: 'image/png' })`",
+    ),
+  ])
+}
+
+///|
+test "a decision's file is named as its id, and one that is not is left out" {
+  let decision = "{\"kind\": \"trot-cli.decision\", \"version\": 1, \"id\": \"revamp\", \"by\": \"b\", \"what\": \"w\", \"options\": [\"a\", \"b\"], \"chose\": \"a\", \"because\": \"c\", \"undo\": \"u\"}"
+  let read = @ledger.read({
+    exists: true,
+    files: [
+      { path: "qa/flows/checkout/flow.json", text: Some(flow), },
+      { path: "qa/flows/checkout/decisions/revamp.json", text: Some(decision), },
+      { path: "qa/flows/checkout/decisions/other.json", text: Some(decision), },
+    ],
+    flows_file: None,
+  })
+  assert_eq(
+    read.problems
+    .iter()
+    .map(p => (@help.Table::code(p.rule), p.message))
+    .to_array(),
+    [
+      (
+        "name_mismatch", "`qa/flows/checkout/decisions/other.json` holds the decision `revamp`, its file is named `other`",
+      ),
+    ],
+  )
+  assert_eq(read.entries[0].decisions.iter().map(d => d.id).to_array(), [
+    "revamp",
+  ])
+}
