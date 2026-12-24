@@ -444,3 +444,31 @@ test "each fault between a flow and its script names the file at fault and its f
     ),
   ])
 }
+
+///|
+test "a decision's file is named as its id, and one that is not is left out" {
+  let decision = "{\"kind\": \"trot-cli.decision\", \"version\": 1, \"id\": \"revamp\", \"by\": \"b\", \"what\": \"w\", \"options\": [\"a\", \"b\"], \"chose\": \"a\", \"because\": \"c\", \"undo\": \"u\"}"
+  let read = @ledger.read({
+    exists: true,
+    files: [
+      { path: "qa/flows/checkout/flow.json", text: Some(flow), },
+      { path: "qa/flows/checkout/decisions/revamp.json", text: Some(decision), },
+      { path: "qa/flows/checkout/decisions/other.json", text: Some(decision), },
+    ],
+    flows_file: None,
+  })
+  assert_eq(
+    read.problems
+    .iter()
+    .map(p => (@help.Table::code(p.rule), p.message))
+    .to_array(),
+    [
+      (
+        "name_mismatch", "`qa/flows/checkout/decisions/other.json` holds the decision `revamp`, its file is named `other`",
+      ),
+    ],
+  )
+  assert_eq(read.entries[0].decisions.iter().map(d => d.id).to_array(), [
+    "revamp",
+  ])
+}
