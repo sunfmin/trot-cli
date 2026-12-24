@@ -77,14 +77,6 @@
     },
     {
       "suite": "moonbit",
-      "file": "core/explore.mbt",
-      "prod_lines": 507,
-      "commits_90d": 8,
-      "commits_total": 8,
-      "reason": "Deep: record, cutoff_decision, PlainRun::new, PlainRun::inversions and tried hold all of explore and finding's recording and the trial's judgment (every finding asserted as registered, each assertion inverted in turn, every fault at once) behind calls service makes in a line each (service.mbt, replay.mbt's trial). Its churn was commands growing a field (--order, the report's shape, lightbox); recording and the trial share the shaped writer, and splitting the file would change no interface."
-    },
-    {
-      "suite": "moonbit",
       "file": "core/core.mbt",
       "prod_lines": 354,
       "commits_90d": 10,
@@ -194,6 +186,14 @@
       "commits_90d": 10,
       "commits_total": 10,
       "reason": "tide-cli's skeleton writes this file whole and its upgrade rewrites it, so its design is tide-cli's, changed there and never deepened here; every commit to it here is an upgrade. It is the private Markdown behind Help's pages (nesting, links, the index's sentence), and exports nothing"
+    },
+    {
+      "suite": "moonbit",
+      "file": "core/explore.mbt",
+      "prod_lines": 551,
+      "commits_90d": 16,
+      "commits_total": 16,
+      "reason": "Deep still: record, cutoff_decision, PlainRun::new, PlainRun::inversions and tried hide all of explore's and finding's recording and the trial's judgment behind calls service makes in a line each, and PlainRun is abstract, so no caller reads past it. The 8 commits since it was kept at 507 lines added a flow's target and its accept (accepted, shared with recording.mbt), the recording's request, and the cutoff asked of the last replay of the flow's target: fields and one rule behind the same calls. About 60 lines are watched_expect's JavaScript. Splitting recording from the trial would change no interface"
     }
   ],
   "kept_spans": [
