@@ -189,19 +189,19 @@
     },
     {
       "suite": "moonbit",
-      "file": "core/explore.mbt",
-      "prod_lines": 551,
-      "commits_90d": 16,
-      "commits_total": 16,
-      "reason": "Deep still: record, cutoff_decision, PlainRun::new, PlainRun::inversions and tried hide all of explore's and finding's recording and the trial's judgment behind calls service makes in a line each, and PlainRun is abstract, so no caller reads past it. The 8 commits since it was kept at 507 lines added a flow's target and its accept (accepted, shared with recording.mbt), the recording's request, and the cutoff asked of the last replay of the flow's target: fields and one rule behind the same calls. About 60 lines are watched_expect's JavaScript. Splitting recording from the trial would change no interface"
-    },
-    {
-      "suite": "moonbit",
       "file": "help/request.mbt",
       "prod_lines": 410,
       "commits_90d": 5,
       "commits_total": 5,
       "reason": "tide-cli's skeleton writes this file whole and its upgrade rewrites it, so its design is tide-cli's, changed there and never deepened here; every commit to it here is an upgrade. Deep as it is: a command's declared arguments in, its Request's source, its JSON's reader and the request itself out"
+    },
+    {
+      "suite": "moonbit",
+      "file": "core/explore.mbt",
+      "prod_lines": 551,
+      "commits_90d": 17,
+      "commits_total": 17,
+      "reason": "Deep: record, cutoff_decision, PlainRun::new, PlainRun::inversions and tried hide all of explore's and finding's recording and the trial's judgment behind calls service makes in a line each, and PlainRun is abstract, so no caller reads past it; accepted, which only a test reached, is private now. The 8 commits since it was kept at 507 lines added the scene requests, a flow's target and its accept, and the cutoff asked of the last replay of the flow's target: fields and a rule behind the same calls. Splitting recording from the trial would change no interface"
     }
   ],
   "kept_spans": [
