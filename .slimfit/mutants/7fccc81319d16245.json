@@ -1,0 +1,7 @@
+{
+  "tree": "8753f7400f16f140e9485495366f42112a611868+d1fba762150c532c",
+  "picker": "grok:01a2a994-c453-7d40-be68-16742e98da77:grok-4.7-build",
+  "author": "claude-code:005300d1-827f-5f62-a4a4-fc2134358f67:opus",
+  "none": "slimfit lists no moonbit candidate: the only production edit is dropping pub on accepted, and the rest is tests, baseline JSON, skeleton comments, and shell this suite does not mutate.",
+  "added_lines": 1
+}
