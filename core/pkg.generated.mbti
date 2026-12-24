@@ -9,8 +9,6 @@ import {
 }
 
 // Values
-pub fn accepted(@ledger.Target?, @ledger.Target?, Bool?) -> Result[@ledger.Target?, String]
-
 pub fn answer(Request, @ledger.Tree, @ledger.Ledger, FixedArray[@ledger.File]) -> Answer
 
 pub let appium_major : String

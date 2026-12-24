@@ -132,7 +132,7 @@ fn[T : ToJson + @json.FromJson] shaped(
 /// `accept` says, else as the flow's target before, `kept`, did, else as
 /// `target` itself does; or why not, when `accept` is given and the flow is
 /// bound to no target.
-pub fn accepted(
+fn accepted(
   target : @ledger.Target?,
   kept : @ledger.Target?,
   accept : Bool?,
