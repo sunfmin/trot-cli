@@ -435,6 +435,14 @@ test "each fault between a flow and its script names the file at fault and its f
       "script_missing", "qa/flows/checkout/flow.json", "write the script at that path, or point `script` at the one that replays the flow",
     ),
   ])
+  let open = "[{\"status\": \"open\", \"at\": \"d\"}]"
+  let named = "test('[finding:a] x'); '[step:Open]'"
+  let two = tree(flow, [("a", finding("a", open)), ("b", finding("b", open))])
+  assert_eq(checked(two, Some(named)), [
+    (
+      "finding_unnamed", "qa/flows/checkout/findings/b.json", "name it in the script as `[finding:<id>]` (in the title of the test that asserts it), or withdraw it with its reason",
+    ),
+  ])
   assert_eq(checked(tree(flow, []), Some("test('[finding:ghost] x')")), [
     (
       "finding_unregistered", "e2e/checkout.ts", "register it with `trot-cli finding add`, or take the name out of the script",
