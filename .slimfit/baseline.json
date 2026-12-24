@@ -380,6 +380,14 @@
       "end": 36,
       "hash": "afe3336214b3eeaf",
       "reason": "run through the built program by cmd/main/main_wbtest.mbt: '--help answers the manual's index' asserts markdown's stdout to the byte, one line break at its end, and 'a command there is not is refused: usage, exit 2' reads answer's one JSON object back; they print on the process's stdout, so a fast test could only run them. refuse has no caller here: tide-cli's skeleton writes this file, and its upgrade would write it again"
+    },
+    {
+      "suite": "moonbit",
+      "file": "service/replay.mbt",
+      "start": 66,
+      "end": 73,
+      "hash": "c9054848b90efd49",
+      "reason": "run through the built program by cmd/main/replay_wbtest.mbt 'replay: the fixture shop answers each flow's verdict and records it' and 'replay: a product that never answers ends setup-failed within the bound and its group is gone', which need the started group's id to run and stop the product. The errno arm service/replay_wbtest.mbt asserts in process; the arm of a host with no process groups runs on Windows alone"
     }
   ],
   "kept_levels": [
