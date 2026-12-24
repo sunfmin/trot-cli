@@ -2,11 +2,11 @@
   "suites": {
     "moonbit": {
       "prod_lines": 9549,
-      "test_lines": 6620,
-      "tests": 201,
+      "test_lines": 6715,
+      "tests": 203,
       "failures": 0,
       "test_seconds": 3.342,
-      "covered_lines": 2568,
+      "covered_lines": 2608,
       "uncovered_lines": 193
     }
   },
@@ -319,14 +319,6 @@
     },
     {
       "suite": "moonbit",
-      "file": "ledger/read.mbt",
-      "start": 856,
-      "end": 881,
-      "hash": "ba2e34f5764c637f",
-      "reason": "run through the built program by cmd/main/fix_wbtest.mbt 'check --open names each open defect', which asserts the open_defect problem these lines decide: an open defect refused with exit 3, its file and fix named, and none once it is withdrawn"
-    },
-    {
-      "suite": "moonbit",
       "file": "core/product.mbt",
       "start": 66,
       "end": 76,
@@ -414,8 +406,8 @@
   ],
   "measured": {
     "moonbit": {
-      "uncovered_lines": 1058,
-      "test_seconds": 165.831
+      "uncovered_lines": 1018,
+      "test_seconds": 157.87
     }
   }
 }
