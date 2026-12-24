@@ -4,7 +4,7 @@ Amends [0006](0006-ios-flows-on-leased-simulators.md), whose lease named no feat
 
 Decided by a trot-cli worker for the owner, 2026-12-25; the issue left open whether the flow or the product says it.
 
-- **The flow says it**: `needs` of its `flow.json`, simhangar's own names (`photos`), set by `explore begin --needs`. Each run of the flow leases with them; a flow without any leases as before.
+- **The flow says it**: `needs` in its definition, simhangar's own names (`photos`), set by `explore begin --needs`. Each run of the flow leases with them; a flow without any leases as before.
 - **An exploring session has the needs of every iOS flow of the ledger**, as it is the repository's and no one flow's.
 - **simhangar alone knows which names there are**: trot-cli keeps no list, and an unknown one ends the run with simhangar's refusal.
 
