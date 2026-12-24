@@ -22,6 +22,7 @@ fn checkout(last : @ledger.Replay?) -> @ledger.Entry {
         { name: "Back", description: "d", screen: "cart", state: "two", },
       ],
       target: None,
+      needs: [],
     },
     findings: [
       {
@@ -425,6 +426,7 @@ fn planned(
       },
       steps: [],
       target: None,
+      needs: [],
     },
     findings: [],
     decisions: [],

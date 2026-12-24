@@ -1,0 +1,5 @@
+{
+  "mark": "not",
+  "sentence": "imealagent's flows that open the system photo picker were cut off at their first photo (2026-12-25): the picker's grid never came, the photo library's service being off.",
+  "source": "docs/adr/0016-a-flow-names-the-features-its-simulator-needs.md:3"
+}

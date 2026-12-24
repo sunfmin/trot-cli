@@ -137,6 +137,7 @@ pub(all) struct Flow {
   script : String?
   steps : FixedArray[Step]
   target : Target?
+  needs : FixedArray[String]
 }
 pub impl @json.FromJson for Flow
 pub impl @json.ToJson for Flow
@@ -160,6 +161,7 @@ pub(all) struct Ledger {
 pub fn Ledger::engines(Self) -> Array[Engine]
 pub fn Ledger::entry(Self, String) -> Entry?
 pub fn Ledger::lightbox_flows(Self) -> @json.Json
+pub fn Ledger::needs(Self) -> FixedArray[String]
 pub fn Ledger::ordered(Self) -> Array[Flow]
 
 #derive(Eq, @debug.Debug)

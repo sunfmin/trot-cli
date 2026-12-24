@@ -154,6 +154,7 @@ pub fn import_flows(
       script: None,
       steps: fields.steps(),
       target: None,
+      needs: [],
     })
     fields.finish()
   }

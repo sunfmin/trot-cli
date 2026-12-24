@@ -79,6 +79,10 @@ pub impl ToJson for Flow with fn to_json(self) {
   if self.target is Some(target) {
     object["target"] = ToJson::to_json(target)
   }
+  // Left out when none, as `target`.
+  if !self.needs.is_empty() {
+    object["needs"] = ToJson::to_json(self.needs)
+  }
   Json::object(object)
 }
 

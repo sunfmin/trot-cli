@@ -71,6 +71,9 @@ test "a command's argument missing or another verb's is refused with what it tak
     (
       "lightbox flows --language zh_Hans", "`--language` is a language tag, such as `en` or `zh-Hans`, not `zh_Hans`",
     ),
+    (
+      "explore done --flow cart --needs photos", "`explore done` takes no `--needs`",
+    ),
     ("ios session", "`ios session` takes `start` or `stop`"),
     ("ios screen start", "`ios screen` takes no action"),
     ("ios wda --quality high", "`ios wda` takes no `--quality`"),
@@ -98,7 +101,14 @@ fn bound(accept : Bool?) -> @core.FlowEdit {
     order: None,
     target: @ledger.Target::parse("ios/iphone"),
     accept,
+    needs: None,
   }
+}
+
+///|
+/// The edit of `explore begin` that gives `needs`, nothing else.
+fn needing(needs : FixedArray[String]) -> @core.FlowEdit {
+  { ..bound(None), target: None, needs: Some(needs), }
 }
 
 ///|
@@ -166,6 +176,7 @@ test "a command's arguments are its request and what is not given its default" {
           order: Some(2),
           target: None,
           accept: None,
+          needs: None,
         }),
         dir=".",
       ),
@@ -182,9 +193,21 @@ test "a command's arguments are its request and what is not given its default" {
           order: None,
           target: None,
           accept: None,
+          needs: None,
         }),
         dir=".",
       ),
+    ),
+    (
+      ["explore", "begin", "--flow", "cart", "--needs", "photos, push"],
+      Explore(
+        verb=Begin(flow="cart", edit=needing(["photos", "push"])),
+        dir=".",
+      ),
+    ),
+    (
+      ["explore", "begin", "--flow", "cart", "--needs", "none"],
+      Explore(verb=Begin(flow="cart", edit=needing([])), dir="."),
     ),
     (
       [

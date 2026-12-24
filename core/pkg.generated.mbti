@@ -258,6 +258,7 @@ pub(all) struct FlowEdit {
   order : Int32?
   target : @ledger.Target?
   accept : Bool?
+  needs : FixedArray[String]?
 }
 pub impl @json.FromJson for FlowEdit
 pub impl @json.ToJson for FlowEdit

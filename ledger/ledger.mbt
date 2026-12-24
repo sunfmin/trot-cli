@@ -132,6 +132,9 @@ pub(all) struct Flow {
   /// The platform and device family a scene flow is replayed for, each run
   /// on a host that serves it alone; `None` for a flow bound to no host.
   target : Target?
+  /// The features of simhangar its simulator needs turned on, by simhangar's
+  /// names, such as `photos`; of an engine that leases one alone.
+  needs : FixedArray[String]
 }
 
 ///|
@@ -460,6 +463,21 @@ pub fn Ledger::engines(self : Ledger) -> Array[Engine] {
   Engine::all().filter(engine => {
     self.entries.iter().any(entry => entry.flow.engine == engine)
   })
+}
+
+///|
+/// What the ledger's flows need of a simulator, each once: an exploring
+/// session is the repository's, for whichever of them is explored.
+pub fn Ledger::needs(self : Ledger) -> FixedArray[String] {
+  let needs = []
+  for entry in self.entries {
+    for need in entry.flow.needs {
+      if !needs.contains(need) {
+        needs.push(need)
+      }
+    }
+  }
+  FixedArray::from_array(needs)
 }
 
 ///|

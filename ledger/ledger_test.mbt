@@ -237,6 +237,46 @@ test "a scene flow names its target, a flow of another engine none" {
 }
 
 ///|
+test "an iOS flow names the features its simulator needs, a flow of another engine none" {
+  let file = "qa/flows/checkout/flow.json"
+  let needing = (needs : String) => {
+    flow.replace(old="\"steps\"", new="\"needs\": \{needs}, \"steps\"")
+  }
+  let read = @ledger.read(tree(needing("[\"photos\", \"app-store\"]"), []))
+  assert_eq(read.problems.length(), 0)
+  let entry = read.entries[0]
+  assert_eq(entry.flow.needs, ["photos", "app-store"])
+  // Written back as it was read; a flow without any writes no `needs`.
+  assert_eq(@json.from_json(ToJson::to_json(entry.flow)), entry.flow)
+  let none = @ledger.read(tree(flow, []))
+  assert_eq(none.needs(), [])
+  assert_false(
+    ToJson::to_json(none.entries[0].flow).stringify().contains("needs"),
+  )
+  // What the ledger's flows need together, each once.
+  let other = { ..entry, flow: { ..entry.flow, needs: ["push", "photos"], }, }
+  assert_eq({ ..read, entries: [entry, other], }.needs(), [
+    "photos", "app-store", "push",
+  ])
+  assert_eq(problems(tree(needing("[\"--holder\"]"), [])), [
+    (
+      "schema",
+      "`\{file}`: `needs` holds `--holder`, which is not lowercase letters, digits and `-`, a letter or digit first",
+    ),
+  ])
+  let web = needing("[\"photos\"]").replace(
+    old="\"appium\"",
+    new="\"playwright\"",
+  )
+  assert_eq(problems(tree(web, [])), [
+    (
+      "schema",
+      "`\{file}`: `needs` are what a leased simulator turns on; a flow of `playwright` runs on none",
+    ),
+  ])
+}
+
+///|
 test "a replay record speaks for its flow only when it ran for the flow's target" {
   let ios : @ledger.Target = {
     platform: "ios",

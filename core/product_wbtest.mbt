@@ -32,6 +32,7 @@ test "doctor names the latest profile its bound flows need, whichever flow comes
             device_family: "iphone",
             compatibility,
           }),
+          needs: [],
         },
         findings: [],
         decisions: [],

@@ -68,6 +68,7 @@ test "a request is its command under `command`, its verb under `verb`" {
           order: Some(3),
           target: None,
           accept: None,
+          needs: None,
         }),
         dir=".",
       ),
@@ -117,6 +118,7 @@ test "a request is its command under `command`, its verb under `verb`" {
             order: None,
             target: None,
             accept: None,
+            needs: None,
           },
           substitutes=[],
         ),
@@ -177,6 +179,7 @@ let flow : @ledger.Flow = {
     },
   ],
   target: None,
+  needs: [],
 }
 
 ///|

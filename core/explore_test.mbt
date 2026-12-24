@@ -239,6 +239,7 @@ let new_flow : @core.FlowEdit = {
   order: None,
   target: None,
   accept: None,
+  needs: None,
 }
 
 ///|
@@ -259,6 +260,7 @@ test "explore begin places a flow in lightbox's list, moving the others" {
     order: Some(2),
     target: None,
     accept: None,
+    needs: None,
   }
   assert_eq(
     begun(four_flows(), "d", moved),
@@ -292,6 +294,7 @@ test "--order takes a whole number from 1; a place before the first is first" {
       order: Some(0),
       target: None,
       accept: None,
+      needs: None,
     }).0,
     ["c", "a", "b", "d"],
   )
@@ -349,6 +352,35 @@ test "explore begin of a bound flow, given no target, keeps its binding" {
 }
 
 ///|
+test "explore begin --needs sets what an iOS flow's simulator needs, kept when not given" {
+  // What the flow, needing `old`, needs once begun on with `given`.
+  let begun = (old : FixedArray[String], given : FixedArray[String]?) => {
+    let entry = checkout(None)
+    let flow = { ..entry.flow, engine: Appium, needs: old, }
+    let edit = { ..new_flow, steps: None, needs: given, }
+    @core.record(
+      Explore(verb=Begin(flow="checkout", edit~), dir="."),
+      { entries: [{ ..entry, flow, }], language: None, problems: [], },
+      "2026-12-25",
+    ).0
+  }
+  let photos : FixedArray[String] = ["photos"]
+  let cases : Array[
+    (FixedArray[String], FixedArray[String]?, FixedArray[String]),
+  ] = [
+    ([], Some(photos), photos),
+    (photos, None, photos),
+    (photos, Some([]), []),
+  ]
+  for c in cases {
+    guard begun(c.0, c.1) is Flow(entry~) else { fail("refused") }
+    assert_eq(entry.flow.needs, c.2)
+  }
+  // A list with an empty name in it is refused, not written.
+  assert_eq(codes(begun([], Some(["photos", ""]))), ["usage"])
+}
+
+///|
 test "explore begin --accept opts a bound flow in to compatibility mode, kept when not given; refused without a target" {
   let ios : @ledger.Target = {
     platform: "ios",
@@ -367,6 +399,7 @@ test "explore begin --accept opts a bound flow in to compatibility mode, kept wh
           steps: None,
           target,
           accept,
+          needs: None,
         }),
         dir=".",
       ),

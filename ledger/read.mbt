@@ -289,6 +289,21 @@ fn Fields::steps(self : Fields) -> FixedArray[Step] {
 }
 
 ///|
+/// The features a flow needs, each a name; simhangar alone knows which there
+/// are, and refuses another.
+fn Fields::needs(self : Fields) -> FixedArray[String] {
+  let needs = self.texts("needs")
+  for need in needs {
+    if !is_name(need) {
+      self.2.push(
+        "`needs` holds `\{need}`, which is not lowercase letters, digits and `-`, a letter or digit first",
+      )
+    }
+  }
+  FixedArray::from_array(needs)
+}
+
+///|
 /// A flow's definition from its JSON; what is wrong with it, in `faults`.
 fn flow_from(json : Json, faults : Array[String]) -> Flow {
   guard Fields::new(json, "the file", faults) is Some(fields) else {
@@ -301,6 +316,7 @@ fn flow_from(json : Json, faults : Array[String]) -> Flow {
       script: None,
       steps: [],
       target: None,
+      needs: [],
     }
   }
   fields.header("flow")
@@ -324,8 +340,14 @@ fn flow_from(json : Json, faults : Array[String]) -> Flow {
       "`target` binds a scene flow to its host; a flow of `\{@help.Table::code(engine)}` names none",
     )
   }
+  let needs = fields.optional("needs", () => fields.needs()).unwrap_or([])
+  if !needs.is_empty() && !engine.leases() {
+    fields.2.push(
+      "`needs` are what a leased simulator turns on; a flow of `\{@help.Table::code(engine)}` runs on none",
+    )
+  }
   fields.finish()
-  { name, title, description, order, engine, script, steps, target, }
+  { name, title, description, order, engine, script, steps, target, needs, }
 }
 
 ///|
