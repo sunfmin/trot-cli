@@ -364,6 +364,14 @@
       "end": 479,
       "hash": "228f45ed8a2a655f",
       "reason": "run through the built program by cmd/main/scene_wbtest.mbt 'scene record: the fixture's scripts are what recording their traces writes', which reads the Scripted answer back and asserts its session, inputs and expects"
+    },
+    {
+      "suite": "moonbit",
+      "file": "ledger/read.mbt",
+      "start": 864,
+      "end": 881,
+      "hash": "fc0d5c3033b2a844",
+      "reason": "run through the built program by cmd/main/fix_wbtest.mbt 'check --open names each open defect', which asserts the open_defect problem these lines decide: an open defect refused with exit 3, its file and fix named, and none once it is withdrawn"
     }
   ],
   "kept_levels": [
