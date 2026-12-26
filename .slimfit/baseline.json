@@ -1,12 +1,12 @@
 {
   "suites": {
     "moonbit": {
-      "prod_lines": 9549,
-      "test_lines": 6715,
-      "tests": 203,
+      "prod_lines": 9756,
+      "test_lines": 6917,
+      "tests": 212,
       "failures": 0,
       "test_seconds": 3.342,
-      "covered_lines": 2608,
+      "covered_lines": 2687,
       "uncovered_lines": 193
     }
   },
@@ -215,14 +215,6 @@
   "kept_spans": [
     {
       "suite": "moonbit",
-      "file": "cmd/main/main.mbt",
-      "start": 629,
-      "end": 656,
-      "hash": "6076a3a2b64563f1",
-      "reason": "run through the built program by cmd/main 'a command there is not is refused: usage, exit 2' (finish and exit: the refusal printed, exit 2); help's choice of index, topic or refusal is asserted in-process by 'help <topic> answers its page, all the whole manual, and refuses one there is not' and '--help answers the manual's index': help() only prints that page, so a fast test could only run it"
-    },
-    {
-      "suite": "moonbit",
       "file": "core/fix.mbt",
       "start": 111,
       "end": 122,
@@ -271,30 +263,6 @@
     },
     {
       "suite": "moonbit",
-      "file": "help/help.mbt",
-      "start": 658,
-      "end": 665,
-      "hash": "8eaeb9b70ef0d48e",
-      "reason": "tide-cli's generated skeleton, rewritten by its upgrade: the fault of a command there is not, which trot-cli never reaches: its one caller, Help::parse, names only a command the manual has"
-    },
-    {
-      "suite": "moonbit",
-      "file": "help/help.mbt",
-      "start": 702,
-      "end": 719,
-      "hash": "c888c995a0e62d3e",
-      "reason": "tide-cli's generated skeleton, rewritten by its upgrade: Help::paths gives each command a server's path, and trot-cli serves none, so it has no caller here; deleting it would be undone by the next upgrade"
-    },
-    {
-      "suite": "moonbit",
-      "file": "cmd/main/main.mbt",
-      "start": 835,
-      "end": 904,
-      "hash": "b8e2e32f08e4d57f",
-      "reason": "run through the built program by cmd/main/scene_wbtest.mbt (scene record: what no script can replay is refused, naming what it lacks; a recording that defines no flow a script replays is refused) and explore_wbtest (explore: a flow explored and recorded passes its trial), which assert explore record --trace/--recording, --substitute and their refusals"
-    },
-    {
-      "suite": "moonbit",
       "file": "service/scene.mbt",
       "start": 12,
       "end": 72,
@@ -311,14 +279,6 @@
     },
     {
       "suite": "moonbit",
-      "file": "cmd/main/main.mbt",
-      "start": 1069,
-      "end": 1093,
-      "hash": "aa20c18bfd653010",
-      "reason": "the binary's main, run only in the processes cmd/main's tests start: '--version names the binary and its stamped version', '--help answers the manual's index', 'a command there is not is refused: usage, exit 2' and every case that runs a command assert what it parses, prints and exits with"
-    },
-    {
-      "suite": "moonbit",
       "file": "core/product.mbt",
       "start": 66,
       "end": 76,
@@ -332,54 +292,6 @@
       "end": 113,
       "hash": "e7d6d2b5750a17c3",
       "reason": "run through the built program by cmd/main/target_wbtest.mbt 'bound scene replay with the opt-in: an iPhone flow runs on a Mac's iOS compatibility mode...', which asserts lightbox keeps each compatibility picture as a variant of its own, never a device's"
-    },
-    {
-      "suite": "moonbit",
-      "file": "service/replay.mbt",
-      "start": 106,
-      "end": 675,
-      "hash": "17eb26d60d34489d",
-      "reason": "run through the built program by cmd/main, against a real product, git and Playwright: replay_wbtest 'replay: the fixture shop answers each flow's verdict and records it', 'a product that never answers ends setup-failed within the bound and its group is gone', 'an interrupt stops the product's group too' and 'a tree with changes not committed is refused'; beside_wbtest 'flows go beside each other only where the product says so'; explore_wbtest 'a flow explored and recorded passes its trial and then replays'; fix_wbtest 'red on an earlier commit then green now is fixed'; lightbox_wbtest 'replay --lightbox: ...' and 'explore review: ...'"
-    },
-    {
-      "suite": "moonbit",
-      "file": "service/ios.mbt",
-      "start": 15,
-      "end": 402,
-      "hash": "d2c8f67af1192ce7",
-      "reason": "run through the built program by cmd/main/ios_wbtest.mbt, against stand-ins of Appium, simhangar and xcodebuild: 'ios replay: the script drives the leased simulator and it is given back', a lease, a release and a session refused, an interrupt; 'ios session: started once then looked at and stopped and given back', 'a simulator leased to another since is not released'; 'doctor names WebDriverAgent not built and ios wda builds it once' and 'ios wda: a build that fails leaves nothing a session would take'"
-    },
-    {
-      "suite": "moonbit",
-      "file": "core/explore.mbt",
-      "start": 474,
-      "end": 506,
-      "hash": "67caa95d3c1bc911",
-      "reason": "run through the built program by cmd/main/explore_wbtest.mbt (explore done: a finding named with no assertion and an assertion naming no finding are refused; a defect green and a baseline red fail the trial), which assert the not_asserted and trial_failed faults these lines decide"
-    },
-    {
-      "suite": "moonbit",
-      "file": "core/json.mbt",
-      "start": 473,
-      "end": 479,
-      "hash": "228f45ed8a2a655f",
-      "reason": "run through the built program by cmd/main/scene_wbtest.mbt 'scene record: the fixture's scripts are what recording their traces writes', which reads the Scripted answer back and asserts its session, inputs and expects"
-    },
-    {
-      "suite": "moonbit",
-      "file": "ledger/read.mbt",
-      "start": 864,
-      "end": 881,
-      "hash": "fc0d5c3033b2a844",
-      "reason": "run through the built program by cmd/main/fix_wbtest.mbt 'check --open names each open defect', which asserts the open_defect problem these lines decide: an open defect refused with exit 3, its file and fix named, and none once it is withdrawn"
-    },
-    {
-      "suite": "moonbit",
-      "file": "output/output.mbt",
-      "start": 11,
-      "end": 36,
-      "hash": "afe3336214b3eeaf",
-      "reason": "run through the built program by cmd/main/main_wbtest.mbt: '--help answers the manual's index' asserts markdown's stdout to the byte, one line break at its end, and 'a command there is not is refused: usage, exit 2' reads answer's one JSON object back; they print on the process's stdout, so a fast test could only run them. refuse has no caller here: tide-cli's skeleton writes this file, and its upgrade would write it again"
     },
     {
       "suite": "moonbit",
@@ -436,14 +348,6 @@
       "end": 773,
       "hash": "c888c995a0e62d3e",
       "reason": "tide-cli's generated skeleton, rewritten by its upgrade: Help::paths gives each command a server's path, and trot-cli serves none, so it has no caller here; deleting it would be undone by the next upgrade"
-    },
-    {
-      "suite": "moonbit",
-      "file": "help/parse.mbt",
-      "start": 148,
-      "end": 178,
-      "hash": "9c241059a16e8a56",
-      "reason": "tide-cli's generated skeleton, rewritten by its upgrade: Help::json says whether a run answers JSON, and trot-cli's own main answers JSON always, so it has no caller here; deleting it would be undone by the next upgrade"
     }
   ],
   "kept_levels": [
@@ -462,8 +366,8 @@
   ],
   "measured": {
     "moonbit": {
-      "uncovered_lines": 1018,
-      "test_seconds": 157.87
+      "uncovered_lines": 1029,
+      "test_seconds": 148.151
     }
   }
 }

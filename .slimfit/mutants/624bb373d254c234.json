@@ -1,0 +1,40 @@
+{
+  "tree": "f19da898a9fbb86cbb8f02621cb0fe1ab025489b+4241dd17f60e5068",
+  "picker": "codex:01a2b3e7-a927-7dd3-ac30-5e057c67b679:default",
+  "author": "claude-code:e84553ef-a0d3-5de8-88a7-9046a12aa564:opus",
+  "picks": {
+    "moonbit": [
+      {
+        "name": "help/parse.mbt:175:9: replace || with && in Help::json [m-b8cdda1489f6a3c9]",
+        "why": "The CLI always emits JSON, so its tests may miss that an explicit flag or an always-JSON command must independently select JSON.",
+        "outcome": "killed",
+        "first_outcome": "survived"
+      },
+      {
+        "name": "help/help.mbt:339:13: replace || with && in by_hand [m-e1f5cf0ed9f03ce5]",
+        "why": "A reserved flag declared at only one scope could escape detection unless tests exercise conflicting declarations separately.",
+        "outcome": "killed",
+        "first_outcome": "survived"
+      },
+      {
+        "name": "help/help.mbt:321:46: replace || with && in json_flag [m-7517356986f5c851]",
+        "why": "Help could silently omit commands that stream or declare JSON individually from the always-JSON list.",
+        "outcome": "killed",
+        "first_outcome": "survived"
+      },
+      {
+        "name": "help/help.mbt:657:74: replace false with true in Help::whole [m-a997681abfc45041]",
+        "why": "The full manual could repeat shared arguments under every command while standalone help and usage remain correct.",
+        "outcome": "killed",
+        "first_outcome": "survived"
+      },
+      {
+        "name": "help/words.mbt:63:6: replace line == \"\" with false in indented [m-41b5773f507d0bfe]",
+        "why": "The multiline rendering test has no blank interior line, so unwanted indentation on empty lines could survive.",
+        "outcome": "killed",
+        "first_outcome": "survived"
+      }
+    ]
+  },
+  "added_lines": 145
+}
