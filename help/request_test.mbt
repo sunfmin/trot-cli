@@ -1,9 +1,12 @@
 ///|
-/// A tool of two commands: `note`, a request with two verbs, and `help`,
-/// the binary's own. `arg` is one more argument of `note`.
+/// A tool's commands: `note`, a request with two verbs and the arguments
+/// given beside its own; `help`, the binary's own; `feed`, a stream; and
+/// `export`, whose answer is for a program.
 priv enum Toy {
   Note(Array[@help.Arg])
   Manual
+  Feed
+  Export
 }
 
 ///|
@@ -35,6 +38,20 @@ impl @help.Command for Toy with fn help(self) {
         group="Run by the agent",
         text="Shows the manual.",
         request=false,
+      )
+    Feed =>
+      @help.CommandHelp::new(
+        "feed",
+        group="Run by the agent",
+        text="Follows the notes.",
+        stream=true,
+      )
+    Export =>
+      @help.CommandHelp::new(
+        "export",
+        group="Run by the agent",
+        text="Exports the notes.",
+        json=true,
       )
   }
 }
@@ -230,4 +247,44 @@ test "a request's fields read what it holds, and refuse a key it does not take, 
 test "an optional field is its value or null, never MoonBit's array" {
   assert_eq(@help.nullable(Some(4)), Json::number(4))
   assert_eq(@help.nullable((None : Int32?)), Json::null())
+}
+
+///|
+test "JSON is answered where `--json` asks it, and by a stream or a command for a program without it; the manual lists the flag once" {
+  let toy : @help.Help[Toy] = @help.Help::new("toy", text="A toy.", commands=[
+    Note([]),
+    Feed,
+    Export,
+  ])
+  assert_false(toy.json(["note", "list"]))
+  assert_true(toy.json(["note", "list", "--json"]))
+  assert_true(toy.json(["feed"]))
+  assert_true(toy.json(["export"]))
+  let manual = toy.manual()
+  let always = "These answer JSON with or without it: `feed`, `export`."
+  assert_eq(manual.split(always).count(), 2, msg=manual)
+}
+
+///|
+test "the manual's check refuses a `--json` declared by hand, the tool's or one command's" {
+  let by_hand = @help.Arg::flag("json", help="Answers JSON.", field=Switch)
+  let refused = (help : @help.Help[Toy]) => {
+    try @help.check(help) catch {
+      @help.Faults(faults) =>
+        faults.iter().any(fault => fault.contains("is declared by hand"))
+    } noraise {
+      _ => false
+    }
+  }
+  assert_true(refused(toy([by_hand])))
+  assert_true(
+    refused(
+      @help.Help::new("toy", text="A toy.", args=[by_hand], commands=[Note([])]),
+    ),
+  )
+}
+
+///|
+test "a text of several lines is indented under its key, an empty line left empty" {
+  assert_eq(@help.words({ "text": "milk\n\neggs" }), "text:\n  milk\n\n  eggs")
 }
