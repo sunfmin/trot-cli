@@ -1,0 +1,10 @@
+{
+  "tree": "50c353e505d57bfb42e8306a0b46674c421b8f1d+d1fba762150c532c",
+  "lines": 132,
+  "serves": "trot-cli#74",
+  "considered": "Every added line but one is tide-cli's skeleton 55, written by tide-cli upgrade: help/words.mbt, core/words.mbt, help's --json and release.sh's wait for a runner; weighed staying on skeleton 49, which is the drift the task ends",
+  "reviewer": "codex:01a2b3e1-8eed-7ce2-83a0-7b00dbce9866:default",
+  "author": "claude-code:1c09cdb7-64e7-565c-82de-97bb4999e08d:opus",
+  "cut": "In help/help.mbt, derive whether to list shared arguments from under == page and remove the shared parameter and both explicit arguments. In help/words.mbt, let refusal accept Json and guard for Object alongside the existing error check, so words needs only refusal(answer).unwrap_or_else(() => block(answer)).join(\"\\n\"). In packaging/release.sh, reuse lacked_runner for awaits_runner by parameterizing whether cancelled is allowed, keeping the existing distinction between completed and pending runs.",
+  "answer": "None made: help/help.mbt, help/words.mbt and packaging/release.sh are the skeleton's, held to its hash; an edit here would be drift again and the next upgrade could not rewrite them. Such a cut belongs in tide-cli"
+}
