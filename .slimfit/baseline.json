@@ -428,6 +428,22 @@
       "end": 510,
       "hash": "67caa95d3c1bc911",
       "reason": "run through the built program by cmd/main/explore_wbtest.mbt (explore done: a finding named with no assertion and an assertion naming no finding are refused; a defect green and a baseline red fail the trial), which assert the not_asserted and trial_failed faults these lines decide"
+    },
+    {
+      "suite": "moonbit",
+      "file": "help/help.mbt",
+      "start": 756,
+      "end": 773,
+      "hash": "c888c995a0e62d3e",
+      "reason": "tide-cli's generated skeleton, rewritten by its upgrade: Help::paths gives each command a server's path, and trot-cli serves none, so it has no caller here; deleting it would be undone by the next upgrade"
+    },
+    {
+      "suite": "moonbit",
+      "file": "help/parse.mbt",
+      "start": 148,
+      "end": 178,
+      "hash": "9c241059a16e8a56",
+      "reason": "tide-cli's generated skeleton, rewritten by its upgrade: Help::json says whether a run answers JSON, and trot-cli's own main answers JSON always, so it has no caller here; deleting it would be undone by the next upgrade"
     }
   ],
   "kept_levels": [
