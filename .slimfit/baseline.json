@@ -412,6 +412,14 @@
       "end": 928,
       "hash": "75e3541a2bd86c9a",
       "reason": "run through the built program by cmd/main/scene_wbtest.mbt (scene record: what no script can replay is refused, naming what it lacks; a recording that defines no flow a script replays is refused) and explore_wbtest (explore: a flow explored and recorded passes its trial), which assert explore record --trace/--recording, --substitute and their refusals"
+    },
+    {
+      "suite": "moonbit",
+      "file": "core/explore.mbt",
+      "start": 478,
+      "end": 510,
+      "hash": "67caa95d3c1bc911",
+      "reason": "run through the built program by cmd/main/explore_wbtest.mbt (explore done: a finding named with no assertion and an assertion naming no finding are refused; a defect green and a baseline red fail the trial), which assert the not_asserted and trial_failed faults these lines decide"
     }
   ],
   "kept_levels": [
