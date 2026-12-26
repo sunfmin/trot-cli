@@ -388,6 +388,14 @@
       "end": 73,
       "hash": "c9054848b90efd49",
       "reason": "run through the built program by cmd/main/replay_wbtest.mbt 'replay: the fixture shop answers each flow's verdict and records it' and 'replay: a product that never answers ends setup-failed within the bound and its group is gone', which need the started group's id to run and stop the product. The errno arm service/replay_wbtest.mbt asserts in process; the arm of a host with no process groups runs on Windows alone"
+    },
+    {
+      "suite": "moonbit",
+      "file": "service/replay.mbt",
+      "start": 106,
+      "end": 676,
+      "hash": "cb37db76572f0284",
+      "reason": "run through the built program by cmd/main, against a real product, git and Playwright: replay_wbtest 'replay: the fixture shop answers each flow's verdict and records it', 'a product that never answers ends setup-failed within the bound and its group is gone', 'an interrupt stops the product's group too' and 'a tree with changes not committed is refused'; beside_wbtest 'flows go beside each other only where the product says so'; explore_wbtest 'a flow explored and recorded passes its trial and then replays'; fix_wbtest 'red on an earlier commit then green now is fixed'; lightbox_wbtest 'replay --lightbox: ...' and 'explore review: ...'; ios_wbtest 'ios replay: a flow's needs are turned on in its lease', the needs start now hands on"
     }
   ],
   "kept_levels": [
