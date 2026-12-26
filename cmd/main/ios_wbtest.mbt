@@ -181,6 +181,8 @@ async test "ios replay: the simulator is given back when the product fails" {
 async test "ios replay: a lease refused is setup-failed and Appium is stopped" {
   let (dir, env) = counter(server_up)
   env["TRUEFIT_FAULT"] = "lease-refused"
+  // Refused once Appium runs, however long it takes to start.
+  env["STUB_AWAITS"] = "\{env["HOME"]}/appium.pid"
   let (_, answer) = in_env(dir, env, ["replay"], binary())
   let home = env["HOME"]
   let appium = @fs.read_text("\{home}/appium.pid")

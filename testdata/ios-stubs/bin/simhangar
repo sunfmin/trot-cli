@@ -1,7 +1,8 @@
 #!/bin/sh
 # simhangar's pool of one simulator, for the tests: it keeps the lease's
 # holder in $STUB_POOL, else $HOME/pool, and each lease and release beside it.
-# $TRUEFIT_FAULT has it refuse a lease or a release, as simhangar refuses one.
+# $TRUEFIT_FAULT has it refuse a lease or a release, as simhangar refuses one:
+# a lease once the file $STUB_AWAITS names exists, or after 60 s without it.
 # Of simhangar's needs it knows `photos` and `push`, and refuses any other.
 pool=${STUB_POOL:-$HOME/pool}
 refuse() {
@@ -9,8 +10,12 @@ refuse() {
   exit "$3"
 }
 case "$TRUEFIT_FAULT $1" in
-  # After a moment, as the real pool boots first: Appium is up by then.
-  "lease-refused lease") sleep 0.5; refuse no_simulator "the stub has no simulator" 4 ;;
+  "lease-refused lease")
+    tries=0
+    while [ -n "$STUB_AWAITS" ] && [ ! -s "$STUB_AWAITS" ] && [ $tries -lt 600 ]; do
+      sleep 0.1; tries=$((tries + 1))
+    done
+    refuse no_simulator "the stub has no simulator" 4 ;;
   "release-refused release") refuse not_leased "the stub holds no lease of $2" 7 ;;
 esac
 case $1 in
